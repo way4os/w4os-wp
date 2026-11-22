@@ -9,7 +9,7 @@
   "workspaces-update": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/GuduleLapointe/w4os"
+    "url": "https://github.com/way4os/w4os-wp"
   },
   "keywords": [
     "OpenSimulator",

@@ -13,7 +13,7 @@ If any issues arise with either of them, refer to their respective documentation
 
 If you have successfully completed the initial checks mentioned above and are still encountering issues with w4os, please proceed with the following troubleshooting steps. If the problem persists, don't hesitate to reach out for assistance. We are here to help you resolve any difficulties you may be facing.
 
-If you need further assistance or want to seek help from the community, we recommend visiting [the w4os GitHub repository issues page](https://github.com/GuduleLapointe/w4os/issues/). There, you can find a wealth of information and solutions provided by other users who may have encountered similar issues. Sharing your experience can also contribute to helping others in the community.
+If you need further assistance or want to seek help from the community, we recommend visiting [the w4os GitHub repository issues page](https://github.com/way4os/w4os-wp/issues/). There, you can find a wealth of information and solutions provided by other users who may have encountered similar issues. Sharing your experience can also contribute to helping others in the community.
 
 If you decide to submit an issue, please ensure that you include the following information: the versions of w4os, WordPress, and PHP that you are using. Additionally, provide any relevant error messages from your web server log. These details will help us understand the context of the issue and assist you more effectively in resolving it.
 

@@ -78,7 +78,7 @@ The immediate catalyst for this restructuring was a user registration issue: Ope
 
 w4os relies on several related projects, v3 release will involve changes in most of them. Therefore the development is made in parallel between all the projects to ensure ongoing compatibility and integration.
 
-- **[w4os](http://github.com/GuduleLapointe/w4os/)**: the wordpress plugin providing a full web interface for OpenSimulator. _Depends on helpers and engine, included in w4os releases._
+- **[w4os](http://github.com/way4os/w4os-wp/)**: the wordpress plugin providing a full web interface for OpenSimulator. _Depends on helpers and engine, included in w4os releases._
 - **[OpenSim Helpers](https://github.com/magicoli/opensim-helpers)**: essentially the OpenSimulator helpers (API and tools queried directly by the viewer or the simulator, or querying directly the simulator), with additional general use UI elements (splash page, grid info block, registration form...). Can be used either as part of another project like w4os or as standalone complement to OpenSim servers. _Standalone or library, depends solely on engine, included in helpers releases._
 - **[OpenSim Engine](https://github.com/magicoli/opensim-engine)**: the main engine shared between all implementations, provides data manipulation, transformation, validation, storage. It is only a library and doesn't do anything by itself, so it needs to be included in another project like **w4os** or **OpenSim Helpers**. _Library._
 

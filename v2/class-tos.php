@@ -3,7 +3,7 @@
  * Add fields to registration forms
  *
  * @since      2.6.2
- * @package    GuduleLapointe/w4os
+ * @package    way4os/w4os-wp
  * @subpackage w4os/includes
  */
 

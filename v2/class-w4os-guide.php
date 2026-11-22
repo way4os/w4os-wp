@@ -2,7 +2,7 @@
 /**
  * Provide Destinations Guide for Viewer 3
  *
- * @package    GuduleLapointe/w4os
+ * @package    way4os/w4os-wp
  * @subpackage w4os/includes
  */
 

@@ -9,7 +9,7 @@ max_issues=100 # 100 is the maximum allowed by GraphQL
 
 # Repositories to query for issues
 repos=(
-    "GuduleLapointe/w4os"
+    "way4os/w4os-wp"
     "GuduleLapointe/opensim-helpers" 
     "GuduleLapointe/opensim-engine"
 )
@@ -127,7 +127,7 @@ if [ -n "$batch_result" ]; then
     > /tmp/parent_child_map.txt
     
     # Process repo1 (w4os) issues
-    echo "$batch_result" | jq -r '.data.repo1.issues.nodes[] | select(.parent.number != null) | "\(.parent.number)|\(.number)|\(.title)|\(.state)|GuduleLapointe/w4os|\(.parent.repository.nameWithOwner)"' >> /tmp/parent_child_map.txt
+    echo "$batch_result" | jq -r '.data.repo1.issues.nodes[] | select(.parent.number != null) | "\(.parent.number)|\(.number)|\(.title)|\(.state)|way4os/w4os-wp|\(.parent.repository.nameWithOwner)"' >> /tmp/parent_child_map.txt
     
     # Process repo2 (opensim-helpers) issues  
     echo "$batch_result" | jq -r '.data.repo2.issues.nodes[] | select(.parent.number != null) | "\(.parent.number)|\(.number)|\(.title)|\(.state)|GuduleLapointe/opensim-helpers|\(.parent.repository.nameWithOwner)"' >> /tmp/parent_child_map.txt

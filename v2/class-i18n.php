@@ -8,7 +8,7 @@
  * @link       https://github.com/magicoli/w4os
  * @since      0.1.0
  *
- * @package    GuduleLapointe/w4os
+ * @package    way4os/w4os-wp
  * @subpackage w4os/includes
  */
 
@@ -19,7 +19,7 @@
  * so that it is ready for translation.
  *
  * @since      0.1.0
- * @package    GuduleLapointe/w4os
+ * @package    way4os/w4os-wp
  * @subpackage w4os/includes
  * @author     Magiiic <info@magiiic.com>
  */

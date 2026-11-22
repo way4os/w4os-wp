@@ -48,7 +48,7 @@ See Features and Roadmap sections for current and upcoming functionalties.
 
 Some v3 features are already available, but still in testing. So they are not included
 in the WordPress directory release. To try the new features, you must:
-- Download the latest release from https://github.com/GuduleLapointe/w4os/releases
+- Download the latest release from https://github.com/way4os/w4os-wp/releases
 - Check "Enable v3 Beta Features" in Admin > OpenSimulator > Settings
 - A couple of new menus will appear, including Settings, Avatars and Flux
 
@@ -61,7 +61,7 @@ The free version from WordPress plugins directory and the [paid version](https:/
 
 ## Roadmap
 
-See [github.com/GuduleLapointe/w4os](https://github.com/GuduleLapointe/w4os/) for complete status and changelog.
+See [github.com/way4os/w4os-wp](https://github.com/way4os/w4os-wp/) for complete status and changelog.
 
 ### Medium term
 

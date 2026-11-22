@@ -5,7 +5,7 @@
  * @link       https://github.com/magicoli/w4os
  * @since      0.1.0
  *
- * @package    GuduleLapointe/w4os
+ * @package    way4os/w4os-wp
  * @subpackage w4os/includes
  */
 
@@ -16,7 +16,7 @@
  * the plugin, and register them with the WordPress API. Call the
  * run function to execute the list of actions and filters.
  *
- * @package    GuduleLapointe/w4os
+ * @package    way4os/w4os-wp
  * @subpackage w4os/includes
  * @author     Magiiic <info@magiiic.com>
  */

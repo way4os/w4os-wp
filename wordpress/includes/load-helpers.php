@@ -6,7 +6,7 @@
  * Not needed in standalone implementations.
  *
  * Part of w4os - WordPress interface For OpenSimulator
- *   https://github.com/GuduleLapointe/w4os/
+ *   https://github.com/way4os/w4os-wp/
  *   by Gudule Lapointe <gudule@speculoos.world>
  */
 

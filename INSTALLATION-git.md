@@ -4,7 +4,7 @@ To ensure that all submodules are included (especially the helpers submodule), m
 
 ```bash
 cd wp-content/plugins/
-git clone --recurse-submodules https://github.com/GuduleLapointe/w4os.git
+git clone --recurse-submodules https://github.com/way4os/w4os-wp.git
 cd w4os
 ./setup-git.sh
 wp plugin activate w4os

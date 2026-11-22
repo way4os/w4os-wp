@@ -3,7 +3,7 @@
 /**
  * Fired when the plugin is uninstalled.
  *
- * @package GuduleLapointe/w4os
+ * @package way4os/w4os-wp
  * @author Olivier van Helden <olivier@van-helden.net>
  *
  * When populating this file, consider the following flow

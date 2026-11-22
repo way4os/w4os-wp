@@ -329,4 +329,4 @@ Stable release, includes updates from 2.4.2 to 2.4.7, mainly:
 - changed update server library to [frogerme's WP Plugin Update Server](https://github.com/froger-me/wp-plugin-update-server)
 
 ### Previous
-- For full change history see [GitHub repository](https://github.com/GuduleLapointe/w4os/commits/master)
+- For full change history see [GitHub repository](https://github.com/way4os/w4os-wp/commits/master)

@@ -2,7 +2,7 @@
 /**
  * Define main methods and constants for the plugin
  *
- * @package    GuduleLapointe/w4os
+ * @package    way4os/w4os-wp
  * @link       https://github.com/magicoli/w4os
  * @since      2.5.1
  * 

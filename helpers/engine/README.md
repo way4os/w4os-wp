@@ -47,7 +47,7 @@ The code has been **battle-tested** across different implementations before bein
 
 **Don't install this directly!** Instead, choose a complete solution:
 
-- **[W4OS WordPress Plugin](https://github.com/GuduleLapointe/w4os/)** - Complete WordPress integration for OpenSim grids. **Best for:** Complete integration in a WordPress website.
+- **[W4OS WordPress Plugin](https://github.com/way4os/w4os-wp/)** - Complete WordPress integration for OpenSim grids. **Best for:** Complete integration in a WordPress website.
 - **[OpenSim Helpers](https://github.com/magicoli/opensim-helpers)** - Provides mainly helpers/ required by OpenSim grids to function properly, as well as minimal webui features. **Best for:** Separate helpers management, with minimal integration with the website.
 
 ## 🛠️ Developer Installation

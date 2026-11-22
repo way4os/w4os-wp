@@ -2,7 +2,7 @@
 /**
  * Functions to register client-side assets (scripts and stylesheets) for the Gutenberg block.
  *
- * @package GuduleLapointe/w4os
+ * @package way4os/w4os-wp
  */
 
 /**

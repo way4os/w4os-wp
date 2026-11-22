@@ -47,7 +47,7 @@ See Features and Roadmap sections for current and upcoming functionalties.
 
 Some v3 features are already available, but still in testing. So they are not included
 in the WordPress directory release. To try the new features, you must:
-* Download the latest release from https://github.com/GuduleLapointe/w4os/releases
+* Download the latest release from https://github.com/way4os/w4os-wp/releases
 * Check "Enable v3 Betat Features" in Admin > OpenSimulator > Settings
 * A couple of new menus will appear, including Settings, Avatars and Flux
 
@@ -60,7 +60,7 @@ The free version from WordPress plugins directory and the [paid version](https:/
 
 == Roadmap ==
 
-See [github.com/GuduleLapointe/w4os](https://github.com/GuduleLapointe/w4os/) for complete status and changelog.
+See [github.com/way4os/w4os-wp](https://github.com/way4os/w4os-wp/) for complete status and changelog.
 
 = Medium term =
 
@@ -130,7 +130,7 @@ Please check the [WordPress documentation](https://wordpress.org/) for detailed 
 1. Download and activate the latest stable release (for the latest development version, follow the instructions in INSTALLATION-git.md).
 2. Visit the `OpenSimulator > Settings` page in your WordPress admin.
    - Enter your grid name and grid URI (e.g. yourgrid.org:8002, without the "http://").
-   - Enter your robust database connection details and submit. If you encounter a database connection error, it might be due to a case-sensitivity issue (see https://github.com/GuduleLapointe/w4os/issues/2#issuecomment-923299674).
+   - Enter your robust database connection details and submit. If you encounter a database connection error, it might be due to a case-sensitivity issue (see https://github.com/way4os/w4os-wp/issues/2#issuecomment-923299674).
 3. Set permalinks and the profile page:
    - Visit `OpenSimulator > Settings > Permalinks`, ensure the permalink structure is not set to "Plain," and adjust the W4OS slugs to your preferences.
    - Note the slug chosen for the profile base and create a page with that slug.
@@ -552,4 +552,4 @@ Stable release, includes updates from 2.4.2 to 2.4.7, mainly:
 * changed update server library to [frogerme's WP Plugin Update Server](https://github.com/froger-me/wp-plugin-update-server)
 
 = Previous =
-* For full change history see [GitHub repository](https://github.com/GuduleLapointe/w4os/commits/master)
+* For full change history see [GitHub repository](https://github.com/way4os/w4os-wp/commits/master)

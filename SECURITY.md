@@ -26,7 +26,7 @@ We take security vulnerabilities seriously. If you discover a security issue, pl
 Instead, please use one of these methods:
 
 **GitHub Security Advisories (Preferred)**
-- Go to https://github.com/GuduleLapointe/w4os/security/advisories/new
+- Go to https://github.com/way4os/w4os-wp/security/advisories/new
 - Click "Report a vulnerability"
 - Provide detailed information about the vulnerability, steps to reproduce, impact assessment, and suggested fixes if available.
 
@@ -176,7 +176,7 @@ While w4os itself is developed with WordPress security standards in mind, **Open
 
 ## Known Security Issues
 
-See our [Security Advisories](https://github.com/GuduleLapointe/w4os/security/advisories) page for a list of all disclosed vulnerabilities and their fixes.
+See our [Security Advisories](https://github.com/way4os/w4os-wp/security/advisories) page for a list of all disclosed vulnerabilities and their fixes.
 
 ## Security Hall of Fame
 
@@ -192,7 +192,7 @@ We appreciate security researchers who responsibly disclose vulnerabilities. Con
 
 ## Questions?
 
-If you have questions about this security policy, please open a discussion in the [Security category](https://github.com/GuduleLapointe/w4os/discussions/categories/security) or contact us at gudule@speculoos.world.
+If you have questions about this security policy, please open a discussion in the [Security category](https://github.com/way4os/w4os-wp/discussions/categories/security) or contact us at gudule@speculoos.world.
 
 ---
 

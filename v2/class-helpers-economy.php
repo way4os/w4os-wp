@@ -2,7 +2,7 @@
 /**
  * Register all actions and filters for the plugin
  *
- * @package    GuduleLapointe/w4os
+ * @package    way4os/w4os-wp
  * @subpackage w4os/includes
  */
 

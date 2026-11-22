@@ -3,7 +3,7 @@
 /**
  * WooCommerce fixes
  *
- * @package GuduleLapointe/w4os
+ * @package way4os/w4os-wp
  * @author Olivier van Helden <olivier@van-helden.net>
  *
  * Remove Dashboard sections that have no content, to clarify My Account page.

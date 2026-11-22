@@ -99,7 +99,7 @@
 - [ ] Document parameter usage and dependencies
 
 **Common issues fixes**
-- [ ] https://github.com/GuduleLapointe/w4os/issues/109
+- [ ] https://github.com/way4os/w4os-wp/issues/109
 - [ ] https://github.com/GuduleLapointe/opensim-helpers/issues/3
 - [ ] https://github.com/GuduleLapointe/opensim-engine/issues/1
 
