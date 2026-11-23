@@ -85,8 +85,20 @@ class OpenSim_Search
             self::$instance = new self();
         }    
         return self::$instance;
-    }    
-    
+    }
+
+    /**
+     * Name of the search regions table ('regions', or 'regionsregister' in a Robust database).
+     *
+     * @return string|null Table name, null if the search database is not available.
+     */
+    public static function regions_table() {
+        if ( self::$regions_table === null && self::db() ) {
+            self::getInstance();
+        }
+        return self::$regions_table;
+    }
+
     public static function db() {
         if( self::$db ) {
             return self::$db;

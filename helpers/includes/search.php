@@ -31,6 +31,11 @@ if( ! $SearchDB ) {
   throw new Exception( 'Search database is not available. Please check your configuration.' );
 }
 
+// Legacy constant still used by query.php and parser.php
+if ( ! defined( 'SEARCH_REGION_TABLE' ) ) {
+  define( 'SEARCH_REGION_TABLE', OpenSim_Search::regions_table() );
+}
+
 return;
 
 // Everything below this point should be converted inside OpenSim_Search class
