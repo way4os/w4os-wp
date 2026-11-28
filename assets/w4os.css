@@ -1,0 +1,4 @@
+.w4os-notice { border-left: 4px solid currentColor; padding: .5em 1em; margin: 1em 0; }
+.w4os-notice-error { color: #8a2424; }
+.w4os-notice-success { color: #005c12; }
+.w4os-unavailable { font-style: italic; opacity: .8; }

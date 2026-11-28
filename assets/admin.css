@@ -1,0 +1,17 @@
+.w4os-form th .w4os-tip { font-weight: 400; margin-top: .25em; }
+.w4os-form td > .description { max-width: 46em; }
+.w4os-form .w4os-parts p { margin: .5em 0; }
+.w4os-snippet pre, .w4os-example { background: #fff; border: 1px solid #c3c4c7; padding: .75em 1em; overflow: auto; max-width: 60em; }
+.w4os-help { max-width: 60em; }
+.w4os-indicator { display: inline-block; padding: 0 .6em; border-radius: 1em; font-size: 12px; line-height: 1.8; background: #f0f0f1; color: #50575e; margin-right: .3em; }
+.w4os-tone-ok { background: #edfaef; color: #005c12; }
+.w4os-tone-warning { background: #fcf9e8; color: #674e00; }
+.w4os-tone-failed { background: #fcf0f1; color: #8a2424; }
+.w4os-subtitle { color: #646970; font-size: 12px; }
+.w4os-picture { border-radius: 50%; vertical-align: middle; margin-right: .5em; width: 32px; height: 32px; object-fit: cover; }
+.w4os-who { display: inline-flex; align-items: center; }
+.w4os-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: 1em; margin-top: 1em; }
+.w4os-cards .w4os-card { margin: 0; }
+.w4os-health th { width: 28%; font-weight: 600; }
+.w4os-health th .description { font-weight: 400; }
+.w4os-shortcodes th { width: 30%; }

@@ -1,0 +1,10 @@
+# What the release zip leaves out, among what git tracks: /name is at the root, name is anywhere
+/.distignore
+/.gitignore
+/.editorconfig
+/DEVELOPERS.md
+/SECURITY.md
+/dev
+/tests
+/phpunit.xml.dist
+/src/Bridge/README.md

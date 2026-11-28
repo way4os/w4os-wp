@@ -1,0 +1,73 @@
+/* The forms of the engine in the admin: fields shown by the values of others, defaults kept, a question before an action. */
+( function () {
+	'use strict';
+
+	function valueOf( form, name ) {
+		var inputs = form.querySelectorAll( '[name="w4os[' + name + ']"], [name="w4os[' + name + '][]"]' );
+		var values = [];
+		inputs.forEach( function ( input ) {
+			if ( input.type === 'hidden' && inputs.length > 1 ) {
+				return;
+			}
+			if ( input.type === 'checkbox' ) {
+				if ( input.name.slice( -2 ) === '[]' ) {
+					input.checked && values.push( input.value );
+				} else {
+					values.push( input.checked );
+				}
+			} else if ( input.type !== 'radio' || input.checked ) {
+				values.push( input.value );
+			}
+		} );
+		return values;
+	}
+
+	function met( form, condition ) {
+		return Object.keys( condition ).every( function ( name ) {
+			var values = valueOf( form, name );
+			return condition[ name ].some( function ( expected ) {
+				return values.some( function ( value ) {
+					return typeof expected === 'boolean' ? ( value === true || value === '1' ) === expected : String( value ) === String( expected );
+				} );
+			} );
+		} );
+	}
+
+	document.querySelectorAll( 'form[data-w4os-conditions]' ).forEach( function ( form ) {
+		var conditions = JSON.parse( form.dataset.w4osConditions || '{}' );
+		function apply() {
+			Object.keys( conditions ).forEach( function ( field ) {
+				var row = form.querySelector( '[data-w4os-field="' + field + '"]' );
+				row && ( row.hidden = ! met( form, conditions[ field ] ) );
+			} );
+		}
+		form.addEventListener( 'change', apply );
+		apply();
+	} );
+
+	document.addEventListener( 'change', function ( event ) {
+		var name = event.target.dataset && event.target.dataset.w4osDefault;
+		if ( name ) {
+			document.querySelectorAll( '[data-w4os-fallback-of="' + name + '"]' ).forEach( function ( part ) {
+				part.hidden = event.target.checked;
+			} );
+		}
+	} );
+
+	document.addEventListener( 'click', function ( event ) {
+		var link = event.target.closest( '[data-w4os-ask]' );
+		link && ! window.confirm( link.dataset.w4osAsk ) && event.preventDefault();
+	} );
+
+	var engine = document.getElementById( 'w4os-engine' );
+	if ( engine ) {
+		var modes = function () {
+			var chosen = ( engine.querySelector( 'input:checked' ) || {} ).value;
+			document.querySelectorAll( '[data-w4os-mode]' ).forEach( function ( row ) {
+				row.hidden = row.dataset.w4osMode !== chosen;
+			} );
+		};
+		engine.addEventListener( 'change', modes );
+		modes();
+	}
+}() );

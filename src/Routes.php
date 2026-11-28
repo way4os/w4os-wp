@@ -1,0 +1,46 @@
+<?php
+
+namespace W4OS\WP;
+
+/**
+ * The addresses of the site the plugin serves or links to: the pictures of the grid, the profile of an avatar, its admin pages.
+ * The slugs are the options of w4os 2.x, kept.
+ */
+final class Routes {
+
+	/** The slug of the profile page (option `w4os_profile_slug` of 2.x). */
+	public static function profileSlug(): string {
+		return trim( (string) get_option( 'w4os_profile_slug', 'profile' ), '/' ) ?: 'profile';
+	}
+
+	/** The slug the pictures of the grid are served under (option `w4os_assets_slug` of 2.x). */
+	public static function assetsSlug(): string {
+		return trim( (string) get_option( 'w4os_assets_slug', 'assets' ), '/' ) ?: 'assets';
+	}
+
+	/** The address the pictures of the grid are under on the site (<UUID>.<format>). */
+	public static function picturesUrl(): string {
+		return home_url( '/' . self::assetsSlug() );
+	}
+
+	/** The address of the profile page, of an avatar by its name (First Last) or the visitor's own. */
+	public static function profileUrl( string $name = '' ): string {
+		$name = trim( $name );
+
+		return home_url( '/' . self::profileSlug() . '/' . ( '' === $name ? '' : str_replace( ' ', '.', $name ) ) );
+	}
+
+	/** The pattern of the profile address the helpers put a name in ([AGENT_NAME]). */
+	public static function profilePattern(): string {
+		return home_url( '/' . self::profileSlug() . '/[AGENT_NAME]' );
+	}
+
+	/**
+	 * The address of an admin page of the plugin.
+	 *
+	 * @param array<string,scalar> $query
+	 */
+	public static function admin( string $page = 'w4os', array $query = array() ): string {
+		return add_query_arg( array( 'page' => $page ) + $query, admin_url( 'admin.php' ) );
+	}
+}

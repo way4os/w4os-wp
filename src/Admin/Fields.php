@@ -1,0 +1,272 @@
+<?php
+
+namespace W4OS\WP\Admin;
+
+use W4OS\Views\FormView;
+use W4OS\WP\Texts;
+
+/**
+ * The form of the engine (w4os-views FormView: the fields the viewer sees and changes) as rows of a WordPress form table: the label
+ * and its tip beside the field, its details under it. One renderer for every settings page and item form.
+ */
+final class Fields {
+
+	/** The name the fields are posted under. */
+	public const POSTED = 'w4os';
+
+	/**
+	 * The rows of a form, its groups as sections with their title.
+	 *
+	 * @param array<string,array{reason?: mixed, file?: ?string, text?: string}> $fixed the settings this site cannot write, by field
+	 *     (meta.fixed of the engine): why, and the line to add by hand
+	 * @param array<string,string>                                               $bases the addresses a path field is under, by name
+	 */
+	public static function table( FormView $view, array $fixed = array(), array $bases = array() ): string {
+		$changed  = array_column( $view->fields, 'name' );
+		$readOnly = array_column( $view->shown, 'name' );
+		$groups   = array();
+		foreach ( (array) ( $view->form['fields'] ?? array() ) as $field ) {
+			$name     = (string) $field['name'];
+			$editable = in_array( $name, $changed, true ) && ! isset( $fixed[ $name ] );
+			if ( ! $editable && ! in_array( $name, $readOnly, true ) && ! isset( $fixed[ $name ] ) ) {
+				continue;
+			}
+			$groups[ (string) ( $field['group'] ?? '' ) ][] = self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases );
+		}
+		$titles = array_column( (array) ( $view->form['groups'] ?? array() ), 'label', 'name' );
+		$html   = '';
+		foreach ( $groups as $group => $rows ) {
+			if ( count( $groups ) > 1 && isset( $titles[ $group ] ) ) {
+				$html .= '<h2 class="title">' . esc_html( Texts::t( (string) $titles[ $group ] ) ) . '</h2>';
+			}
+			$html .= '<table class="form-table w4os-form" role="presentation"><tbody>' . implode( '', $rows ) . '</tbody></table>';
+		}
+
+		return $html;
+	}
+
+	/**
+	 * The conditions of the fields that the fields of the form meet, by field: what the script of the form shows or hides them by.
+	 *
+	 * @return array<string,array<string,list<mixed>>>
+	 */
+	public static function conditions( FormView $view ): array {
+		$names      = array( ...array_column( $view->fields, 'name' ), ...array_column( $view->shown, 'name' ) );
+		$conditions = array();
+		foreach ( array( ...$view->fields, ...$view->shown ) as $field ) {
+			if ( FormView::live( $field, $names ) ) {
+				$conditions[ $field['name'] ] = array_map( static fn ( $values ) => array_values( (array) $values ), (array) $field['condition'] );
+			}
+		}
+
+		return $conditions;
+	}
+
+	/**
+	 * A row: the label and its tip, the input, its details; a setting this site cannot write shown with the reason and the line to
+	 * add by hand.
+	 *
+	 * @param array<string,mixed>  $field
+	 * @param ?array<string,mixed> $line
+	 * @param array<string,string> $bases
+	 */
+	private static function row( array $field, FormView $view, bool $editable, ?array $line, array $bases ): string {
+		$name   = (string) $field['name'];
+		$id     = 'w4os-field-' . $name;
+		$hidden = FormView::met( $field, $view->item ) ? '' : ' hidden';
+		$label  = esc_html( Texts::t( (string) $field['label'] ) );
+		$tip    = isset( $field['tip'] ) ? '<p class="description w4os-tip">' . esc_html( Texts::t( (string) $field['tip'] ) ) . '</p>' : '';
+		if ( 'note' === $field['type'] ) {
+			return sprintf( '<tr class="w4os-row" data-w4os-field="%s"%s><th scope="row">%s</th><td>%s</td></tr>', esc_attr( $name ), $hidden, $label, self::help( $field ) );
+		}
+		$value = $editable ? ( $view->values[ $name ] ?? null ) : ( $view->item[ $name ] ?? null );
+		$input = self::input( $field, $value, $id, $editable, $bases );
+		$more  = self::help( $field );
+		if ( null !== $line ) {
+			$more  = '<p class="description">' . esc_html( Texts::notice( is_array( $line['reason'] ?? null ) ? $line['reason'] : (string) ( $line['reason'] ?? '' ) ) ) . '</p>';
+			$more .= '' === trim( (string) ( $line['text'] ?? '' ) ) ? '' : self::snippet( (string) ( $line['file'] ?? '' ), (string) $line['text'] );
+		}
+
+		return sprintf(
+			'<tr class="w4os-row" data-w4os-field="%s"%s><th scope="row"><label for="%s">%s</label>%s</th><td>%s%s</td></tr>',
+			esc_attr( $name ),
+			$hidden,
+			esc_attr( $id ),
+			$label,
+			$tip,
+			$input,
+			$more
+		);
+	}
+
+	/** Lines of a file of the grid, its name before them. */
+	public static function snippet( string $file, string $text ): string {
+		return '<div class="w4os-snippet">' . ( '' === $file ? '' : '<p class="description"><code>' . esc_html( $file ) . '</code></p>' ) . '<pre><code>' . esc_html( rtrim( $text ) ) . '</code></pre></div>';
+	}
+
+	/**
+	 * The details of a field under it: its points, each a sentence of the catalog.
+	 *
+	 * @param array<string,mixed> $field
+	 */
+	private static function help( array $field ): string {
+		$keys = array_values( array_filter( array_map( 'strval', (array) ( $field['description'] ?? array() ) ), static fn ( string $key ) => '' !== $key ) );
+
+		return array() === $keys ? '' : '<p class="description">' . esc_html( implode( ' ', array_map( static fn ( string $key ) => Texts::t( $key ), $keys ) ) ) . '</p>';
+	}
+
+	/**
+	 * The input of a field, by its type.
+	 *
+	 * @param array<string,mixed>  $field
+	 * @param array<string,string> $bases
+	 */
+	private static function input( array $field, mixed $value, string $id, bool $editable, array $bases, ?string $posted = null ): string {
+		$name     = $posted ?? self::POSTED . '[' . $field['name'] . ']';
+		$type     = (string) ( $field['type'] ?? 'string' );
+		$disabled = $editable ? '' : ' disabled';
+		// A database: its parts, each its input, after its Use default
+		if ( 'connection-string' === $type ) {
+			$value = is_array( $value ) ? $value : array();
+			$html  = isset( $field['fallback'] ) ? self::useDefault( $field, ! empty( $value['useDefault'] ), $name, $id, $editable ) : '';
+			$html .= '<div class="w4os-parts" data-w4os-fallback-of="' . esc_attr( (string) $field['name'] ) . '"' . ( ! empty( $value['useDefault'] ) ? ' hidden' : '' ) . '>';
+			foreach ( (array) ( $field['fields'] ?? array() ) as $part ) {
+				$part += array( 'type' => 'string' );
+				$html .= sprintf(
+					'<p><label for="%1$s">%2$s</label><br>%3$s</p>',
+					esc_attr( "$id-" . $part['name'] ),
+					esc_html( Texts::t( (string) ( $part['label'] ?? 'field_' . $part['name'] ) ) ),
+					self::input( $part, $value[ $part['name'] ] ?? null, "$id-" . $part['name'], $editable, $bases, $name . '[' . $part['name'] . ']' )
+				);
+			}
+
+			return $html . '</div>';
+		}
+		// Another field with a default the grid takes without it (an address): its Use default, then its value
+		if ( isset( $field['fallback'] ) ) {
+			$value = is_array( $value ) ? $value : array(
+				'useDefault' => null === $value,
+				'value'      => (string) ( $value ?? '' ),
+			);
+			$plain = array_diff_key( $field, array( 'fallback' => 1 ) );
+
+			return self::useDefault( $field, ! empty( $value['useDefault'] ), $name, $id, $editable )
+				. '<div data-w4os-fallback-of="' . esc_attr( (string) $field['name'] ) . '"' . ( ! empty( $value['useDefault'] ) ? ' hidden' : '' ) . '>'
+				. self::input( $plain, $value['value'] ?? '', $id, $editable, $bases, $name . '[value]' ) . '</div>';
+		}
+		$placeholder = self::placeholder( $field );
+		$common      = sprintf( ' id="%s" name="%s"%s%s', esc_attr( $id ), esc_attr( $name ), $disabled, ! empty( $field['required'] ) && $editable ? ' required' : '' )
+			. ( null === $placeholder ? '' : ' placeholder="' . esc_attr( $placeholder ) . '"' )
+			. ( isset( $field['maxLength'] ) ? ' maxlength="' . (int) $field['maxLength'] . '"' : '' );
+		$options     = array();
+		foreach ( (array) ( $field['options'] ?? array() ) as $option => $key ) {
+			$options[ (string) $option ] = Texts::t( (string) $key );
+		}
+		// Several addresses or words: one by line
+		if ( ! empty( $field['multiple'] ) && in_array( $type, array( 'url', 'string', 'avatar' ), true ) ) {
+			return sprintf( '<textarea class="large-text code" rows="4"%s data-w4os-lines>%s</textarea>', $common, esc_textarea( implode( "\n", array_map( 'strval', (array) $value ) ) ) );
+		}
+		switch ( $type ) {
+			case 'boolean':
+				return sprintf( '<input type="hidden" name="%s" value=""><input type="checkbox" value="1"%s%s>', esc_attr( $name ), $common, $value ? ' checked' : '' );
+			case 'text':
+				return sprintf( '<textarea class="large-text" rows="4"%s>%s</textarea>', $common, esc_textarea( (string) ( $value ?? '' ) ) );
+			case 'select':
+			case 'status':
+			case 'role':
+				$chosen = null === $value || '' === $value ? (string) ( is_scalar( $field['default'] ?? null ) ? $field['default'] : '' ) : (string) $value;
+				if ( 'radio' === ( $field['widget'] ?? '' ) ) {
+					$html = '<fieldset>';
+					foreach ( $options as $option => $text ) {
+						$html .= sprintf( '<label><input type="radio" name="%s" value="%s"%s%s> %s</label><br>', esc_attr( $name ), esc_attr( $option ), $disabled, $option === $chosen ? ' checked' : '', esc_html( $text ) );
+					}
+
+					return $html . '</fieldset>';
+				}
+				$html = '<select' . $common . '>';
+				foreach ( $options as $option => $text ) {
+					$html .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $option ), $option === $chosen ? ' selected' : '', esc_html( $text ) );
+				}
+
+				return $html . '</select>';
+			case 'checkboxes':
+				$checked = FormView::checked( $value ?? array() );
+				$html    = '<fieldset>';
+				foreach ( $options as $option => $text ) {
+					$html .= sprintf( '<label><input type="checkbox" name="%s[]" value="%s"%s%s> %s</label><br>', esc_attr( $name ), esc_attr( $option ), $disabled, in_array( $option, $checked, true ) ? ' checked' : '', esc_html( $text ) );
+				}
+
+				return $html . '</fieldset>';
+			case 'path':
+				$base = rtrim( (string) ( $bases[ (string) ( $field['base'] ?? 'site' ) ] ?? '' ), '/' ) . '/';
+
+				return '<code>' . esc_html( $base ) . '</code>' . sprintf( '<input type="text" class="regular-text" value="%s"%s>', esc_attr( (string) ( $value ?? '' ) ), $common );
+			case 'secret':
+				return sprintf( '<input type="password" class="regular-text" autocomplete="new-password" value=""%s>', $common );
+			case 'integer':
+			case 'number':
+				return sprintf( '<input type="number" class="small-text" value="%s"%s>', esc_attr( (string) ( $value ?? '' ) ), $common );
+			case 'url':
+			case 'email':
+				return sprintf( '<input type="%s" class="regular-text code" value="%s"%s>', esc_attr( $type ), esc_attr( (string) ( $value ?? '' ) ), $common );
+			default:
+				return sprintf(
+					'<input type="text" class="regular-text" value="%s"%s%s>',
+					esc_attr( is_scalar( $value ) || null === $value ? (string) $value : implode( ', ', array_map( 'strval', (array) $value ) ) ),
+					$common,
+					isset( $field['pattern'] ) ? ' pattern="' . esc_attr( (string) $field['pattern'] ) . '"' : ''
+				);
+		}
+	}
+
+	/**
+	 * The box that keeps the default of a field (a database the grid has without it, an address).
+	 *
+	 * @param array<string,mixed> $field
+	 */
+	private static function useDefault( array $field, bool $checked, string $name, string $id, bool $editable ): string {
+		return sprintf(
+			'<p><input type="hidden" name="%1$s[useDefault]" value=""><label><input type="checkbox" id="%2$s-default" name="%1$s[useDefault]" value="1" data-w4os-default="%3$s"%4$s%5$s> %6$s</label></p>',
+			esc_attr( $name ),
+			esc_attr( $id ),
+			esc_attr( (string) $field['name'] ),
+			$checked ? ' checked' : '',
+			$editable ? '' : ' disabled',
+			esc_html( Texts::t( (string) $field['fallback'] ) )
+		);
+	}
+
+	/**
+	 * What an empty field shows: its default as it is, an example said as one, else a text of the catalog.
+	 *
+	 * @param array<string,mixed> $field
+	 */
+	private static function placeholder( array $field ): ?string {
+		if ( isset( $field['default'] ) && is_scalar( $field['default'] ) && ! is_bool( $field['default'] ) ) {
+			return (string) $field['default'];
+		}
+		if ( isset( $field['example'] ) && is_scalar( $field['example'] ) ) {
+			return Texts::t( 'example_value', array( (string) $field['example'] ) );
+		}
+
+		return isset( $field['placeholder'] ) ? Texts::t( (string) $field['placeholder'] ) : null;
+	}
+
+	/**
+	 * What a form posted, as FormView::changes() takes it: the lists written one by line as lists.
+	 *
+	 * @param array<string,mixed> $posted
+	 * @return array<string,mixed>
+	 */
+	public static function posted( FormView $view, array $posted ): array {
+		$posted = wp_unslash( $posted );
+		foreach ( $view->fields as $field ) {
+			$name = (string) $field['name'];
+			if ( ! empty( $field['multiple'] ) && in_array( $field['type'] ?? '', array( 'url', 'string', 'avatar' ), true ) && is_string( $posted[ $name ] ?? null ) ) {
+				$posted[ $name ] = array_values( array_filter( array_map( 'trim', (array) preg_split( '/\R/', $posted[ $name ] ) ), static fn ( $line ) => '' !== $line ) );
+			}
+		}
+
+		return $posted;
+	}
+}

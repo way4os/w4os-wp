@@ -1,0 +1,322 @@
+<?php
+
+namespace W4OS\WP\Admin;
+
+use W4OS\Bridge\EngineException;
+use W4OS\Bridge\Lists;
+use W4OS\Views\ListHtml;
+use W4OS\Views\ListView;
+use W4OS\Views\Rows;
+use W4OS\WP\Access;
+use W4OS\WP\Connection;
+use W4OS\WP\Routes;
+use W4OS\WP\Texts;
+
+if ( ! class_exists( \WP_List_Table::class ) ) {
+	require_once ABSPATH . 'wp-admin/includes/class-wp-list-table.php';
+}
+
+/**
+ * A list of the engine (avatars, regions, simulators...) as a WordPress list table: its columns, sorts, search, filters, views with
+ * their counts, pages and row actions are the ones the contract of the engine describes (x-list). One table for every list.
+ */
+final class ListTable extends \WP_List_Table {
+
+	/** The parameters of the address WordPress or the table use: never a filter. */
+	private const RESERVED = array( 'page', 'paged', 's', 'orderby', 'order', '_wpnonce', '_wp_http_referer', 'w4os_action', 'id', 'action', 'action2' );
+
+	private ?ListView $view = null;
+
+	private ?string $error = null;
+
+	/**
+	 * @param string $type the type of the engine (avatars, regions...)
+	 * @param string $slug the slug of the admin page that shows it
+	 */
+	public function __construct( private string $type, private string $slug ) {
+		parent::__construct(
+			array(
+				'singular' => 'w4os-' . $type,
+				'plural'   => 'w4os-' . $type,
+				'ajax'     => false,
+				'screen'   => get_current_screen(),
+			)
+		);
+	}
+
+	/** The list as the contract describes it, null when the engine has none of this type. */
+	public static function described( string $type ): ?array {
+		$list = Connection::get()->contract()->listOf( $type );
+
+		return null === $list ? null : Lists::showing( $list, null );
+	}
+
+	/**
+	 * The query of the address as the list reads it: the search, the sort and the page of WordPress under the names of the engine.
+	 *
+	 * @param array<string,mixed> $get
+	 * @return array<string,mixed>
+	 */
+	public static function asked( array $get ): array {
+		$get     = wp_unslash( $get );
+		$orderby = (string) ( $get['orderby'] ?? '' );
+
+		return array_diff_key( $get, array_flip( self::RESERVED ) ) + array(
+			'search' => (string) ( $get['s'] ?? '' ),
+			'sort'   => '' === $orderby ? '' : ( 'desc' === strtolower( (string) ( $get['order'] ?? '' ) ) ? '-' : '' ) . $orderby,
+			'page'   => max( 1, (int) ( $get['paged'] ?? 1 ) ),
+		);
+	}
+
+	/** What the engine said when the list could not be read. */
+	public function error(): ?string {
+		return $this->error;
+	}
+
+	public function view(): ?ListView {
+		return $this->view;
+	}
+
+	public function prepare_items() {
+		$list = self::described( $this->type );
+		if ( null === $list ) {
+			$this->error = __( 'The engine does not describe this list.', 'w4os' );
+
+			return;
+		}
+		$engine  = Connection::get()->engine();
+		$perPage = $this->get_items_per_page( 'w4os_per_page', (int) ( $list['pageSize'] ?? 0 ) ?: 50 );
+		// A list of the machine (its simulators) shows the grid of the site only
+		$fixed = array();
+		if ( empty( $list['scoped'] ) && '' !== $engine->grid() && in_array( 'grid', array_column( $list['filters'], 'name' ), true ) ) {
+			$fixed['grid'] = $engine->grid();
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list is read, nothing changes
+		$query = Lists::query( $list, self::asked( $_GET ), $perPage, $fixed );
+		try {
+			[ $items, $meta ] = $engine->items( $this->type, $query['api'], ! empty( $list['scoped'] ) );
+		} catch ( EngineException $e ) {
+			$this->error = Texts::error( $e );
+
+			return;
+		}
+		// The name of an avatar leads to its profile on the site
+		$links = array();
+		if ( 'avatars' === $this->type ) {
+			$links = array(
+				array(
+					'key'       => 'profile',
+					'attribute' => 'profilePage',
+				),
+			);
+			$items = array_map( static fn ( array $item ) => $item + array( 'profilePage' => Routes::profileUrl( (string) ( $item['name'] ?? '' ) ) ), $items );
+		}
+		$this->view  = ListView::of( Lists::offering( $list, $meta, $query['page'] ), $items, $meta, $query['page'], $links, Access::uuid(), Access::level(), $fixed );
+		$this->items = $this->view->rows;
+		$this->set_pagination_args(
+			array(
+				'total_items' => $this->view->total,
+				'per_page'    => $perPage,
+			)
+		);
+		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns(), $this->view->columns[0]->name ?? '' );
+	}
+
+	public function get_columns() {
+		$columns = array();
+		foreach ( $this->view->columns ?? array() as $column ) {
+			$columns[ $column->name ] = Texts::t( $column->label );
+		}
+		foreach ( $this->view->secondary ?? array() as $column ) {
+			$columns[ $column->name ] = Texts::t( $column->label );
+		}
+
+		return $columns;
+	}
+
+	protected function get_sortable_columns() {
+		$sortable = array();
+		foreach ( array( ...( $this->view->columns ?? array() ), ...( $this->view->secondary ?? array() ) ) as $column ) {
+			if ( null !== $column->sort ) {
+				$sortable[ $column->name ] = array( $column->sort, $column->sorted && ! $column->descending );
+			}
+		}
+
+		return $sortable;
+	}
+
+	/** The options of ListHtml::cell(): the texts and the language of the page, the pictures at the site's addresses. */
+	private function options(): array {
+		return array(
+			't'        => static fn ( string $key, array $vars = array() ): string => Texts::t( $key, $vars ),
+			'language' => Texts::language(),
+			'picture'  => static fn ( ?string $picture, ?string $none, string $name ): string => \W4OS\Views\Picture::tag( null === $picture ? null : Routes::picturesUrl() . '/' . rawurlencode( $picture ) . '.jpg', null, 'w4os-picture', 32 ),
+		);
+	}
+
+	/**
+	 * @param \W4OS\Views\RowView $row
+	 * @param string              $name
+	 */
+	protected function column_default( $row, $name ) {
+		foreach ( array( ...$this->view->columns, ...$this->view->secondary ) as $column ) {
+			if ( $column->name !== $name ) {
+				continue;
+			}
+			if ( 'indicators' === $column->type ) {
+				return $this->indicators( $row, $name );
+			}
+			$html = ListHtml::cell( $column->definition, $row->item, $this->options() );
+			if ( $name !== ( $this->view->columns[0]->name ?? '' ) ) {
+				return $html;
+			}
+			$html = '<strong>' . ( null === $row->link ? $html : '<a class="row-title" href="' . esc_url( $row->link ) . '">' . $html . '</a>' ) . '</strong>';
+			if ( null !== $row->subtitle ) {
+				$html .= '<br><span class="w4os-subtitle">' . ( null === $row->subtitleLink ? esc_html( $row->subtitle ) : '<a href="' . esc_url( $row->subtitleLink ) . '">' . esc_html( $row->subtitle ) . '</a>' ) . '</span>';
+			}
+
+			return $html . $this->row_actions( $this->actions( $row ) );
+		}
+
+		return '';
+	}
+
+	/** The indicators of a row in a column: each its state as a word, the action of its icon as a link. */
+	private function indicators( \W4OS\Views\RowView $row, string $column ): string {
+		$html = '';
+		foreach ( $row->indicators[ $column ] ?? array() as $indicator ) {
+			$text  = '' === $indicator->label ? $indicator->name : Texts::t( $indicator->label );
+			$mark  = '<span class="w4os-indicator w4os-tone-' . esc_attr( $indicator->tone ) . '">' . esc_html( $text ) . '</span>';
+			$html .= null === $indicator->action ? $mark : $this->actionLink( $row, $indicator->action, $mark );
+		}
+
+		return $html;
+	}
+
+	/** @return array<string,string> the links of the actions of a row, the ones that ask before last */
+	private function actions( \W4OS\Views\RowView $row ): array {
+		$links = array();
+		foreach ( $row->links as $link ) {
+			$links[ 'view-' . $link['key'] ] = '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( Texts::t( 'action_view_item' ) ) . '</a>';
+		}
+		foreach ( $row->actions as $action ) {
+			$links[ $action->danger ? 'delete w4os-' . $action->name : 'w4os-' . $action->name ] = $this->actionLink( $row, $action, esc_html( Texts::t( $action->label ) ) );
+		}
+
+		return $links;
+	}
+
+	/** The link that does an action on a row: its nonce, the question it asks before. */
+	private function actionLink( \W4OS\Views\RowView $row, \W4OS\Views\ActionView $action, string $html ): string {
+		$url = wp_nonce_url(
+			add_query_arg(
+				array(
+					'w4os_action' => $action->name,
+					'id'          => $row->id,
+				)
+			),
+			'w4os-list-' . $this->type
+		);
+
+		return sprintf( '<a href="%s"%s>%s</a>', esc_url( $url ), null === $action->ask ? '' : ' data-w4os-ask="' . esc_attr( Texts::t( $action->ask, array( (string) ( $row->item['name'] ?? '' ) ) ) ) . '"', $html );
+	}
+
+	protected function get_views() {
+		$views = array();
+		foreach ( $this->view->views ?? array() as $view ) {
+			$text = null === $view['filter'] ? __( 'All', 'w4os' ) : ( $view['text'] ?? ( null !== $view['label'] && '' !== $view['label'] ? Texts::t( $view['label'] ) : (string) $view['value'] ) );
+			$views[ ( $view['filter'] ?? 'all' ) . '-' . ( $view['value'] ?? '' ) ] = sprintf(
+				'<a href="%s"%s>%s%s</a>',
+				esc_url( $this->url( $view['query'] ) ),
+				$view['current'] ? ' class="current" aria-current="page"' : '',
+				esc_html( $text ),
+				null === $view['count'] ? '' : ' <span class="count">(' . esc_html( number_format_i18n( $view['count'] ) ) . ')</span>'
+			);
+		}
+
+		return $views;
+	}
+
+	/**
+	 * The address of the page with a query of the list (its search, filters and sort under the names of WordPress).
+	 *
+	 * @param array<string,mixed> $query
+	 */
+	private function url( array $query ): string {
+		$args = array_diff_key( $query, array_flip( array( 'search', 'sort', 'page' ) ) );
+		isset( $query['search'] ) && $args['s'] = $query['search'];
+		if ( isset( $query['sort'] ) && '' !== $query['sort'] ) {
+			$args['orderby'] = ltrim( (string) $query['sort'], '-' );
+			$args['order']   = str_starts_with( (string) $query['sort'], '-' ) ? 'desc' : 'asc';
+		}
+
+		return Routes::admin( $this->slug, array_map( static fn ( $value ) => is_array( $value ) ? implode( ',', $value ) : $value, $args ) );
+	}
+
+	/** The filters that are no view, as choices above the table. */
+	protected function extra_tablenav( $which ) {
+		if ( 'top' !== $which || null === $this->view ) {
+			return;
+		}
+		$shown = array_column( $this->view->views, 'filter' );
+		$html  = '';
+		foreach ( $this->view->filters as $filter ) {
+			if ( in_array( $filter->name, $shown, true ) || array() === $filter->values ) {
+				continue;
+			}
+			$label = Texts::t( $filter->label );
+			$html .= '<label class="screen-reader-text" for="w4os-filter-' . esc_attr( $filter->name ) . '">' . esc_html( $label ) . '</label>';
+			$html .= '<select id="w4os-filter-' . esc_attr( $filter->name ) . '" name="' . esc_attr( $filter->name ) . '"><option value="">' . esc_html( $label ) . '</option>';
+			foreach ( $filter->values as $value ) {
+				$text  = $value['text'] ?? ( null !== $value['label'] && '' !== $value['label'] ? Texts::t( $value['label'] ) : $value['value'] );
+				$html .= sprintf( '<option value="%s"%s>%s%s</option>', esc_attr( $value['value'] ), $value['chosen'] ? ' selected' : '', esc_html( $text ), null === $value['count'] ? '' : ' (' . esc_html( number_format_i18n( $value['count'] ) ) . ')' );
+			}
+			$html .= '</select>';
+		}
+		if ( '' !== $html ) {
+			echo '<div class="alignleft actions">' . $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
+			submit_button( __( 'Filter', 'w4os' ), '', 'filter_action', false );
+			echo '</div>';
+		}
+	}
+
+	public function no_items() {
+		$empty = (string) ( $this->view->list['texts']['empty'] ?? '' );
+		echo esc_html( '' === $empty ? __( 'Nothing to show.', 'w4os' ) : Texts::t( $empty ) );
+	}
+
+	/**
+	 * Does the action of a row the address asks (its nonce checked), then comes back to the list with what the engine said.
+	 */
+	public static function act( string $type, string $slug ): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked right below
+		$name = isset( $_GET['w4os_action'] ) ? sanitize_key( wp_unslash( $_GET['w4os_action'] ) ) : '';
+		if ( '' === $name ) {
+			return;
+		}
+		check_admin_referer( 'w4os-list-' . $type );
+		$list   = self::described( $type );
+		$engine = Connection::get()->engine();
+		$id     = isset( $_GET['id'] ) ? sanitize_text_field( wp_unslash( $_GET['id'] ) ) : '';
+		try {
+			$row    = null === $list ? array() : $engine->item( $type, $id, ! empty( $list['scoped'] ) );
+			$action = null;
+			foreach ( null === $list ? array() : Rows::actions( $list, $row, Access::uuid(), Access::level() ) as $allowed ) {
+				// The names of the contract are in camel case, the address keeps them in lower case
+				strtolower( (string) $allowed['name'] ) === $name && $action = $allowed;
+			}
+			if ( null === $action ) {
+				\W4OS\WP\Notices::add( 'error', Texts::t( 'error_invalid_request' ) );
+			} else {
+				[ $method, $path, $data, $scoped ] = Rows::request( $action, $row );
+				$engine->call( $method, $path, $data, array(), $scoped );
+				\W4OS\WP\Notices::add( 'success', Texts::t( \W4OS\Views\Done::key( (string) $action['name'] ), array( (string) ( $row['name'] ?? '' ) ) ) );
+			}
+		} catch ( EngineException $e ) {
+			\W4OS\WP\Notices::add( 'error', Texts::error( $e ) );
+		}
+		\W4OS\WP\Notices::keep();
+		wp_safe_redirect( remove_query_arg( array( 'w4os_action', 'id', '_wpnonce' ) ) );
+		exit;
+	}
+}

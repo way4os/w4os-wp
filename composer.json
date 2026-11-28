@@ -1,0 +1,104 @@
+{
+    "name": "way4os/w4os-wp",
+    "description": "WordPress plugin: the website of an OpenSimulator grid, through the w4os engine API of the grid or the engine and helpers it bundles",
+    "type": "wordpress-plugin",
+    "license": "AGPL-3.0-or-later",
+    "repositories": [
+        {
+            "name": "way4os/w4os-views",
+            "url": "../w4os-views/",
+            "type": "path",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "name": "way4os/w4os-engine",
+            "url": "../opensim-engine/",
+            "type": "path",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "name": "way4os/w4os-helpers",
+            "url": "../opensim-helpers/",
+            "type": "path",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "name": "way4os/opensim-rest-php",
+            "url": "../opensim-rest-php/",
+            "type": "path",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "name": "magicoli/container-tools",
+            "url": "../container-tools/",
+            "type": "path",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "package",
+            "package": {
+                "name": "npm-asset/tom-select",
+                "version": "2.7.0",
+                "dist": {
+                    "type": "tar",
+                    "url": "https://registry.npmjs.org/tom-select/-/tom-select-2.7.0.tgz",
+                    "shasum": "87325ad8f308c1bdba3d1b8941171c3a485e4a94"
+                }
+            }
+        },
+        {
+            "type": "package",
+            "package": {
+                "name": "npm-asset/leaflet",
+                "version": "1.9.4",
+                "dist": {
+                    "type": "tar",
+                    "url": "https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz",
+                    "shasum": "23fae724e282fa25745aff82ca4d394748db7d8d"
+                }
+            }
+        }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "way4os/w4os-engine": "@dev",
+        "way4os/w4os-helpers": "@dev",
+        "way4os/w4os-views": "@dev",
+        "way4os/opensim-rest-php": "@dev"
+    },
+    "autoload": {
+        "psr-4": {
+            "W4OS\\WP\\": "src/",
+            "W4OS\\Bridge\\": "src/Bridge/"
+        }
+    },
+    "scripts": {
+        "test": "pest"
+    },
+    "config": {
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        },
+        "optimize-autoloader": true,
+        "platform-check": false,
+        "platform": {
+            "php": "8.2.0"
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "require-dev": {
+        "pestphp/pest": "^3.8",
+        "magicoli/build-tools": "^0.2.0"
+    }
+}
