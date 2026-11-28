@@ -59,6 +59,15 @@
 		link && ! window.confirm( link.dataset.w4osAsk ) && event.preventDefault();
 	} );
 
+	document.addEventListener( 'click', function ( event ) {
+		var button = event.target.closest( '[data-w4os-reveal]' );
+		var input = button && document.getElementById( button.dataset.w4osReveal );
+		if ( input ) {
+			input.type = input.type === 'password' ? 'text' : 'password';
+			button.textContent = input.type === 'password' ? button.dataset.show : button.dataset.hide;
+		}
+	} );
+
 	var engine = document.getElementById( 'w4os-engine' );
 	if ( engine ) {
 		var modes = function () {

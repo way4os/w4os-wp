@@ -27,13 +27,10 @@ final class Pages {
 			'kind'  => 'status',
 			'label' => 'dashboard_title',
 		),
+		'w4os-settings'   => array( 'kind' => 'settings' ),
 		'w4os-avatars'    => array(
 			'list'  => 'avatars',
 			'label' => 'manage_title',
-		),
-		'w4os-models'     => array(
-			'settings' => 'models',
-			'label'    => 'settings_models',
 		),
 		'w4os-regions'    => array(
 			'list'  => 'regions',
@@ -64,14 +61,19 @@ final class Pages {
 			'label'    => 'settings_menu_assets',
 		),
 		'w4os-shortcodes' => array( 'kind' => 'shortcodes' ),
-		'w4os-settings'   => array( 'kind' => 'settings' ),
+		'w4os-health'     => array( 'kind' => 'health' ),
 	);
 
-	/** The tabs of the Settings page after its Connection: groups of settings of the engine. */
-	public const SETTINGS_TABS = array(
-		'grid'    => 'settings_menu_grid',
-		'avatars' => 'settings_avatars',
-		'map'     => 'settings_menu_map',
+	/** The tabs of a page after its own content: each a group of settings of the engine, its label a key of the catalog. */
+	public const TABS = array(
+		'w4os-settings' => array(
+			'grid' => 'settings_menu_grid',
+			'map'  => 'settings_menu_map',
+		),
+		'w4os-avatars'  => array(
+			'models'  => 'settings_models',
+			'avatars' => 'settings_avatars',
+		),
 	);
 
 	/** @var array<string,ListTable> the table of a list page, made before the page is sent */
@@ -89,6 +91,7 @@ final class Pages {
 		return match ( self::PAGES[ $slug ]['kind'] ?? '' ) {
 			'shortcodes' => __( 'Shortcodes', 'w4os' ),
 			'settings'   => __( 'Settings', 'w4os' ),
+			'health'     => __( 'Health', 'w4os' ),
 			default      => Texts::t( (string) ( self::PAGES[ $slug ]['label'] ?? $slug ) ),
 		};
 	}
@@ -109,8 +112,11 @@ final class Pages {
 	/** What a page does before it is sent: a form saved, an action of a row done, its table prepared. */
 	private static function load( string $slug ): void {
 		$page = self::PAGES[ $slug ];
+		$tab  = self::tab( $slug );
 		Notices::restore();
-		if ( isset( $page['list'] ) ) {
+		if ( '' !== $tab ) {
+			SettingsPage::save( $tab );
+		} elseif ( isset( $page['list'] ) ) {
 			ListTable::act( $page['list'], $slug );
 			add_screen_option(
 				'per_page',
@@ -124,50 +130,64 @@ final class Pages {
 		} elseif ( isset( $page['settings'] ) ) {
 			SettingsPage::save( $page['settings'] );
 		} elseif ( 'settings' === $page['kind'] ) {
-			$tab = self::tab();
-			'connection' === $tab ? ConnectionPage::save() : SettingsPage::save( $tab );
+			ConnectionPage::save();
 		} elseif ( 'status' === $page['kind'] ) {
-			StatusPage::load();
+			UpgradePanel::act();
+		} elseif ( 'health' === $page['kind'] ) {
+			HealthPage::load();
 		}
 	}
 
-	/** The tab of the Settings page the address asks. */
-	public static function tab(): string {
+	/** The tab of a page the address asks: a group of settings; empty for the page itself. */
+	public static function tab( string $slug ): string {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a tab is read
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'connection';
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 
-		return isset( self::SETTINGS_TABS[ $tab ] ) && Connection::get()->configured() ? $tab : 'connection';
+		return isset( self::TABS[ $slug ][ $tab ] ) && Connection::get()->configured() ? $tab : '';
+	}
+
+	/** The tabs of a page: the page itself first, then its groups of settings. */
+	private static function tabs( string $slug, string $current ): void {
+		if ( ! isset( self::TABS[ $slug ] ) || ! Connection::get()->configured() ) {
+			return;
+		}
+		$first = isset( self::PAGES[ $slug ]['list'] ) ? __( 'List', 'w4os' ) : __( 'Connection', 'w4os' );
+		echo '<nav class="nav-tab-wrapper">';
+		foreach ( array( '' => $first ) + array_map( static fn ( string $key ) => Texts::t( $key ), self::TABS[ $slug ] ) as $name => $label ) {
+			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, '' === $name ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
+		}
+		echo '</nav>';
 	}
 
 	public static function render(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a page is read
 		$slug = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : 'w4os';
-		$page = self::PAGES[ $slug ] ?? self::PAGES['w4os'];
-		echo '<div class="wrap w4os-admin">';
-		if ( isset( $page['list'] ) ) {
+		$slug = isset( self::PAGES[ $slug ] ) ? $slug : 'w4os';
+		$page = self::PAGES[ $slug ];
+		$tab  = self::tab( $slug );
+		echo '<div class="wrap w4os-admin"><h1>' . esc_html( 'w4os' === $slug ? 'OpenSimulator' : self::label( $slug ) ) . '</h1>';
+		self::tabs( $slug, $tab );
+		if ( '' !== $tab ) {
+			SettingsPage::render( $tab );
+		} elseif ( isset( $page['list'] ) ) {
 			self::list( $slug, $page['list'] );
 		} elseif ( isset( $page['settings'] ) ) {
 			SettingsPage::render( $page['settings'] );
 		} elseif ( 'settings' === $page['kind'] ) {
-			$tab = self::tab();
-			echo '<h1>' . esc_html( sprintf( '%s ‹ OpenSimulator', __( 'Settings', 'w4os' ) ) ) . '</h1><nav class="nav-tab-wrapper">';
-			foreach ( array( 'connection' => null ) + ( Connection::get()->configured() ? self::SETTINGS_TABS : array() ) as $name => $label ) {
-				printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $tab ? ' nav-tab-active' : '', esc_url( Routes::admin( 'w4os-settings', 'connection' === $name ? array() : array( 'tab' => $name ) ) ), esc_html( null === $label ? __( 'Connection', 'w4os' ) : Texts::t( $label ) ) );
-			}
-			echo '</nav>';
-			'connection' === $tab ? ConnectionPage::render() : SettingsPage::render( $tab, false );
+			ConnectionPage::render();
 		} elseif ( 'shortcodes' === $page['kind'] ) {
 			ShortcodesPage::render();
+		} elseif ( 'health' === $page['kind'] ) {
+			HealthPage::render();
 		} else {
 			StatusPage::render();
 		}
 		echo '</div>';
 	}
 
-	/** A list page: its title, the button that makes an item, its views, search, table. */
+	/** A list page: its views, search, table. */
 	private static function list( string $slug, string $type ): void {
 		$table = self::$tables[ $slug ] ?? null;
-		echo '<h1 class="wp-heading-inline">' . esc_html( self::label( $slug ) ) . '</h1><hr class="wp-header-end">';
 		if ( null === $table || null !== $table->error() ) {
 			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( (string) ( $table?->error() ?? '' ) ) );
 

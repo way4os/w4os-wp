@@ -48,7 +48,7 @@ cookies=$(wp eval '
 		LOGGED_IN_COOKIE, "=", wp_generate_auth_cookie($user->ID, $until, "logged_in", $token);')
 
 ((${#pages[@]})) || mapfile -t pages < <(wp eval 'foreach (array_keys(W4OS\WP\Admin\Pages::PAGES) as $slug) echo $slug, PHP_EOL;
-	foreach (array_keys(W4OS\WP\Admin\Pages::SETTINGS_TABS) as $tab) echo "w4os-settings&tab=", $tab, PHP_EOL;')
+	foreach (W4OS\WP\Admin\Pages::TABS as $slug => $tabs) foreach (array_keys($tabs) as $tab) echo $slug, "&tab=", $tab, PHP_EOL;')
 
 log=$(wp eval 'echo WP_CONTENT_DIR."/debug.log";')
 before=$(wp eval 'echo is_file("'"$log"'") ? filesize("'"$log"'") : 0;')

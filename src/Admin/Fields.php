@@ -101,7 +101,7 @@ final class Fields {
 
 	/** Lines of a file of the grid, its name before them. */
 	public static function snippet( string $file, string $text ): string {
-		return '<div class="w4os-snippet">' . ( '' === $file ? '' : '<p class="description"><code>' . esc_html( $file ) . '</code></p>' ) . '<pre><code>' . esc_html( rtrim( $text ) ) . '</code></pre></div>';
+		return '<div class="w4os-snippet">' . ( '' === $file ? '' : '<p class="w4os-file">' . esc_html( $file ) . '</p>' ) . '<pre>' . esc_html( rtrim( $text ) ) . '</pre></div>';
 	}
 
 	/**

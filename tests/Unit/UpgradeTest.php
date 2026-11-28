@@ -64,4 +64,11 @@ describe('services of a 2.x site', function () {
     test('a field the engine does not have is left out', function () {
         expect(Upgrade::differences(['search' => ['provide' => true]], ['search' => []]))->toBe([]);
     });
+
+    test('a setting set aside is not proposed again', function () {
+        $had = ['economy' => ['currencyRate' => 4, 'provide' => true]];
+        $grid = ['economy' => ['currencyRate' => 10, 'provide' => false]];
+
+        expect(Upgrade::differences($had, $grid, ['economy.currencyRate']))->toBe(['economy' => ['provide' => ['was' => true, 'is' => false]]]);
+    });
 });

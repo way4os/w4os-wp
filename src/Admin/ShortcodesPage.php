@@ -25,7 +25,7 @@ final class ShortcodesPage {
 	);
 
 	public static function render(): void {
-		printf( '<h1>%s</h1><p>%s</p>', esc_html__( 'Shortcodes', 'w4os' ), esc_html__( 'Each one is also a block of the editor, under the same name.', 'w4os' ) );
+		printf( '<p>%s</p>', esc_html__( 'Each shortcode is also available as a block in the editor.', 'w4os' ) );
 		echo '<table class="widefat striped w4os-shortcodes"><tbody>';
 		foreach ( Shortcodes::LISTED as $tag ) {
 			$help    = self::HELP[ $tag ] ?? '';

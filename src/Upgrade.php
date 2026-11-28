@@ -61,7 +61,7 @@ final class Upgrade {
 		return array( $settings, array( 'db_password' => $own ? (string) ( $option( 'w4os_db_pass' ) ?? '' ) : $wordpress[3] ) );
 	}
 
-	/** Kept once the administrator applied or set aside what 2.x had: nothing is proposed again. */
+	/** The settings of 2.x the administrator set aside for what the grid has (`group.field`): not proposed again. */
 	public const SETTLED = 'w4os_upgrade_settled';
 
 	/**
@@ -99,13 +99,14 @@ final class Upgrade {
 	 *
 	 * @param array<string,array<string,mixed>> $had     the settings of 2.x (services())
 	 * @param array<string,array<string,mixed>> $current the settings of the grid, by group, as the engine gives them
+	 * @param list<string>                      $settled the fields set aside (`group.field`)
 	 * @return array<string,array<string,array{was: mixed, is: mixed}>>
 	 */
-	public static function differences( array $had, array $current ): array {
+	public static function differences( array $had, array $current, array $settled = array() ): array {
 		$differences = array();
 		foreach ( $had as $group => $fields ) {
 			foreach ( $fields as $field => $was ) {
-				if ( ! array_key_exists( $field, $current[ $group ] ?? array() ) ) {
+				if ( ! array_key_exists( $field, $current[ $group ] ?? array() ) || in_array( "$group.$field", $settled, true ) ) {
 					continue;
 				}
 				$is   = $current[ $group ][ $field ];

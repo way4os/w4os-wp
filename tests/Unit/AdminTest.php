@@ -3,6 +3,7 @@
 use W4OS\Views\Contract;
 use W4OS\Views\FormView;
 use W4OS\WP\Admin\Fields;
+use W4OS\WP\Admin\HealthPage;
 use W4OS\WP\Admin\ListTable;
 use W4OS\WP\Admin\Pages;
 use W4OS\WP\Texts;
@@ -20,14 +21,48 @@ describe('admin pages', function () {
 
     test('every settings page is a form the engine describes', function (string $group) {
         expect(contract()->settingsOf($group))->not->toBeNull();
-    })->with(fn () => [...array_values(array_filter(array_column(Pages::PAGES, 'settings'))), ...array_keys(Pages::SETTINGS_TABS)]);
+    })->with(fn () => [...array_values(array_filter(array_column(Pages::PAGES, 'settings'))), ...array_merge(...array_values(array_map('array_keys', Pages::TABS)))]);
 
     test('every page has a label of the catalog', function (string $key) {
         expect(Texts::has($key))->toBeTrue();
-    })->with(fn () => [...array_values(array_filter(array_column(Pages::PAGES, 'label'))), ...array_values(Pages::SETTINGS_TABS)]);
+    })->with(fn () => [...array_values(array_filter(array_column(Pages::PAGES, 'label'))), ...array_merge(...array_values(array_map('array_values', Pages::TABS)))]);
+});
+
+describe('menu', function () {
+    test('settings come right after the dashboard', function () {
+        expect(array_slice(array_keys(Pages::PAGES), 0, 2))->toBe(['w4os', 'w4os-settings']);
+    });
+
+    test('avatar models and avatar settings are tabs of the avatars page', function () {
+        expect(array_keys(Pages::TABS['w4os-avatars']))->toBe(['models', 'avatars'])
+            ->and(Pages::PAGES)->not->toHaveKey('w4os-models');
+    });
+});
+
+describe('health', function () {
+    $health = ['groups' => [
+        ['file' => 'get_grid_info', 'title' => '', 'rows' => [['level' => 'ok'], ['level' => 'error']]],
+        ['file' => 'Robust.HG.ini', 'title' => '[GridInfoService]', 'rows' => [['level' => 'warning'], ['level' => 'slow'], ['level' => 'unset']]],
+    ]];
+
+    test('errors and warnings are counted', function () use ($health) {
+        expect(HealthPage::counts($health))->toBe([1, 2])
+            ->and(HealthPage::summary(1, 2))->toBe('1 error, 2 warnings')
+            ->and(HealthPage::summary(0, 0))->toBe('No problem found');
+    });
+
+    test('a group has a plain title, without brackets', function () use ($health) {
+        expect(HealthPage::title($health['groups'][0]))->toBe('Grid info')
+            ->and(HealthPage::title($health['groups'][1]))->toBe('Robust.HG.ini › GridInfoService');
+    });
 });
 
 describe('form of the engine', function () {
+    test('the lines of a file are one block, its name a plain line', function () {
+        expect(Fields::snippet('Robust.ini', "[Search]\nProvide = true"))
+            ->toContain('<p class="w4os-file">Robust.ini</p>')->toContain("<pre>[Search]\nProvide = true</pre>")->not->toContain('<code>');
+    });
+
     test('a settings form is a form table, one row by field, named as the engine names them', function () {
         $form = contract()->settingsOf('search');
         $view = FormView::of($form, ['provide' => true, 'include2do' => false, 'registers' => ['https://a.test/register.php']], null, true, 250);
