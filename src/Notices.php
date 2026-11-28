@@ -23,6 +23,17 @@ final class Notices {
 
 	/** The notices as HTML, then forgotten. */
 	public static function take(): string {
+		$html          = self::html();
+		self::$notices = array();
+
+		return $html;
+	}
+
+	/**
+	 * The notices as HTML, kept: for the content of a page of the site, which a theme or another plugin may ask more than once
+	 * before it is shown.
+	 */
+	public static function html(): string {
 		$html = '';
 		foreach ( self::$notices as $notice ) {
 			$html .= sprintf(
@@ -32,20 +43,37 @@ final class Notices {
 				$notice['html'] ? wp_kses_post( $notice['text'] ) : esc_html( $notice['text'] )
 			);
 		}
-		self::$notices = array();
 
 		return $html;
 	}
 
-	/** Keeps the notices for the next page of the user (after a redirect). */
+	/** The key the notices of the visitor are kept under: its user, or for a guest a token of its own in a cookie. */
+	private static function key( bool $make ): ?string {
+		if ( is_user_logged_in() ) {
+			return 'w4os_notices_u' . get_current_user_id();
+		}
+		$token = isset( $_COOKIE['w4os_notices'] ) ? preg_replace( '/[^a-f0-9]/', '', (string) wp_unslash( $_COOKIE['w4os_notices'] ) ) : '';
+		if ( '' === $token && $make && ! headers_sent() ) {
+			$token = bin2hex( random_bytes( 16 ) );
+			setcookie( 'w4os_notices', $token, time() + 300, COOKIEPATH ?: '/', COOKIE_DOMAIN, is_ssl(), true );
+		}
+
+		return '' === $token ? null : 'w4os_notices_g' . $token;
+	}
+
+	/** Keeps the notices for the next page of the visitor (after a redirect). */
 	public static function keep(): void {
-		array() === self::$notices || set_transient( 'w4os_notices_' . get_current_user_id(), self::$notices, 60 );
+		$key = array() === self::$notices ? null : self::key( true );
+		null === $key || set_transient( $key, self::$notices, 300 );
 		self::$notices = array();
 	}
 
 	/** Takes back the notices kept before a redirect. */
 	public static function restore(): void {
-		$key  = 'w4os_notices_' . get_current_user_id();
+		$key = self::key( false );
+		if ( null === $key ) {
+			return;
+		}
 		$kept = get_transient( $key );
 		if ( is_array( $kept ) ) {
 			delete_transient( $key );

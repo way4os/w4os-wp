@@ -195,8 +195,9 @@ final class AccountForms {
 			if ( 'register' === $action ) {
 				self::made( $posted, $text );
 			} elseif ( 'forgot' === $action ) {
-				$notice = $engine->requestPasswordReset( $text( 'login' ), self::tokenLink( 'w4os_reset' ) );
-				Notices::add( 'info', null === $notice ? Texts::t( 'forgot_sent' ) : Texts::notice( $notice ) );
+				$sends  = Connection::get()->sendsMail();
+				$notice = $engine->requestPasswordReset( $text( 'login' ), self::tokenLink( 'w4os_reset' ), $sends );
+				Notices::add( 'info', ! $sends ? Texts::t( 'forgot_test' ) : ( null === $notice ? Texts::t( 'forgot_sent' ) : Texts::notice( $notice ) ) );
 			} elseif ( 'reset' === $action ) {
 				self::samePassword( $posted );
 				$engine->resetPassword( $text( 'token' ), (string) $posted['password'] );
@@ -238,15 +239,19 @@ final class AccountForms {
 		if ( '' === $attributes['firstName'] || '' === $attributes['lastName'] || '' === $attributes['email'] ) {
 			throw new \InvalidArgumentException( esc_html( Texts::t( 'error_required' ) ) );
 		}
+		$sends              = Connection::get()->sendsMail();
 		$attributes        += $user->exists() ? array( 'active' => true ) : array(
 			'confirmEmail' => true,
 			'link'         => self::tokenLink( 'w4os_confirm' ),
-		);
+		) + ( $sends ? array() : array( 'send' => false ) );
 		[ $avatar, $meta ]  = Connection::get()->engine()->createAvatar( $attributes );
 		$name               = (string) ( $avatar['name'] ?? trim( $attributes['firstName'] . ' ' . $attributes['lastName'] ) );
 		if ( $user->exists() ) {
 			SignIn::link( (int) $user->ID, $avatar );
 			Notices::add( 'success', Texts::t( 'registered', array( $name ) ) );
+		} elseif ( ! $sends && isset( $meta['confirmation']['link'] ) ) {
+			// A test site: no mail, the link of the confirmation shown
+			Notices::add( 'info', sprintf( esc_html( Texts::t( 'registered_test' ) ), esc_html( $name ), '<a href="' . esc_url( (string) $meta['confirmation']['link'] ) . '">' . esc_html( (string) $meta['confirmation']['link'] ) . '</a>' ), true );
 		} elseif ( is_array( $meta['notice'] ?? null ) && isset( $meta['notice']['code'] ) ) {
 			Notices::add( 'info', Texts::notice( $meta['notice'] ) );
 		} else {

@@ -56,7 +56,7 @@ final class Profile {
 		}
 		Notices::restore();
 
-		return Notices::take() . $content;
+		return Notices::html() . $content;
 	}
 
 	/** The profile in the profile page, when its content does not place it itself (the shortcode or the block). */

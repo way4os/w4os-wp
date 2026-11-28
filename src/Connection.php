@@ -32,6 +32,7 @@ final class Connection {
 		'db_name'     => '',
 		'db_user'     => '',
 		'admin_level' => 100,
+		'send_mail'   => true,
 	);
 
 	private static ?self $instance = null;
@@ -235,6 +236,11 @@ final class Connection {
 		}
 
 		return trim( (string) ( $made['html'] ?? '' ) );
+	}
+
+	/** Whether the engine mails its links (confirmation, new password); off on a test site, which shows the link instead. */
+	public function sendsMail(): bool {
+		return (bool) $this->settings['send_mail'];
 	}
 
 	/** The level from which an avatar manages the grid and the site. */

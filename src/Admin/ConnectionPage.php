@@ -31,6 +31,7 @@ final class ConnectionPage {
 			'db_name'     => sanitize_text_field( $posted['db_name'] ?? '' ),
 			'db_user'     => sanitize_text_field( $posted['db_user'] ?? '' ),
 			'admin_level' => max( 1, min( 250, (int) ( $posted['admin_level'] ?? 100 ) ) ),
+			'send_mail'   => '1' === ( $posted['send_mail'] ?? '' ),
 		);
 		$secrets  = (array) get_option( Connection::SECRETS, array() );
 		foreach ( array( 'api_key', 'db_password' ) as $secret ) {
@@ -111,6 +112,7 @@ final class ConnectionPage {
 		$row( 'helpers_url', __( 'Helpers address', 'w4os' ), $text( 'helpers_url', 'regular-text code', 'url', 'https://grid.example.org/helpers' ), __( 'Where the grid serves its helpers.', 'w4os' ), __( 'The site reads the blocks it shows there (grid info, search, profile).', 'w4os' ), 'remote' );
 		$row( 'grid', __( 'Grid', 'w4os' ), $text( 'grid' ), __( 'Its short name.', 'w4os' ), __( 'Only when the engine serves several grids.', 'w4os' ) );
 		$row( 'admin_level', __( 'Admin level', 'w4os' ), $text( 'admin_level', 'small-text', 'number' ), __( 'From this user level, an avatar administers the grid and this site.', 'w4os' ) );
+		$row( 'send_mail', __( 'Mails', 'w4os' ), sprintf( '<label><input type="checkbox" id="w4os-send_mail" name="%s" value="1"%s> %s</label>', esc_attr( $name( 'send_mail' ) ), checked( ! empty( $settings['send_mail'] ), true, false ), esc_html__( 'The engine mails its links', 'w4os' ) ), __( 'Email confirmation, new password.', 'w4os' ), __( 'Unchecked on a test site: no mail leaves, the confirmation link is shown on the page instead.', 'w4os' ) );
 		echo '</tbody></table><input type="hidden" name="w4os_connection[_]" value="1">';
 		submit_button();
 		echo '</form>';
