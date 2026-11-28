@@ -1,9 +1,9 @@
-=== w4os - OpenSimulator Web Interface (dev) ===
+=== w4os - OpenSimulator Web Interface ===
 Contributors: gudulelapointe,magicoli69
 Donate link: https://w4os.org/donate/
 Tags: OpenSimulator, Second Life, web interface, hypergrid, standalone
-Requires at least: 5.3.0
-Requires PHP: 7.3
+Requires at least: 6.5
+Requires PHP: 8.2
 Tested up to: 6.8.1
 Stable tag: 2.9.4
 

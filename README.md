@@ -1,150 +1,56 @@
-# w4os - OpenSimulator Web Interface (dev)
+# w4os - OpenSimulator Web Interface
 
-![Stable 2.9.4](https://badgen.net/badge/Stable/2.9.4/00aa00)
-![WordPress 5.3.0 - 6.8.1](https://badgen.net/badge/WordPress/5.3.0%20-%206.8.1/3858e9)
-![Requires PHP 7.3](https://badgen.net/badge/PHP/5.7/7884bf)
+WordPress interface for [OpenSimulator](http://opensimulator.org/) grids and standalone simulators (w4os, Way for OpenSim).
 
-WordPress interface for OpenSimulator (w4os).
+Version 3 is a new plugin on the same site: it is a bridge between WordPress and the **w4os engine**, the same engine the command
+line, the helpers and the other sites of the suite use. The plugin shows what the engine gives, with WordPress's own tools.
 
-## Description
+> 3.0 is in beta. The stable version for production sites is 2.9.4 (branch `2.x`, WordPress plugins directory).
 
-Ready to use WordPress interface for [OpenSimulator](http://opensimulator.org/). Provides user registration, default avatar model choice, login info, statistics and a web assets server for grids or standalone simulators.
+## Requirements
 
-Full installation instructions: (https://gudulelapointe.github.io/w4os/INSTALLATION.html)
+- WordPress 6.5 or newer, PHP 8.2 or newer.
+- A grid, reached one of two ways (Settings › Connection):
+  - **the engine API of the machine of the grid** (recommended): its address and a key (`opensim api-key create`). Every page works.
+  - **the engine in the plugin**, on the database of Robust, from the login URI of the grid: nothing to install on the grid.
+    Needs the PHP extension `pdo_mysql`. The pages that read the files of the grid (search, economy, offline messages, guide,
+    grid settings) need the engine API.
 
-See Features and Roadmap sections for current and upcoming functionalties.
+## Features
 
-- 2.x will only get maintenance and bug fix updates.
-- New features will be added in upcoming 3.x release, available on github in branch 3.x
-- See MIGRATION-PLAN.md for more details
+- **Avatars**: list with views, search, sort and filters; enable, disable, password reset link.
+- **Avatar models**: the rule that picks them, the outfits offered at registration.
+- **Regions** and **simulators**: lists with their state, start, stop, restart.
+- **Services**: search engine, destinations guide, economy, offline messages, web assets, each with the lines of the grid's
+  files it needs.
+- **Status**: grid info, grid status, new avatars, and the health of the grid (every address checked, what was expected, what
+  answered).
+- **Profile page** (`/profile/First.Last`), login with the avatar name or email and the password of the grid, avatar creation
+  with a first outfit, email confirmation, forgotten password.
+- **An avatar at admin level administers the site** (the level is a setting).
+- **Shortcodes and blocks**, one for each: `[grid-info]`, `[grid-status]`, `[avatar-profile]`, `[popular-places]`, `[web-search]`,
+  `[destination-guide]`, `[new-avatars]`, `[motd]`, `[grid-map]`, `[directory-info]`, `[login-uri]`, `[grid-name]`, `[base_url]`.
+- **Pictures of the grid** on the site (`/assets/<uuid>.jpg`), and what viewers and simulators call (search, currency, offline
+  messages) under `/helpers`.
+- English, French, German, Dutch, Italian, Portuguese (Brazil) and Welsh.
 
-### Features
+## Coming from 2.x
 
-- **Avatar creation**:
-  - Opensimulator section in standard wp account page
-  - Avatar tab in account dashboard on WooCommerce websites
-  - Avatar and website passwords are synchronized
-  - Configuration instructions for new avatars
-  - **Public avatar profile**: excerpt of the avatar's profile
-  - **Avatar Models**: default outfits to choose from on registration
-  - **Reserved names**: avatar whose first name or last name is "Default", "Test", "Admin" or the pattern used for appearance models are disallowed for public (such avatars must be created by admins from Robust console)
-- **Search Engine**: enable in-world search
-  - **places**
-  - **land for sale**
-  - **classifieds**
-  - **events** (2do.directory integration)
-- Shortcodes
-  - **Grid info**: `[grid-info]` shortcode, Gutenberg block and Divi module
-  - **Grid status**: `[grid-status]` shortcode, Gutenberg block and Divi module
-  - **Grid status**: `[popular-places]` shortcode, Gutenberg block and Divi module
-  - **Profile page**: `[avatar-profile]`  shortcode, Gutenberg block and Divi module
-- **Web assets server**: the needed bridge to display in-world images on a website
-- **Currency helpers**: integration with Podex, Gloebit and core money module
-- **Offline messages e-mail forwarding**
-- Manual and cron Grid/WP users sync
-- Auth with avatar credentials (if no matching wp account, create one)
+Install the 3.0 zip over 2.x. The connection to the grid is read from the 2.x settings: the site works at once. The profile
+page, its slug, the shortcodes and blocks of your pages, the avatars linked to your users are kept. Where a service setting of
+2.x differs from what the grid has, the Status page shows both and lets you apply it to the grid. No option of 2.x is deleted.
 
-### v3 Preview features
+Not in the first 3.0 release yet:
 
-Some v3 features are already available, but still in testing. So they are not included
-in the WordPress directory release. To try the new features, you must:
-- Download the latest release from https://github.com/way4os/w4os-wp/releases
-- Check "Enable v3 Beta Features" in Admin > OpenSimulator > Settings
-- A couple of new menus will appear, including Settings, Avatars and Flux
+- Divi modules
+- WooCommerce "Avatar" account tab
+- Avatar menu block and menu items
+- Flux (posts of the avatars)
+- Dashboard widgets, users list column
+- Users synchronisation in bulk (a user is made when its avatar first logs in), several avatars for one user
+- Installation wizard
+- Podex
 
-Be careful, do not enable beta in a production environment.
-And please give us feedback for everything going well or bad.
+## Development
 
-### Paid version
-
-The free version from WordPress plugins directory and the [paid version](https://magiiic.com/wordpress/plugins/w4os/) are technically the same. The only difference is the way you support this plugin developement: with the free version, you join the community experience (please rate and comment), while the paid version helps us to dedicate resources to this project.
-
-## Roadmap
-
-See [github.com/way4os/w4os-wp](https://github.com/way4os/w4os-wp/) for complete status and changelog.
-
-### Medium term
-
-- [x] Destinations guide
-- [x] Web search
-- [-] Multiple avatars for same WordPress user (v3)
-- Improve avatar profile
-  - Switch to allow web profile
-  [x]  Better basic layout
-  - Web edit profile
-- 2do HYPEvents project integration <https://2do.pm>
-- Gudz Teleport Board project integration (based on user picks)
-[-] Admin Use sim/grid configuration file to fetch settings if on the same host (v3)
-- Admin create users
-- Admin create models (from current own avatar appearance)
-
-### Long term
-
-[x] Robust console connection (v3)
-  - Admin Start / Stop regions
-  - Admin Create region
-  - User's own regions control (create, start, stop, backup)
-- WooCommerce integration
-  - paid accounts
-  - regions orders
-  - other pay-for services
-- Deactivate (recommended) or delete (experimental) grid user when deleting wp account
-- Split code between OpenSimulator and WordPress specific codes
-
-
-## Screenshots
-
-1. Grid info and grid status examples
-2. Avatar registration form in WooCommerce My Account dashboard.
-3. Settings page
-4. Web assets server settings
-
-
-## Frequently Asked Questions
-
-### Do I need to run the website on the same server?
-
-No, if your web server has access to your OpenSimulator database.
-
-### Can I use this plugin for my standalone simulator?
-
-Yes, it works too. Use OpenSim database credentials when requested for Robust credentials.
-
-### Why can't I change my avatar name?
-
-This is an OpenSimulator design limitation. Regions rely on cached data to
-display avatar information, and once fetched, these are never updated. As a
-result, if an avatar's name (or grid URI btw) is changed, the change would not
-be reflected on regions already visited by this avatar (which will still show
-the old name), but new visited regions would display the new name. This could be
-somewhat handled for a small standalone grid, but never in hypergrid context.
-There is no process to force a foreign grid to update its cache, and probably
-never will.
-
-### Shouldn't I copy the helpers/ directory in the root of my webiste ?
-
-No, you don't need to and you shouldn't. The /helpers/ is virtual, it is served
-as any other page of your website. Like there the /about/ URL website doesn't
-match a /about/ folder your webste directory. Even if there is a helpers/
-directory in w4os plugin, it has the same name for convenience, but he could
-have been named anything. It's content is not accessed directly, it is used by
-the plugin to generate the answers. On the opposite, if there was an actual
-helpers/ folder in your website root, it would interfer with w4os.
-
-### Should I create assets/ directory in the root of my webiste ?
-
-Yes and No. It can improve a lot the images delivery speed, but you won't
-benefit of the cache expiry, which would eventually correct any wrong or
-corrupted image.
-
-### I use Divi theme, I can't customize profile page
-
-Divi Theme support is fixed in versions 2.4.5 and above.
-
-### I use OpenSimulator 0.8.x and...
-
-Don't even finish that sentence. Versions of OpenSimulator older than 0.9
-are definitely not supported anymore. You might be lucky and it might work,
-or not. In either case, idk&idc.
-
-
+See [DEVELOPERS.md](DEVELOPERS.md).

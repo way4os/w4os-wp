@@ -1,22 +1,18 @@
 ## Changelog
 
-### Unreleased (3.0.0-dev)
-- fix default model not applied on avatar creation
-- fix some grid uri not properly sanitized
-- new textgen helper script (create dynamic texture from url)
-- update INSTALLATION-git.md (add instructions to properly setup submodules)
+### Unreleased
 
-v3 beta features
-*  new avatar menu block
-*  added registration page in user menu
-*  added logout_url() and redirect for temporary users
-*  userless authentification (proof of concept, to prepare opensim auth without wp account)
-*  flux display foreign web profile if enabled on remote grid
-*  grid_info() method also get foreign grid info
-*  hide admin bar for temporary users
-*  avatar menu available in classic menu
-*  usermenu fix regressions introduced with classic menus
-*  fix  logout url broken for standard users
+- The plugin is a bridge to the w4os engine (its API with a key, or bundled)
+- Avatars, regions and simulators lists from the engine
+- Settings pages from the engine: grid, avatars, models, search, guide, economy, offline messages, web assets
+- Status page with the health of the grid
+- Shortcodes and blocks rendered by the helpers, 2.x names kept
+- New shortcodes and blocks: destination guide, new avatars
+- Profile page, login, avatar creation, email confirmation and password reset through the engine
+- Avatars at admin level administer the site
+- Connection of a 2.x site read from its settings
+- Requires WordPress 6.5 and PHP 8.2
+- Not yet: Divi modules, WooCommerce tab, avatar menu, Flux, dashboard widgets, bulk users sync, wizard, Podex
 
 ### 2.9.4
 - fix avatar mini profile block crashing
