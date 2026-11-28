@@ -56,6 +56,7 @@ final class UpgradePanel {
 			try {
 				if ( isset( $differences[ $group ] ) ) {
 					Connection::get()->engine()->updateSettings( $group, array_map( static fn ( array $field ) => $field['was'], $differences[ $group ] ) );
+					Connection::get()->forgetDescription();
 					Notices::add( 'success', Texts::t( 'settings_saved' ) );
 				}
 			} catch ( EngineException $e ) {

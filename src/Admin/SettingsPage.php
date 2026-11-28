@@ -51,6 +51,7 @@ final class SettingsPage {
 				$changes = array_diff_key( $form['view']->changes( $posted ), (array) ( $form['meta']['fixed'] ?? array() ) );
 				if ( array() !== $changes ) {
 					Connection::get()->engine()->updateSettings( $group, $changes );
+					Connection::get()->forgetDescription();
 				}
 				Notices::add( 'success', Texts::t( (string) $form['described']['saved'] ) );
 			}

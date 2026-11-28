@@ -126,6 +126,15 @@ final class Connection {
 		return $this->bundled = new Bundled( $settings, $root, static fn ( string $url ) => self::read( $url ), "$root/cache", new OptionStore(), $describe );
 	}
 
+	private function descriptionKey(): string {
+		return 'w4os_site_description_' . md5( $this->settings['api_url'] . '|' . $this->settings['grid'] );
+	}
+
+	/** Forgets what the engine said of the grid: its settings changed, the helpers of the site read it again. */
+	public function forgetDescription(): void {
+		delete_transient( $this->descriptionKey() );
+	}
+
 	/**
 	 * What the engine of the grid's machine says of it for the helpers of a site (its API), kept an hour; the one kept when it
 	 * cannot tell, null when there is none.
@@ -133,7 +142,7 @@ final class Connection {
 	 * @return ?array<string,mixed>
 	 */
 	private function described(): ?array {
-		$key  = 'w4os_site_description_' . md5( $this->settings['api_url'] . '|' . $this->settings['grid'] );
+		$key  = $this->descriptionKey();
 		$kept = get_transient( $key );
 		if ( is_array( $kept ) ) {
 			return $kept;
