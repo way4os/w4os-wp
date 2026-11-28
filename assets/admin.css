@@ -11,8 +11,8 @@
 .w4os-subtitle { color: #646970; font-size: 12px; }
 .w4os-picture { border-radius: 50%; vertical-align: middle; margin-right: .5em; width: 32px; height: 32px; object-fit: cover; }
 .w4os-who { display: inline-flex; align-items: center; }
-.w4os-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(18em, 1fr)); gap: 1em; margin-top: 1em; }
-.w4os-cards .w4os-card { margin: 0; }
+.w4os-cards { column-width: 20em; column-gap: 1em; margin-top: 1em; }
+.w4os-cards .w4os-card { break-inside: avoid; margin: 0 0 1em; min-width: 0; }
 .w4os-health { border: 0; box-shadow: none; table-layout: fixed; }
 .w4os-health th { width: 30%; font-weight: 600; }
 .w4os-health-value { overflow-wrap: anywhere; }
@@ -33,3 +33,19 @@
 .w4os-admin .wp-list-table td.column-email { white-space: normal; overflow-wrap: anywhere; }
 .w4os-health-notice ul { list-style: disc; margin: 0 0 .5em 1.5em; }
 .w4os-health-notice li { margin: .2em 0; }
+/* The cards of the dashboard: one style for the title, the content and the foot of each */
+.w4os-card-title { margin: 0; padding: .8em 1em; font-size: 14px; border-bottom: 1px solid #f0f0f1; }
+.w4os-card-foot { margin: 0; padding: .7em 1em; border-top: 1px solid #f0f0f1; }
+.w4os-card-number { margin: 0; padding: .5em 1rem; font-size: 28px; line-height: 1.4; }
+.w4os-card-error, .w4os-card-empty { margin: 0; padding: .8em 1em; }
+.w4os-card-error { color: #8a2424; }
+.w4os-card-list { margin: 0; }
+.w4os-card-list li { margin: 0; border-bottom: 1px solid #f0f0f1; display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .5em 1em; }
+.w4os-card-list li:last-child { border-bottom: 0; }
+.w4os-card-list li > a:only-child { display: flex; flex: 1; justify-content: space-between; gap: 1em; text-decoration: none; }
+.w4os-card-list strong { font-size: 16px; }
+.w4os-card-block table { width: 100%; border-collapse: collapse; margin: 0; }
+.w4os-card-block th, .w4os-card-block td { padding: .5em 1em; border-bottom: 1px solid #f0f0f1; text-align: left; vertical-align: top; }
+.w4os-card-block tr:last-child th, .w4os-card-block tr:last-child td { border-bottom: 0; }
+.w4os-card-block th { font-weight: 400; color: #646970; }
+.w4os-card-block th { white-space: nowrap; }

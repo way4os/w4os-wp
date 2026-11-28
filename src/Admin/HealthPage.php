@@ -19,6 +19,7 @@ final class HealthPage {
 			return;
 		}
 		check_admin_referer( 'w4os-health' );
+		Connection::get()->forgetContract();
 		try {
 			Connection::get()->engine()->health( true );
 		} catch ( EngineException $e ) {
@@ -78,12 +79,10 @@ final class HealthPage {
 	/** "2 errors, 1 warning", or that there is no problem. */
 	public static function summary( int $errors, int $warnings ): string {
 		$parts = array();
-		/* translators: %d: a number of errors */
-		$errors > 0 && $parts[] = sprintf( _n( '%d error', '%d errors', $errors, 'w4os' ), $errors );
-		/* translators: %d: a number of warnings */
-		$warnings > 0 && $parts[] = sprintf( _n( '%d warning', '%d warnings', $warnings, 'w4os' ), $warnings );
+		$errors > 0 && $parts[] = Texts::t( 1 === $errors ? 'admin_health_errors_one' : 'admin_health_errors_other', array( $errors ) );
+		$warnings > 0 && $parts[] = Texts::t( 1 === $warnings ? 'admin_health_warnings_one' : 'admin_health_warnings_other', array( $warnings ) );
 
-		return array() === $parts ? __( 'No problem found', 'w4os' ) : implode( ', ', $parts );
+		return array() === $parts ? Texts::t( 'admin_health_none' ) : implode( ', ', $parts );
 	}
 
 	/**

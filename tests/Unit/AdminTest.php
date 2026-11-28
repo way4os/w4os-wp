@@ -2,6 +2,7 @@
 
 use W4OS\Views\Contract;
 use W4OS\Views\FormView;
+use W4OS\WP\Admin\Dashboard;
 use W4OS\WP\Admin\Fields;
 use W4OS\WP\Admin\HealthPage;
 use W4OS\WP\Admin\ListTable;
@@ -131,6 +132,37 @@ describe('settings of the site', function () {
     });
 });
 
+describe('dashboard', function () {
+    test('the contract says its notices and its cards', function () {
+        connected_site();
+        $part = Layout::parts('w4os')[0];
+
+        expect($part['kind'])->toBe('dashboard')->and($part['cards'])->not->toBeEmpty()->and(array_column($part['notices'], 'kind'))->toContain('health');
+    });
+
+    test('a card of a block is the block of the helpers under the title the contract gives it', function () {
+        $asked = [];
+        site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api', 'helpers_url' => 'https://yourgrid.org/helpers'], 'w4os_secrets' => ['api_key' => 'key']]);
+        Functions\when('wp_remote_get')->alias(function (string $url) use (&$asked) {
+            $asked[] = $url;
+
+            return ['body' => '<table><tr><th>Grid Name</th><td>Test Grid</td></tr></table>'];
+        });
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([]);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(fn ($answer) => $answer['body']);
+        Functions\when('is_user_logged_in')->justReturn(true);
+        Functions\when('current_user_can')->justReturn(true);
+        W4OS\WP\Connection::reset();
+        $html = Dashboard::card(['kind' => 'block', 'block' => 'grid-info', 'title' => 'dashboard_grid_info']);
+
+        expect($html)->toContain('<h2 class="w4os-card-title">'.Texts::t('dashboard_grid_info').'</h2>', '<td>Test Grid</td>')
+            ->and($asked[0])->toContain('/blocks/grid-info', 'title=')
+            ->and(Dashboard::card(['kind' => 'unknown']))->toBe('');
+    });
+});
+
 describe('health', function () {
     $health = ['groups' => [
         ['file' => 'get_grid_info', 'title' => '', 'rows' => [['level' => 'ok'], ['level' => 'error']]],
@@ -140,7 +172,7 @@ describe('health', function () {
     test('errors and warnings are counted', function () use ($health) {
         expect(HealthPage::counts($health))->toBe([1, 2])
             ->and(HealthPage::summary(1, 2))->toBe('1 error, 2 warnings')
-            ->and(HealthPage::summary(0, 0))->toBe('No problem found');
+            ->and(HealthPage::summary(0, 0))->toBe(Texts::t('admin_health_none'));
     });
 
     test('the problems are listed one by one, the errors first', function () {

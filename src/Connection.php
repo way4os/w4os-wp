@@ -183,7 +183,10 @@ final class Connection {
 		return $folder;
 	}
 
-	/** The contract of the engine (its OpenAPI document): the bundled one's as it is, the API's kept an hour. */
+	/** How long the contract of a remote engine is kept: short, an engine updated describes its admin anew. */
+	private const CONTRACT_KEPT = 300;
+
+	/** The contract of the engine (its OpenAPI document): the bundled one's as it is, the API's kept a few minutes. */
 	public function contract(): Contract {
 		if ( null !== $this->contract ) {
 			return $this->contract;
@@ -191,18 +194,29 @@ final class Connection {
 		if ( 'bundled' === $this->channel() && class_exists( \W4OS\Engine\Api\Contract::class ) ) {
 			return $this->contract = new Contract( \W4OS\Engine\Api\Contract::document() );
 		}
-		$key      = 'w4os_openapi_' . md5( $this->settings['api_url'] . '|' . W4OS_VERSION );
+		$key      = $this->contractKey();
 		$document = get_transient( $key );
 		if ( ! is_array( $document ) ) {
 			try {
 				$document = $this->engine()->openapi();
-				array() === $document || set_transient( $key, $document, HOUR_IN_SECONDS );
+				array() === $document || set_transient( $key, $document, self::CONTRACT_KEPT );
 			} catch ( EngineException ) {
 				$document = array();
 			}
 		}
 
 		return $this->contract = new Contract( $document );
+	}
+
+	private function contractKey(): string {
+		return 'w4os_openapi_' . md5( $this->settings['api_url'] . '|' . W4OS_VERSION );
+	}
+
+	/** Forgets the contract kept: the engine is asked again. */
+	public function forgetContract(): void {
+		delete_transient( $this->contractKey() );
+		$this->contract = null;
+		Admin\Layout::reset();
 	}
 
 	/**

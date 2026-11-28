@@ -77,32 +77,28 @@ final class ListTable extends \WP_List_Table {
 		return $this->view;
 	}
 
-	public function prepare_items() {
-		$list = self::described( $this->type );
+	/**
+	 * A list as the engine gives it for what is asked of it (its search, sort, page and filters, under the names of the engine).
+	 *
+	 * @param array<string,mixed> $asked
+	 * @throws EngineException when it cannot be read
+	 */
+	public static function listed( string $type, array $asked, int $perPage ): ?ListView {
+		$list = self::described( $type );
 		if ( null === $list ) {
-			$this->error = __( 'The engine does not describe this list.', 'w4os' );
-
-			return;
+			return null;
 		}
-		$engine  = Connection::get()->engine();
-		$perPage = $this->get_items_per_page( 'w4os_per_page', (int) ( $list['pageSize'] ?? 0 ) ?: 50 );
+		$engine = Connection::get()->engine();
 		// A list of the machine (its simulators) shows the grid of the site only
 		$fixed = array();
 		if ( empty( $list['scoped'] ) && '' !== $engine->grid() && in_array( 'grid', array_column( $list['filters'], 'name' ), true ) ) {
 			$fixed['grid'] = $engine->grid();
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list is read, nothing changes
-		$query = Lists::query( $list, self::asked( $_GET ), $perPage, $fixed );
-		try {
-			[ $items, $meta ] = $engine->items( $this->type, $query['api'], ! empty( $list['scoped'] ) );
-		} catch ( EngineException $e ) {
-			$this->error = Texts::error( $e );
-
-			return;
-		}
+		$query            = Lists::query( $list, $asked, $perPage, $fixed );
+		[ $items, $meta ] = $engine->items( $type, $query['api'], ! empty( $list['scoped'] ) );
 		// The name of an avatar leads to its profile on the site
 		$links = array();
-		if ( 'avatars' === $this->type ) {
+		if ( 'avatars' === $type ) {
 			$links = array(
 				array(
 					'key'       => 'profile',
@@ -111,7 +107,26 @@ final class ListTable extends \WP_List_Table {
 			);
 			$items = array_map( static fn ( array $item ) => $item + array( 'profilePage' => Routes::profileUrl( (string) ( $item['name'] ?? '' ) ) ), $items );
 		}
-		$this->view  = ListView::of( Lists::offering( $list, $meta, $query['page'] ), $items, $meta, $query['page'], $links, Access::uuid(), Access::level(), $fixed );
+
+		return ListView::of( Lists::offering( $list, $meta, $query['page'] ), $items, $meta, $query['page'], $links, Access::uuid(), Access::level(), $fixed );
+	}
+
+	public function prepare_items() {
+		$list = self::described( $this->type );
+		if ( null === $list ) {
+			$this->error = __( 'The engine does not describe this list.', 'w4os' );
+
+			return;
+		}
+		$perPage = $this->get_items_per_page( 'w4os_per_page', (int) ( $list['pageSize'] ?? 0 ) ?: 50 );
+		try {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list is read, nothing changes
+			$this->view = self::listed( $this->type, self::asked( $_GET ), $perPage );
+		} catch ( EngineException $e ) {
+			$this->error = Texts::error( $e );
+
+			return;
+		}
 		$this->items = $this->view->rows;
 		$this->set_pagination_args(
 			array(
@@ -146,7 +161,7 @@ final class ListTable extends \WP_List_Table {
 	}
 
 	/** The options of ListHtml::cell(): the texts and the language of the page, the pictures at the site's addresses. */
-	private function options(): array {
+	public static function options(): array {
 		return array(
 			't'        => static fn ( string $key, array $vars = array() ): string => Texts::t( $key, $vars ),
 			'language' => Texts::language(),
@@ -172,7 +187,7 @@ final class ListTable extends \WP_List_Table {
 				$key  = 'role' === $column->type ? \W4OS\Engine\I18n\Catalog::roleKey( $value ) : \W4OS\Engine\I18n\Catalog::statusKey( $value );
 				$html = esc_html( Texts::has( $key ) ? Texts::t( $key ) : $value );
 			} else {
-				$html = ListHtml::cell( $column->definition, $row->item, $this->options() );
+				$html = ListHtml::cell( $column->definition, $row->item, self::options() );
 			}
 			if ( $name !== ( $this->view->columns[0]->name ?? '' ) ) {
 				return $html;

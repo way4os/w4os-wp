@@ -125,7 +125,7 @@ final class Pages {
 				HealthPage::render();
 				break;
 			default:
-				StatusPage::render();
+				StatusPage::render( (array) ( $parts[0] ?? array() ) );
 		}
 		echo '</div>';
 	}

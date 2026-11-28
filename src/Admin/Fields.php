@@ -212,7 +212,7 @@ final class Fields {
 			case 'secret':
 				// A secret the site keeps itself is there, masked, with its Show button; one of the engine is typed again to change it
 				if ( is_string( $value ) && '' !== $value && '********' !== $value ) {
-					return sprintf( '<span class="w4os-secret"><input type="password" class="regular-text code" autocomplete="off" spellcheck="false" value="%s"%s> <button type="button" class="button" data-w4os-reveal="%s" data-show="%s" data-hide="%s">%s</button></span>', esc_attr( $value ), $common, esc_attr( $id ), esc_attr__( 'Show', 'w4os' ), esc_attr__( 'Hide', 'w4os' ), esc_html__( 'Show', 'w4os' ) );
+					return sprintf( '<span class="w4os-secret"><input type="password" class="regular-text code" autocomplete="off" spellcheck="false" value="%s"%s> <button type="button" class="button" data-w4os-reveal="%s" data-show="%s" data-hide="%s">%s</button></span>', esc_attr( $value ), $common, esc_attr( $id ), esc_attr( Texts::t( 'action_show' ) ), esc_attr( Texts::t( 'action_hide' ) ), esc_html( Texts::t( 'action_show' ) ) );
 				}
 
 				return sprintf( '<input type="password" class="regular-text" autocomplete="new-password" value=""%s>', $common );
