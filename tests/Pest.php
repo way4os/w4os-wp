@@ -1,0 +1,48 @@
+<?php
+
+use Brain\Monkey;
+
+// What WordPress defines before a plugin runs
+defined('ABSPATH') || define('ABSPATH', sys_get_temp_dir().'/w4os-no-wordpress/');
+defined('W4OS_VERSION') || define('W4OS_VERSION', 'test');
+defined('W4OS_PLUGIN_FILE') || define('W4OS_PLUGIN_FILE', dirname(__DIR__).'/w4os.php');
+defined('HOUR_IN_SECONDS') || define('HOUR_IN_SECONDS', 3600);
+
+if (! class_exists('WP_List_Table')) {
+    /** The list table of WordPress, as far as the tests need it. */
+    class WP_List_Table
+    {
+        public function __construct($args = []) {}
+    }
+}
+
+uses()->beforeEach(function () {
+    Monkey\setUp();
+    Monkey\Functions\stubEscapeFunctions();
+    Monkey\Functions\stubTranslationFunctions();
+    Monkey\Functions\stubs([
+        'determine_locale' => 'en_US',
+        'wp_unslash' => fn ($value) => $value,
+        'sanitize_title' => fn ($value) => strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', $value)),
+        'plugins_url' => fn ($path = '', $plugin = '') => 'https://site.test/wp-content/plugins/w4os/'.ltrim($path, '/'),
+        'home_url' => fn ($path = '') => 'https://site.test'.$path,
+        'user_trailingslashit' => fn ($path) => rtrim($path, '/').'/',
+        'wp_enqueue_style' => null,
+        'wp_enqueue_script' => null,
+        'wp_json_encode' => fn ($value) => json_encode($value),
+        'checked' => fn ($a, $b = true, $echo = true) => $a == $b ? ' checked' : '',
+    ]);
+    W4OS\WP\Connection::reset();
+})->afterEach(function () {
+    Monkey\tearDown();
+})->in('Unit');
+
+/**
+ * The options of a site, for the functions of WordPress that read them.
+ *
+ * @param array<string,mixed> $options
+ */
+function site_options(array $options): void
+{
+    Monkey\Functions\when('get_option')->alias(fn (string $name, $default = false) => $options[$name] ?? $default);
+}

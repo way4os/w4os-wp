@@ -17,6 +17,7 @@ final class StatusPage {
 
 	/** Checks the health again when asked (its nonce checked), then comes back to the page. */
 	public static function load(): void {
+		UpgradePanel::act();
 		if ( ! isset( $_GET['w4os_refresh'] ) ) {
 			return;
 		}
@@ -39,6 +40,7 @@ final class StatusPage {
 
 			return;
 		}
+		UpgradePanel::render();
 		echo '<div class="w4os-cards">';
 		foreach ( array( 'grid-info', 'grid-status', 'new_users' ) as $block ) {
 			try {

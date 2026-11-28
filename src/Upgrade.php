@@ -60,4 +60,63 @@ final class Upgrade {
 
 		return array( $settings, array( 'db_password' => $own ? (string) ( $option( 'w4os_db_pass' ) ?? '' ) : $wordpress[3] ) );
 	}
+
+	/** Kept once the administrator applied or set aside what 2.x had: nothing is proposed again. */
+	public const SETTLED = 'w4os_upgrade_settled';
+
+	/**
+	 * The settings of the services as a 2.x site had them in its options, in the groups and fields of the engine: whether the site
+	 * provides each service, the rate of the currency, the sender of the offline messages, the source of the guide, the rule of
+	 * the avatar models. Only what 2.x had a value for; the addresses are the engine's own.
+	 *
+	 * @param \Closure(string): mixed $option the value of an option, null without it
+	 * @return array<string,array<string,mixed>> group => field => value
+	 */
+	public static function services( \Closure $option ): array {
+		$on     = static fn ( $value ): bool => in_array( $value, array( true, 1, '1', 'on', 'yes' ), true );
+		$had    = static fn ( string $name ): bool => ! in_array( $option( $name ), array( null, false, '' ), true );
+		$guide  = (array) ( $option( 'w4os-guide' ) ?? array() );
+		$models = (array) ( $option( 'w4os-models' ) ?? array() );
+		$groups = array(
+			'search'  => $had( 'w4os_provide_search' ) ? array( 'provide' => $on( $option( 'w4os_provide_search' ) ) ) : array(),
+			'economy' => ( $had( 'w4os_provide_economy_helpers' ) ? array( 'provide' => $on( $option( 'w4os_provide_economy_helpers' ) ) ) : array() )
+				+ ( $had( 'w4os_currency_rate' ) ? array( 'currencyRate' => (int) $option( 'w4os_currency_rate' ) ) : array() ),
+			'offline' => ( $had( 'w4os_provide_offline_messages' ) ? array( 'provide' => $on( $option( 'w4os_provide_offline_messages' ) ) ) : array() )
+				+ ( $had( 'w4os_offline_sender' ) ? array( 'mailSender' => trim( (string) $option( 'w4os_offline_sender' ) ) ) : array() ),
+			'assets'  => $had( 'w4os_provide_asset_server' ) ? array( 'provide' => $on( $option( 'w4os_provide_asset_server' ) ) ) : array(),
+			'guide'   => ( isset( $guide['provide'] ) ? array( 'provide' => $on( $guide['provide'] ) ) : array() )
+				+ ( '' !== trim( (string) ( $guide['source'] ?? '' ) ) ? array( 'guideSource' => trim( (string) $guide['source'] ) ) : array() ),
+			'models'  => ( isset( $models['match'] ) && in_array( $models['match'], array( 'first', 'last', 'any', 'uuid' ), true ) ? array( 'match' => (string) $models['match'] ) : array() )
+				+ ( '' !== trim( (string) ( $models['name'] ?? '' ) ) ? array( 'pattern' => trim( (string) $models['name'] ) ) : array() )
+				+ ( array() !== array_filter( (array) ( $models['uuids'] ?? array() ) ) ? array( 'list' => array_values( array_filter( array_map( 'strval', (array) $models['uuids'] ) ) ) ) : array() ),
+		);
+
+		return array_filter( $groups );
+	}
+
+	/**
+	 * What 2.x had that the grid has otherwise now, by group: each field with its value in 2.x and in the grid.
+	 *
+	 * @param array<string,array<string,mixed>> $had     the settings of 2.x (services())
+	 * @param array<string,array<string,mixed>> $current the settings of the grid, by group, as the engine gives them
+	 * @return array<string,array<string,array{was: mixed, is: mixed}>>
+	 */
+	public static function differences( array $had, array $current ): array {
+		$differences = array();
+		foreach ( $had as $group => $fields ) {
+			foreach ( $fields as $field => $was ) {
+				if ( ! array_key_exists( $field, $current[ $group ] ?? array() ) ) {
+					continue;
+				}
+				$is   = $current[ $group ][ $field ];
+				$same = is_bool( $was ) ? $was === (bool) $is : ( is_array( $was ) ? array_values( (array) $is ) == $was : (string) $was === (string) ( $is ?? '' ) ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- lists compared by value
+				$same || $differences[ $group ][ $field ] = array(
+					'was' => $was,
+					'is'  => $is,
+				);
+			}
+		}
+
+		return $differences;
+	}
 }

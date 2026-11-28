@@ -99,6 +99,7 @@
     "prefer-stable": true,
     "require-dev": {
         "pestphp/pest": "^3.8",
-        "magicoli/build-tools": "^0.2.0"
+        "magicoli/build-tools": "^0.2.0",
+        "brain/monkey": "^2.8"
     }
 }
