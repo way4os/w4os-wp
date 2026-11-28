@@ -7,8 +7,9 @@ use W4OS\WP\Connection;
 use W4OS\WP\Routes;
 
 /**
- * The admin as the contract of the engine lays it out (`x-admin`): its pages in their order, their tabs, the parts each shows.
- * Nothing here places a page or a setting; only the slugs are the plugin's own (`w4os`, `w4os-<name>`).
+ * The admin as the contract of the engine lays it out (`x-admin`): its pages in their order, each showing parts, having children,
+ * or both. The pages of the contract are the entries of the menu; the children of a page are its tabs, after its own parts when
+ * it has some. Nothing here places a page or a setting; only the slugs are the plugin's own (`w4os`, `w4os-<name>`).
  */
 final class Layout {
 
@@ -26,8 +27,7 @@ final class Layout {
 	}
 
 	/**
-	 * The pages of the menu, by slug, in the order of the contract; the pages under a heading listed in its place. Without a
-	 * grid, the dashboard and what connects the site only.
+	 * The pages of the menu, by slug, in the order of the contract. Without a grid, the dashboard and what connects the site only.
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
@@ -47,16 +47,8 @@ final class Layout {
 			'settings' === ( $part['kind'] ?? '' ) => null !== $contract->settingsOf( (string) ( $part['group'] ?? '' ) ),
 			default                              => true,
 		};
-		$flat       = static function ( array $pages ) use ( &$flat ): array {
-			$list = array();
-			foreach ( $pages as $page ) {
-				$list = isset( $page['pages'] ) ? array( ...$list, ...$flat( (array) $page['pages'] ) ) : array( ...$list, $page );
-			}
-
-			return $list;
-		};
 		self::$pages = array();
-		foreach ( $flat( AdminMenu::of( $contract->adminOf()['pages'], $shows ) ) as $page ) {
+		foreach ( AdminMenu::of( $contract->adminOf()['pages'], $shows ) as $page ) {
 			self::$pages[ self::slug( (string) $page['name'] ) ] = $page;
 		}
 
@@ -64,24 +56,31 @@ final class Layout {
 	}
 
 	/**
-	 * The tabs of a page, by name; none for a page without tabs.
+	 * The tabs of a page, by name: the page itself first when it shows parts of its own (under an empty name), then its
+	 * children. None for a page without children.
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
 	public static function tabs( string $slug ): array {
-		return array_column( (array) ( self::pages()[ $slug ]['tabs'] ?? array() ), null, 'name' );
+		$page     = self::pages()[ $slug ] ?? array();
+		$children = array_column( (array) ( $page['children'] ?? array() ), null, 'name' );
+		if ( array() === $children ) {
+			return array();
+		}
+
+		return ( isset( $page['parts'] ) ? array( '' => array( 'name' => '' ) + $page ) : array() ) + $children;
 	}
 
 	/**
-	 * The parts a page shows, on one of its tabs when it has some (its first one when none is named).
+	 * The parts a page shows, or one of its tabs (the first one when none is named).
 	 *
 	 * @return list<array<string,mixed>>
 	 */
 	public static function parts( string $slug, string $tab = '' ): array {
-		$page = self::pages()[ $slug ] ?? array();
 		$tabs = self::tabs( $slug );
+		$page = array() === $tabs ? ( self::pages()[ $slug ] ?? array() ) : ( $tabs[ $tab ] ?? reset( $tabs ) );
 
-		return array_values( (array) ( array() === $tabs ? ( $page['parts'] ?? array() ) : ( $tabs[ $tab ] ?? reset( $tabs ) )['parts'] ) );
+		return array_values( (array) ( $page['parts'] ?? array() ) );
 	}
 
 	/**
@@ -90,13 +89,14 @@ final class Layout {
 	 * @param array<string,mixed> $part
 	 */
 	public static function url( array $part ): string {
-		$where = AdminMenu::where( Connection::get()->contract()->adminOf()['pages'], $part );
-		if ( null === $where ) {
+		$path = AdminMenu::where( array_values( self::pages() ), $part );
+		if ( null === $path ) {
 			return Routes::admin();
 		}
-		$tabs = self::tabs( self::slug( $where['page'] ) );
+		[ $page, $tab ] = explode( '/', $path, 2 ) + array( 1 => '' );
+		$slug           = self::slug( $page );
 
-		return Routes::admin( self::slug( $where['page'] ), null === $where['tab'] || array_key_first( $tabs ) === $where['tab'] ? array() : array( 'tab' => $where['tab'] ) );
+		return Routes::admin( $slug, array_key_first( self::tabs( $slug ) ) === $tab || '' === $tab ? array() : array( 'tab' => $tab ) );
 	}
 
 	/** @return list<string> every page and tab, as the `page` of its address (`w4os-avatars&tab=models`) */

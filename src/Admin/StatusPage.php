@@ -9,8 +9,8 @@ use W4OS\WP\Routes;
 use W4OS\WP\Texts;
 
 /**
- * The first page of the menu: the grid as its helpers show it (grid info, grid status, recent avatars), and its health in short,
- * with a link to its page.
+ * The first page of the menu: what the health report of the grid found wrong, as a notice listing each problem with a link to
+ * the page of the report, then the grid as its helpers show it (grid info, grid status, recent avatars).
  */
 final class StatusPage {
 
@@ -21,6 +21,7 @@ final class StatusPage {
 
 			return;
 		}
+		self::health();
 		UpgradePanel::render();
 		echo '<div class="w4os-cards">';
 		foreach ( array( 'grid-info', 'grid-status', 'new_users' ) as $block ) {
@@ -31,22 +32,34 @@ final class StatusPage {
 				printf( '<div class="notice notice-error inline"><p>%s: %s</p></div>', esc_html( $block ), esc_html( $e->getMessage() ) );
 			}
 		}
-		self::health();
 		echo '</div>';
 	}
 
-	/** The card of the health of the grid: how many errors and warnings, when it was checked, a link to the details. */
+	/** The notice of the health of the grid: how many errors and warnings, each problem on its line, a link to the report. */
 	private static function health(): void {
-		echo '<div class="postbox w4os-card w4os-card-health"><div class="inside"><h2>' . esc_html__( 'Health', 'w4os' ) . '</h2>';
+		$url  = Layout::url( array( 'kind' => 'health' ) );
+		$link = sprintf( '<a href="%s">%s</a>', esc_url( $url ), esc_html( Texts::t( (string) ( Layout::pages()[ Layout::slug( 'health' ) ]['label'] ?? '' ) ) ) );
 		try {
-			$health                = Connection::get()->engine()->health();
-			[ $errors, $warnings ] = HealthPage::counts( $health );
-			printf( '<p><span class="w4os-indicator w4os-tone-%s">%s</span></p>', esc_attr( $errors > 0 ? 'failed' : ( $warnings > 0 ? 'warning' : 'ok' ) ), esc_html( HealthPage::summary( $errors, $warnings ) ) );
-			$checked = HealthPage::checked( $health );
-			'' === $checked || print( '<p class="description">' . esc_html( $checked ) . '</p>' );
+			$health = Connection::get()->engine()->health();
 		} catch ( EngineException $e ) {
-			printf( '<p class="w4os-tone-failed">%s</p>', esc_html( Texts::error( $e ) ) );
+			printf( '<div class="notice notice-error inline"><p>%s %s</p></div>', esc_html( Texts::error( $e ) ), $link ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts
+
+			return;
 		}
-		printf( '<p class="w4os-more"><a href="%s">%s</a></p></div></div>', esc_url( Layout::url( array( 'kind' => 'health' ) ) ), esc_html__( 'Details', 'w4os' ) );
+		[ $errors, $warnings ] = HealthPage::counts( $health );
+		if ( 0 === $errors + $warnings ) {
+			return;
+		}
+		$items = '';
+		foreach ( HealthPage::problems( $health ) as $problem ) {
+			$items .= '<li>' . esc_html( $problem['name'] ) . ( '' === $problem['said'] ? '' : ' <span class="w4os-indicator w4os-tone-' . ( 'error' === $problem['level'] ? 'failed' : 'warning' ) . '">' . esc_html( $problem['said'] ) . '</span>' ) . '</li>';
+		}
+		printf(
+			'<div class="notice notice-%s inline w4os-health-notice"><p><strong>%s</strong></p><ul>%s</ul><p>%s</p></div>',
+			$errors > 0 ? 'error' : 'warning',
+			esc_html( HealthPage::summary( $errors, $warnings ) ),
+			$items, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts
+			$link // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts
+		);
 	}
 }

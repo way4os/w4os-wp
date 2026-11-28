@@ -90,12 +90,14 @@ final class Pages {
 	/** The tabs of a page, the first one at the address of the page. */
 	private static function tabs( string $slug, string $current ): void {
 		$tabs = Layout::tabs( $slug );
-		if ( count( $tabs ) < 2 ) {
+		if ( array() === $tabs ) {
 			return;
 		}
 		echo '<nav class="nav-tab-wrapper">';
 		foreach ( $tabs as $name => $tab ) {
-			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, array_key_first( $tabs ) === $name ? array() : array( 'tab' => $name ) ) ), esc_html( Texts::t( (string) $tab['label'] ) ) );
+			// The page itself, as a tab beside its children: named by what it shows
+			$label = '' === $name ? ( 'list' === self::kind( (array) ( $tab['parts'] ?? array() ) ) ? __( 'List', 'w4os' ) : Texts::t( (string) $tab['label'] ) ) : Texts::t( (string) $tab['label'] );
+			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, array_key_first( $tabs ) === $name ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
 		}
 		echo '</nav>';
 	}

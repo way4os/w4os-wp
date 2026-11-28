@@ -61,7 +61,7 @@ for page in "${pages[@]}"; do
 	problem=''
 	[[ $status == 200 ]] || problem="HTTP $status"
 	grep -q 'id="wpbody-content"' <<<"$html" || problem=${problem:-not an admin page (signed out?)}
-	found=$(grep -oE '<b>(Notice|Warning|Deprecated|Fatal error|Parse error)</b>:[^<]*|There has been a critical error|class="notice notice-error[^>]*>.{0,200}' <<<"$html" | head -3 || true)
+	found=$(grep -oE '<b>(Notice|Warning|Deprecated|Fatal error|Parse error)</b>:[^<]*|There has been a critical error|class="notice notice-error[^>]*>.{0,200}' <<<"$html" | grep -v 'w4os-health-notice' | head -3 || true)
 	[[ -z $found ]] || problem=${problem:+$problem; }$found
 	if [[ -n $problem ]]; then
 		failed=1

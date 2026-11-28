@@ -47,6 +47,34 @@ final class HealthPage {
 		return array( $count['error'] ?? 0, ( $count['warning'] ?? 0 ) + ( $count['slow'] ?? 0 ) );
 	}
 
+	/**
+	 * The rows of a report that are a problem, the errors first: the name of each (its setting, in plain words when the catalog
+	 * has them), what it answered, its level.
+	 *
+	 * @param array<string,mixed> $health
+	 * @return list<array{name: string, said: string, level: string}>
+	 */
+	public static function problems( array $health ): array {
+		$found = array(
+			'error'   => array(),
+			'warning' => array(),
+		);
+		foreach ( (array) ( $health['groups'] ?? array() ) as $group ) {
+			foreach ( (array) ( $group['rows'] ?? array() ) as $row ) {
+				$level = 'error' === ( $row['level'] ?? '' ) ? 'error' : ( in_array( $row['level'] ?? '', array( 'warning', 'slow' ), true ) ? 'warning' : null );
+				if ( null !== $level ) {
+					$found[ $level ][] = array(
+						'name'  => isset( $row['name'] ) && Texts::has( (string) $row['name'] ) ? Texts::t( (string) $row['name'] ) : (string) ( $row['label'] ?? '' ),
+						'said'  => (string) ( $row['status'] ?? '' ),
+						'level' => $level,
+					);
+				}
+			}
+		}
+
+		return array( ...$found['error'], ...$found['warning'] );
+	}
+
 	/** "2 errors, 1 warning", or that there is no problem. */
 	public static function summary( int $errors, int $warnings ): string {
 		$parts = array();

@@ -31,53 +31,62 @@ function connected_site(array $connection = ['engine' => 'bundled', 'login' => '
 }
 
 describe('admin layout', function () {
-    test('the menu is the one of the contract, in its order, the pages under a heading in its place', function () {
+    test('the menu is the pages of the contract, in their order', function () {
         connected_site();
-        $names = [];
-        $walk = function (array $pages) use (&$walk, &$names) {
-            foreach ($pages as $page) {
-                isset($page['pages']) ? $walk($page['pages']) : $names[] = Layout::slug($page['name']);
+
+        expect(array_keys(Layout::pages()))->toBe(array_map(fn ($page) => Layout::slug($page['name']), contract()->adminOf()['pages']))
+            ->and(array_key_first(Layout::pages()))->toBe('w4os');
+    });
+
+    test('the children of a page are its tabs, after its own parts', function () {
+        connected_site();
+        foreach (contract()->adminOf()['pages'] as $page) {
+            $slug = Layout::slug($page['name']);
+            $children = array_column($page['children'] ?? [], 'name');
+            expect(array_keys(Layout::tabs($slug)))->toBe($children === [] ? [] : [...(isset($page['parts']) ? [''] : []), ...$children])
+                ->and(Layout::parts($slug))->toBe($page['parts'] ?? $page['children'][0]['parts']);
+            foreach ($page['children'] ?? [] as $child) {
+                expect(Layout::parts($slug, $child['name']))->toBe($child['parts']);
             }
-        };
-        $walk(contract()->adminOf()['pages']);
-
-        expect(array_keys(Layout::pages()))->toBe($names)->and($names[0])->toBe('w4os');
+        }
     });
 
-    test('the tabs and the parts of a page are the ones of the contract', function () {
+    test('every part is one the engine describes, each page and tab at its own address', function () {
         connected_site();
-        $avatars = array_column(contract()->adminOf()['pages'], null, 'name')['avatars'];
-
-        expect(array_keys(Layout::tabs('w4os-avatars')))->toBe(array_column($avatars['tabs'], 'name'))
-            ->and(Layout::parts('w4os-avatars'))->toBe($avatars['tabs'][0]['parts'])
-            ->and(Layout::parts('w4os-avatars', $avatars['tabs'][1]['name']))->toBe($avatars['tabs'][1]['parts'])
-            ->and(Layout::addresses())->toContain('w4os-avatars', 'w4os-avatars&tab='.$avatars['tabs'][1]['name'])
-            ->not->toContain('w4os-avatars&tab='.$avatars['tabs'][0]['name']);
-    });
-
-    test('every list and every settings part is one the engine describes', function () {
-        connected_site();
-        foreach (Layout::addresses() as $address) {
+        $addresses = Layout::addresses();
+        foreach ($addresses as $address) {
             [$slug, $tab] = explode('&tab=', $address.'&tab=');
+            expect(Layout::parts($slug, $tab))->not->toBeEmpty();
             foreach (Layout::parts($slug, $tab) as $part) {
                 $part['kind'] !== 'list' || expect(contract()->listOf($part['type']))->not->toBeNull();
                 $part['kind'] !== 'settings' || expect(contract()->settingsOf($part['group']))->not->toBeNull();
                 $part['kind'] !== 'site' || expect(OwnSettings::described($part['section'])['fields'])->not->toBeEmpty();
             }
         }
+
+        expect($addresses)->toBe(array_values(array_unique($addresses)));
+    });
+
+    test('a part is found at the address of the page or the tab that shows it', function () {
+        connected_site();
+        $path = W4OS\Views\AdminMenu::where(contract()->adminOf()['pages'], ['kind' => 'settings', 'group' => 'models']);
+        [$page, $tab] = explode('/', $path);
+
+        expect(Layout::url(['kind' => 'settings', 'group' => 'models']))->toBe('https://site.test/wp-admin/admin.php?'.http_build_query(['page' => Layout::slug($page), 'tab' => $tab]))
+            ->and(Layout::url(['kind' => 'dashboard']))->toBe('https://site.test/wp-admin/admin.php?page=w4os');
     });
 
     test('a site without a grid has its dashboard and what connects it only', function () {
         connected_site(['engine' => 'bundled', 'login' => '']);
         $connection = ['kind' => 'site', 'section' => 'connection'];
+        $slug = Layout::slug(explode('/', W4OS\Views\AdminMenu::where(contract()->adminOf()['pages'], $connection))[0]);
 
-        expect(array_keys(Layout::pages()))->toBe(['w4os', Layout::slug(W4OS\Views\AdminMenu::where(contract()->adminOf()['pages'], $connection)['page'])])
-            ->and(Layout::parts(array_keys(Layout::pages())[1]))->toBe([$connection]);
+        expect(array_keys(Layout::pages()))->toBe(['w4os', $slug])->and(Layout::parts($slug))->toBe([$connection]);
     });
 
     test('the plugin names no page nor tab of its own', function () {
         expect(file_get_contents(dirname(__DIR__, 2).'/src/Admin/Layout.php').file_get_contents(dirname(__DIR__, 2).'/src/Admin/Pages.php'))
-            ->not->toContain("'avatars'", "'regions'", "'grid'", "'robust'", "'models'");
+            ->not->toContain("'avatars'", "'regions'", "'grid'", "'robust'", "'models'", "'services'");
     });
 });
 
@@ -132,6 +141,14 @@ describe('health', function () {
         expect(HealthPage::counts($health))->toBe([1, 2])
             ->and(HealthPage::summary(1, 2))->toBe('1 error, 2 warnings')
             ->and(HealthPage::summary(0, 0))->toBe('No problem found');
+    });
+
+    test('the problems are listed one by one, the errors first', function () {
+        $health = ['groups' => [['rows' => [['level' => 'warning', 'label' => 'slowOne', 'status' => '200'], ['level' => 'ok', 'label' => 'fine'],
+            ['level' => 'error', 'label' => 'GroupsExternalURI', 'status' => 'unreachable']]]]];
+
+        expect(HealthPage::problems($health))->toBe([['name' => 'GroupsExternalURI', 'said' => 'unreachable', 'level' => 'error'],
+            ['name' => 'slowOne', 'said' => '200', 'level' => 'warning']]);
     });
 
     test('a group has the title the engine gives it, its file for a report without', function () use ($health) {

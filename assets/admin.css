@@ -31,3 +31,5 @@
 .w4os-shortcodes th { width: 30%; }
 .w4os-upgrade { max-width: 70em; margin-top: 1em; }
 .w4os-admin .wp-list-table td.column-email { white-space: normal; overflow-wrap: anywhere; }
+.w4os-health-notice ul { list-style: disc; margin: 0 0 .5em 1.5em; }
+.w4os-health-notice li { margin: .2em 0; }
