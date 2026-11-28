@@ -64,15 +64,66 @@ final class Pages {
 		'w4os-health'     => array( 'kind' => 'health' ),
 	);
 
-	/** The tabs of a page after its own content: each a group of settings of the engine, its label a key of the catalog. */
+	/**
+	 * The tabs of a page, in their order: each its label (a key of the catalog; none: Connection) and its parts, as SettingsPage
+	 * takes them. A list page has its list as its first tab. The layout is the one of the engine: the grid, how it is reached
+	 * (with its Robust), its services; what is about the avatars with the avatars, the map with the regions.
+	 */
 	public const TABS = array(
 		'w4os-settings' => array(
-			'grid' => 'settings_menu_grid',
-			'map'  => 'settings_menu_map',
+			'grid'       => array(
+				'label' => 'settings_menu_grid',
+				'parts' => array(
+					array(
+						'settings' => 'grid',
+						'only'     => array( 'grid', 'links' ),
+					),
+				),
+			),
+			'connection' => array(
+				'label' => null,
+				'parts' => array(
+					array( 'own' => 'connection' ),
+					array(
+						'settings' => 'grid',
+						'only'     => array( 'robust' ),
+						'title'    => 'group_robust',
+					),
+				),
+			),
+			'services'   => array(
+				'label' => 'group_services',
+				'parts' => array(
+					array( 'own' => 'helpers' ),
+					array(
+						'settings' => 'grid',
+						'only'     => array( 'services' ),
+					),
+				),
+			),
 		),
 		'w4os-avatars'  => array(
-			'models'  => 'settings_models',
-			'avatars' => 'settings_avatars',
+			'models'   => array(
+				'label' => 'settings_models',
+				'parts' => array( array( 'settings' => 'models' ) ),
+			),
+			'settings' => array(
+				'label' => 'settings_avatars',
+				'parts' => array(
+					array( 'settings' => 'avatars' ),
+					array(
+						'settings' => 'grid',
+						'only'     => array( 'avatars' ),
+					),
+					array( 'own' => 'avatars' ),
+				),
+			),
+		),
+		'w4os-regions'  => array(
+			'map' => array(
+				'label' => 'settings_menu_map',
+				'parts' => array( array( 'settings' => 'map' ) ),
+			),
 		),
 	);
 
@@ -115,7 +166,7 @@ final class Pages {
 		$tab  = self::tab( $slug );
 		Notices::restore();
 		if ( '' !== $tab ) {
-			SettingsPage::save( $tab );
+			SettingsPage::save( "$slug-$tab", self::TABS[ $slug ][ $tab ]['parts'] );
 		} elseif ( isset( $page['list'] ) ) {
 			ListTable::act( $page['list'], $slug );
 			add_screen_option(
@@ -128,9 +179,7 @@ final class Pages {
 			self::$tables[ $slug ] = new ListTable( $page['list'], $slug );
 			self::$tables[ $slug ]->prepare_items();
 		} elseif ( isset( $page['settings'] ) ) {
-			SettingsPage::save( $page['settings'] );
-		} elseif ( 'settings' === $page['kind'] ) {
-			ConnectionPage::save();
+			SettingsPage::save( $slug, array( array( 'settings' => $page['settings'] ) ) );
 		} elseif ( 'status' === $page['kind'] ) {
 			UpgradePanel::act();
 		} elseif ( 'health' === $page['kind'] ) {
@@ -138,23 +187,32 @@ final class Pages {
 		}
 	}
 
-	/** The tab of a page the address asks: a group of settings; empty for the page itself. */
+	/**
+	 * The tab of a page the address asks; else its first one: the list of a list page (empty), the first tab of the others.
+	 * Without a grid, the connection.
+	 */
 	public static function tab( string $slug ): string {
+		$tabs = self::TABS[ $slug ] ?? array();
+		if ( ! Connection::get()->configured() ) {
+			return isset( $tabs['connection'] ) ? 'connection' : '';
+		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a tab is read
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 
-		return isset( self::TABS[ $slug ][ $tab ] ) && Connection::get()->configured() ? $tab : '';
+		return isset( $tabs[ $tab ] ) ? $tab : ( isset( self::PAGES[ $slug ]['list'] ) ? '' : (string) array_key_first( $tabs ) );
 	}
 
-	/** The tabs of a page: the page itself first, then its groups of settings. */
+	/** The tabs of a page: its list first, then its settings. */
 	private static function tabs( string $slug, string $current ): void {
 		if ( ! isset( self::TABS[ $slug ] ) || ! Connection::get()->configured() ) {
 			return;
 		}
-		$first = isset( self::PAGES[ $slug ]['list'] ) ? __( 'List', 'w4os' ) : __( 'Connection', 'w4os' );
+		$tabs = array_map( static fn ( array $tab ) => null === $tab['label'] ? __( 'Connection', 'w4os' ) : Texts::t( $tab['label'] ), self::TABS[ $slug ] );
+		$list = isset( self::PAGES[ $slug ]['list'] );
 		echo '<nav class="nav-tab-wrapper">';
-		foreach ( array( '' => $first ) + array_map( static fn ( string $key ) => Texts::t( $key ), self::TABS[ $slug ] ) as $name => $label ) {
-			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, '' === $name ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
+		foreach ( ( $list ? array( '' => __( 'List', 'w4os' ) ) : array() ) + $tabs as $name => $label ) {
+			$first = ! $list && array_key_first( $tabs ) === $name;
+			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, '' === $name || $first ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
 		}
 		echo '</nav>';
 	}
@@ -168,13 +226,12 @@ final class Pages {
 		echo '<div class="wrap w4os-admin"><h1>' . esc_html( 'w4os' === $slug ? 'OpenSimulator' : self::label( $slug ) ) . '</h1>';
 		self::tabs( $slug, $tab );
 		if ( '' !== $tab ) {
-			SettingsPage::render( $tab );
+			'connection' === $tab && OwnSettings::check();
+			SettingsPage::render( "$slug-$tab", self::TABS[ $slug ][ $tab ]['parts'] );
 		} elseif ( isset( $page['list'] ) ) {
 			self::list( $slug, $page['list'] );
 		} elseif ( isset( $page['settings'] ) ) {
-			SettingsPage::render( $page['settings'] );
-		} elseif ( 'settings' === $page['kind'] ) {
-			ConnectionPage::render();
+			SettingsPage::render( $slug, array( array( 'settings' => $page['settings'] ) ) );
 		} elseif ( 'shortcodes' === $page['kind'] ) {
 			ShortcodesPage::render();
 		} elseif ( 'health' === $page['kind'] ) {

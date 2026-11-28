@@ -6,12 +6,19 @@ use W4OS\WP\Admin\Fields;
 use W4OS\WP\Admin\HealthPage;
 use W4OS\WP\Admin\ListTable;
 use W4OS\WP\Admin\Pages;
+use W4OS\WP\Admin\SettingsPage;
 use W4OS\WP\Texts;
 
 /** The contract of the engine the plugin bundles. */
 function contract(): Contract
 {
     return new Contract(W4OS\Engine\Api\Contract::document());
+}
+
+/** The groups of settings of the engine the tabs show. */
+function tab_groups(): array
+{
+    return array_values(array_unique(array_filter(array_column(array_merge(...array_column(array_merge(...array_values(Pages::TABS)), 'parts')), 'settings'))));
 }
 
 describe('admin pages', function () {
@@ -21,11 +28,11 @@ describe('admin pages', function () {
 
     test('every settings page is a form the engine describes', function (string $group) {
         expect(contract()->settingsOf($group))->not->toBeNull();
-    })->with(fn () => [...array_values(array_filter(array_column(Pages::PAGES, 'settings'))), ...array_merge(...array_values(array_map('array_keys', Pages::TABS)))]);
+    })->with(fn () => [...array_values(array_filter(array_column(Pages::PAGES, 'settings'))), ...tab_groups()]);
 
     test('every page has a label of the catalog', function (string $key) {
         expect(Texts::has($key))->toBeTrue();
-    })->with(fn () => [...array_values(array_filter(array_column(Pages::PAGES, 'label'))), ...array_merge(...array_values(array_map('array_values', Pages::TABS)))]);
+    })->with(fn () => [...array_values(array_filter(array_column(Pages::PAGES, 'label'))), ...array_filter(array_column(array_merge(...array_values(Pages::TABS)), 'label'))]);
 });
 
 describe('menu', function () {
@@ -33,9 +40,33 @@ describe('menu', function () {
         expect(array_slice(array_keys(Pages::PAGES), 0, 2))->toBe(['w4os', 'w4os-settings']);
     });
 
-    test('avatar models and avatar settings are tabs of the avatars page', function () {
-        expect(array_keys(Pages::TABS['w4os-avatars']))->toBe(['models', 'avatars'])
+    test('the settings open on the grid, then the connection, then the services', function () {
+        expect(array_keys(Pages::TABS['w4os-settings']))->toBe(['grid', 'connection', 'services']);
+    });
+
+    test('what is about the avatars is with the avatars, the map with the regions', function () {
+        expect(array_keys(Pages::TABS['w4os-avatars']))->toBe(['models', 'settings'])
+            ->and(array_keys(Pages::TABS['w4os-regions']))->toBe(['map'])
             ->and(Pages::PAGES)->not->toHaveKey('w4os-models');
+    });
+
+    test('every setting of the grid is in one tab, and one only', function () {
+        $shown = [];
+        foreach (array_merge(...array_column(array_merge(...array_values(Pages::TABS)), 'parts')) as $part) {
+            ($part['settings'] ?? '') === 'grid' && $shown = [...$shown, ...array_column(SettingsPage::sections(contract()->settingsOf('grid'), $part['only'])['fields'], 'name')];
+        }
+        $all = array_column(contract()->settingsOf('grid')['fields'], 'name');
+        sort($shown);
+        sort($all);
+
+        expect($shown)->toBe($all);
+    });
+
+    test('the robust section of the grid is with the connection', function () {
+        $robust = SettingsPage::sections(contract()->settingsOf('grid'), ['robust']);
+
+        expect(array_column($robust['fields'], 'name'))->toContain('gridServerUri', 'database')->not->toContain('gridName')
+            ->and(array_column($robust['groups'], 'name'))->toBe(['robust']);
     });
 });
 
