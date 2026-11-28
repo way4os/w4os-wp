@@ -31,7 +31,7 @@ final class Blocks
     }
 
     /**
-     * The blocks the helpers of a grid serve at their address (`https://grid.example.org/helpers`).
+     * The blocks the helpers of a grid serve at their address (`https://yourgrid.org/helpers`).
      *
      * @param \Closure(string $url): ?string $get the body at an address, null when it cannot be read
      */
@@ -45,7 +45,7 @@ final class Blocks
     /** What a block says without the address of the helpers. */
     public static function noUrl(): BlockUnavailable
     {
-        return new BlockUnavailable('no address of the helpers is set (setting url)', key: 'admin_blocks_no_url');
+        return new BlockUnavailable('no address of the helpers is set: setting url', key: 'admin_blocks_no_url');
     }
 
     /**
@@ -66,7 +66,7 @@ final class Blocks
     /**
      * What the site says of the blocks of a page that could not be read: to a manager, once for each reason, the blocks it took
      * and a link to the health of the grid; to a visitor, that the page is unavailable for now, only when the block is the whole
-     * page (profile, guide, search), without a reason. Each its level and its HTML.
+     * page (profile, guide, search), without a reason. Each the level of a message of Grav and its HTML.
      *
      * @param array<string,string> $failures the reason of each block that could not be read
      * @param ?string $page the block that is the whole page
@@ -186,7 +186,7 @@ final class Blocks
         return [$name, array_filter(array_intersect_key($args, array_flip($taken)), fn ($v, $k) => $v !== null && $v !== [] && ($v !== '' || $k === 'title'), ARRAY_FILTER_USE_BOTH)];
     }
 
-    /** The address of a block at the helpers of a grid (`https://grid.example.org/helpers`). */
+    /** The address of a block at the helpers of a grid (`https://yourgrid.org/helpers`). */
     public static function url(string $helpers, string $name, array $query): string
     {
         return rtrim($helpers, '/')."/blocks/$name".($query === [] ? '' : '?'.http_build_query($query));

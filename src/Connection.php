@@ -95,10 +95,27 @@ final class Connection {
 		if ( 'bundled' === $this->channel() ) {
 			$bundled = $this->bundled();
 			if ( null !== $bundled ) {
-				return $this->engine = new Engine( '', '', $bundled->nick(), static fn ( $method, $url, $headers, $body ) => array_slice( $bundled->route( $method, $url, $body ), 0, 2 ), true, Routes::picturesUrl() );
+				// Its version is known at once: it is the plugin's own copy
+				return $this->engine = new Engine( '', '', $bundled->nick(), static fn ( $method, $url, $headers, $body ) => $bundled->route( $method, $url, $body ), true, Routes::picturesUrl(), class_exists( \W4OS\Engine\Support\Versions::class ) ? \W4OS\Engine\Support\Versions::engine() : null );
 			}
 		}
-		return $this->engine = new Engine( trim( (string) $this->settings['api_url'] ), $this->apiKey(), trim( (string) $this->settings['grid'] ), self::send( ... ), assets: Routes::picturesUrl() );
+		// The version its last answer said, kept from a page to the next: what is kept for a version (its contract) follows it
+		$kept = get_option( self::ENGINE_VERSION, '' );
+
+		return $this->engine = new Engine(
+			trim( (string) $this->settings['api_url'] ),
+			$this->apiKey(),
+			trim( (string) $this->settings['grid'] ),
+			self::send( ... ),
+			assets: Routes::picturesUrl(),
+			version: is_string( $kept ) && '' !== $kept ? $kept : null,
+			saw: function ( string $version ): void {
+				update_option( self::ENGINE_VERSION, $version, false );
+				// What was read of another version is read again
+				$this->contract = null;
+				Admin\Layout::reset();
+			}
+		);
 	}
 
 	/**
@@ -183,10 +200,19 @@ final class Connection {
 		return $folder;
 	}
 
-	/** How long the contract of a remote engine is kept: short, an engine updated describes its admin anew. */
+	/** The option that keeps the version of the engine, as its answers say it (their header X-Engine-Version). */
+	public const ENGINE_VERSION = 'w4os_engine_version';
+
+	/** How long the contract of a remote engine that says no version is kept: short, an engine updated describes its admin anew. */
 	private const CONTRACT_KEPT = 300;
 
-	/** The contract of the engine (its OpenAPI document): the bundled one's as it is, the API's kept a few minutes. */
+	/** How long the contract of a version of the engine is kept: another version is read again at once. */
+	private const VERSION_KEPT = 86400;
+
+	/**
+	 * The contract of the engine (its OpenAPI document): the bundled one's as it is, the API's kept for the version its answers
+	 * say, a few minutes for an engine that says none.
+	 */
 	public function contract(): Contract {
 		if ( null !== $this->contract ) {
 			return $this->contract;
@@ -199,7 +225,8 @@ final class Connection {
 		if ( ! is_array( $document ) ) {
 			try {
 				$document = $this->engine()->openapi();
-				array() === $document || set_transient( $key, $document, self::CONTRACT_KEPT );
+				// Under the version the answer said, which may be another than the one asked for
+				array() === $document || set_transient( $this->contractKey(), $document, null === $this->engine()->version() ? self::CONTRACT_KEPT : self::VERSION_KEPT );
 			} catch ( EngineException ) {
 				$document = array();
 			}
@@ -209,7 +236,7 @@ final class Connection {
 	}
 
 	private function contractKey(): string {
-		return 'w4os_openapi_' . md5( $this->settings['api_url'] . '|' . W4OS_VERSION );
+		return 'w4os_openapi_' . md5( $this->settings['api_url'] . '|' . W4OS_VERSION . '|' . (string) $this->engine()->version() );
 	}
 
 	/** Forgets the contract kept: the engine is asked again. */
