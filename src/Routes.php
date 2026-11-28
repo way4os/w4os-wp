@@ -27,7 +27,7 @@ final class Routes {
 	public static function profileUrl( string $name = '' ): string {
 		$name = trim( $name );
 
-		return home_url( '/' . self::profileSlug() . '/' . ( '' === $name ? '' : str_replace( ' ', '.', $name ) ) );
+		return home_url( user_trailingslashit( '/' . self::profileSlug() . ( '' === $name ? '' : '/' . str_replace( ' ', '.', $name ) ) ) );
 	}
 
 	/** The pattern of the profile address the helpers put a name in ([AGENT_NAME]). */

@@ -39,7 +39,8 @@ final class Shortcodes {
 
 	public static function register(): void {
 		foreach ( self::BLOCKS as $tag => $block ) {
-			add_shortcode( $tag, static fn ( $attributes ) => self::block( $block, Blocks::shortcodeArgs( self::named( (array) $attributes ) ) ) );
+			// A profile without a name is the profile page: the visitor's own, or the forms that sign it in or make its avatar
+			add_shortcode( $tag, static fn ( $attributes ) => 'profile' === $block ? Profile::render( Blocks::shortcodeArgs( self::named( (array) $attributes ) ) ) : self::block( $block, Blocks::shortcodeArgs( self::named( (array) $attributes ) ) ) );
 		}
 		add_shortcode( 'base_url', static fn () => esc_url( home_url() ) );
 		add_shortcode( 'login-uri', array( self::class, 'loginUri' ) );
@@ -135,6 +136,7 @@ final class Shortcodes {
 			wp_enqueue_script( 'w4os-' . sanitize_title( $file ), self::asset( $file ), array(), W4OS_VERSION, true );
 		}
 		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
+		'profile' === $name && wp_enqueue_script( 'w4os-profile', plugins_url( 'assets/profile.js', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION, true );
 	}
 
 	/** The address of a file of the assets of the helpers: theirs, w4os-views', or the one of a library they name by its prefix. */
