@@ -67,6 +67,18 @@ final class SettingsPage {
 		try {
 			$form = self::form( $group );
 		} catch ( EngineException $e ) {
+			// The engine in the plugin has no file of the grid: these settings are read and changed through the API of its engine
+			if ( 'bundled' === Connection::get()->channel() && $e->answered() ) {
+				printf(
+					'<h1>%s</h1><div class="notice notice-info inline"><p>%s <a href="%s">%s</a></p></div>',
+					esc_html( Pages::label( 'w4os-' . $group ) === 'w4os-' . $group ? 'OpenSimulator' : Pages::label( 'w4os-' . $group ) ),
+					esc_html__( 'These settings are in the files of the grid. To see and change them here, connect the site to the engine API of the machine of the grid.', 'w4os' ),
+					esc_url( \W4OS\WP\Routes::admin( 'w4os-settings' ) ),
+					esc_html__( 'Connection', 'w4os' )
+				);
+
+				return;
+			}
 			printf( '<h1>%s</h1><div class="notice notice-error inline"><p>%s</p></div>', esc_html( 'OpenSimulator' ), esc_html( Texts::error( $e ) ) );
 
 			return;

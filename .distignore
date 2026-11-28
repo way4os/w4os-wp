@@ -8,3 +8,5 @@
 /tests
 /phpunit.xml.dist
 /src/Bridge/README.md
+/packaging
+/composer.lock
