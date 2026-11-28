@@ -96,18 +96,17 @@ final class Connection {
 				return $this->engine = new Engine( '', '', $bundled->nick(), static fn ( $method, $url, $headers, $body ) => array_slice( $bundled->route( $method, $url, $body ), 0, 2 ), true, Routes::picturesUrl() );
 			}
 		}
-		$helpers = rtrim( trim( (string) $this->settings['helpers_url'] ), '/' );
-
 		return $this->engine = new Engine( trim( (string) $this->settings['api_url'] ), $this->apiKey(), trim( (string) $this->settings['grid'] ), self::send( ... ), assets: Routes::picturesUrl() );
 	}
 
-	/** The engine and the helpers the plugin bundles, when the settings ask them; null otherwise. */
+	/**
+	 * The engine and the helpers the plugin bundles, used as libraries: the engine of a site without the API of its grid, and the
+	 * helpers of any site that has no others (their blocks). With the API, the grid is the one the engine of its machine describes;
+	 * else the one described from its login address. Null when the plugin has no vendor folder.
+	 */
 	public function bundled(): ?Bundled {
-		if ( null !== $this->bundled || 'bundled' !== $this->settings['engine'] ) {
+		if ( null !== $this->bundled || ! Bundled::available() ) {
 			return $this->bundled;
-		}
-		if ( ! Bundled::available() ) {
-			return null;
 		}
 		$port     = trim( (string) $this->settings['db_port'] );
 		$settings = array(
@@ -121,8 +120,37 @@ final class Connection {
 			) + ( '' === $port ? array() : array( 'port' => (int) $port ) ),
 		);
 		$root     = self::dataFolder();
+		$describe = 'api' === $this->channel() ? fn () => $this->described() : null;
 
-		return $this->bundled = new Bundled( $settings, $root, static fn ( string $url ) => self::read( $url ), "$root/cache", new OptionStore() );
+		return $this->bundled = new Bundled( $settings, $root, static fn ( string $url ) => self::read( $url ), "$root/cache", new OptionStore(), $describe );
+	}
+
+	/**
+	 * What the engine of the grid's machine says of it for the helpers of a site (its API), kept an hour; the one kept when it
+	 * cannot tell, null when there is none.
+	 *
+	 * @return ?array<string,mixed>
+	 */
+	private function described(): ?array {
+		$key  = 'w4os_site_description_' . md5( $this->settings['api_url'] . '|' . $this->settings['grid'] );
+		$kept = get_transient( $key );
+		if ( is_array( $kept ) ) {
+			return $kept;
+		}
+		try {
+			$given = $this->engine()->siteDescription();
+		} catch ( EngineException ) {
+			$given = null;
+		}
+		if ( is_array( $given ) && array() !== $given ) {
+			set_transient( $key, $given, HOUR_IN_SECONDS );
+			update_option( 'w4os_site_description', $given, false );
+
+			return $given;
+		}
+		$last = get_option( 'w4os_site_description', null );
+
+		return is_array( $last ) ? $last : null;
 	}
 
 	/**
