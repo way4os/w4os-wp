@@ -81,16 +81,7 @@ final class HealthPage {
 	public static function title( array $group ): string {
 		$file    = (string) ( $group['file'] ?? '' );
 		$section = trim( (string) ( $group['title'] ?? '' ), '[] ' );
-		$named   = array(
-			'get_grid_info' => __( 'Grid info', 'w4os' ),
-			'pages'         => __( 'Pages', 'w4os' ),
-			'guide'         => __( 'Destination guide', 'w4os' ),
-			'options'       => __( 'Grid options', 'w4os' ),
-			'modules'       => __( 'Modules', 'w4os' ),
-			'runtime'       => __( 'Runtime', 'w4os' ),
-			'files'         => __( 'Files', 'w4os' ),
-			'cache'         => __( 'Cache', 'w4os' ),
-		);
+		$named   = Layout::healthTitles();
 
 		return ( $named[ $file ] ?? $file ) . ( '' === $section ? '' : ' › ' . $section );
 	}
