@@ -23,3 +23,5 @@
 .w4os-block-profile.w4os-tabbed .profile-section[hidden] { display: none; }
 .w4os-block-profile .profile-banner { display: flex; gap: 1.5em; align-items: flex-start; }
 .w4os-block-profile .profile-photo img { max-width: 12em; height: auto; border-radius: .5em; display: block; }
+.w4os-account input[type="text"], .w4os-account input[type="email"], .w4os-account input[type="password"] { font: inherit; padding: .45em .6em; }
+.w4os-account .login-submit .button { font: inherit; padding: .5em 1.2em; cursor: pointer; }
