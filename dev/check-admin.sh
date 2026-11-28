@@ -36,8 +36,9 @@ fi
 [[ $(wp config get WP_DEBUG 2>/dev/null) == 1 && $(wp config get WP_DEBUG_LOG 2>/dev/null) == 1 ]] ||
 	echo "warning: WP_DEBUG and WP_DEBUG_LOG are not both on, only what the pages show is checked" >&2
 
-wp user get w4os-check --field=ID >/dev/null 2>&1 ||
+[[ -n $(wp user get w4os-check --field=ID) ]] ||
 	wp user create w4os-check w4os-check@example.invalid --role=administrator --porcelain >/dev/null
+[[ -n $(wp user get w4os-check --field=ID) ]] || { echo "the administrator of the check (w4os-check) could not be made" >&2; exit 2; }
 cookies=$(wp eval '
 	$user = get_user_by("login", "w4os-check");
 	$until = time() + 900;
