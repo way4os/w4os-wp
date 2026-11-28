@@ -23,7 +23,7 @@ if ( ! class_exists( \WP_List_Table::class ) ) {
 final class ListTable extends \WP_List_Table {
 
 	/** The parameters of the address WordPress or the table use: never a filter. */
-	private const RESERVED = array( 'page', 'paged', 's', 'orderby', 'order', '_wpnonce', '_wp_http_referer', 'w4os_action', 'id', 'action', 'action2' );
+	private const RESERVED = array( 'page', 'tab', 'paged', 's', 'orderby', 'order', '_wpnonce', '_wp_http_referer', 'w4os_action', 'id', 'action', 'action2' );
 
 	private ?ListView $view = null;
 
@@ -256,6 +256,9 @@ final class ListTable extends \WP_List_Table {
 			$args['orderby'] = ltrim( (string) $query['sort'], '-' );
 			$args['order']   = str_starts_with( (string) $query['sort'], '-' ) ? 'desc' : 'asc';
 		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the tab of the page is kept
+		$args = ( isset( $_GET['tab'] ) ? array( 'tab' => sanitize_key( wp_unslash( $_GET['tab'] ) ) ) : array() ) + $args;
 
 		return Routes::admin( $this->slug, array_map( static fn ( $value ) => is_array( $value ) ? implode( ',', $value ) : $value, $args ) );
 	}

@@ -59,6 +59,7 @@ final class Connection {
 	/** Forgets the connection read (its settings changed). */
 	public static function reset(): void {
 		self::$instance = null;
+		Admin\Layout::reset();
 	}
 
 	/** @return array<string,mixed> */

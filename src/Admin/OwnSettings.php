@@ -4,51 +4,161 @@ namespace W4OS\WP\Admin;
 
 use W4OS\Bridge\Bundled;
 use W4OS\Bridge\EngineException;
+use W4OS\Views\Contract;
+use W4OS\Views\FormView;
+use W4OS\WP\Access;
 use W4OS\WP\Connection;
-use W4OS\WP\Notices;
+use W4OS\WP\Front\Helpers;
 use W4OS\WP\Texts;
 
 /**
- * The settings of the plugin itself, each in the tab of what it is about: how the site reaches its grid (connection), where the
- * helpers are (helpers), who administers and whether mails are sent (avatars). Everything else is a setting of the engine.
+ * The settings the site has of its own (how it reaches its grid, where its helpers are, who manages): the form the contract of
+ * the engine describes for every site (`x-admin.site`), section by section where the contract places them. The plugin only
+ * keeps the values, in its options.
  */
 final class OwnSettings {
 
-	/** The settings of each section. */
-	private const SECTIONS = array(
-		'connection' => array( 'engine', 'api_url', 'grid', 'login', 'db_host', 'db_port', 'db_name', 'db_user', 'api_key', 'db_password' ),
-		'helpers'    => array( 'helpers_url' ),
-		'avatars'    => array( 'admin_level', 'send_mail' ),
+	/** The option each plain field of the form is kept in. */
+	private const KEPT = array(
+		'engine'     => 'engine',
+		'loginUri'   => 'login',
+		'apiUrl'     => 'api_url',
+		'grid'       => 'grid',
+		'helpersUrl' => 'helpers_url',
+		'adminLevel' => 'admin_level',
+		'sendMail'   => 'send_mail',
 	);
 
-	/** Saves the settings of a section from what is posted, the others kept. */
-	public static function save( string $section ): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by the page, each value cleaned below
-		$posted = array_map( static fn ( $value ) => is_string( $value ) ? trim( $value ) : '', (array) wp_unslash( $_POST['w4os_connection'] ?? array() ) );
-		$clean  = array(
-			'engine'      => 'remote' === ( $posted['engine'] ?? '' ) ? 'remote' : 'bundled',
-			'api_url'     => esc_url_raw( $posted['api_url'] ?? '' ),
-			'grid'        => sanitize_text_field( $posted['grid'] ?? '' ),
-			'helpers_url' => esc_url_raw( $posted['helpers_url'] ?? '' ),
-			'login'       => sanitize_text_field( $posted['login'] ?? '' ),
-			'db_host'     => sanitize_text_field( $posted['db_host'] ?? '' ),
-			'db_port'     => preg_replace( '/\D/', '', $posted['db_port'] ?? '' ),
-			'db_name'     => sanitize_text_field( $posted['db_name'] ?? '' ),
-			'db_user'     => sanitize_text_field( $posted['db_user'] ?? '' ),
-			'admin_level' => max( 1, min( 250, (int) ( $posted['admin_level'] ?? 100 ) ) ),
-			'send_mail'   => '1' === ( $posted['send_mail'] ?? '' ),
+	/** The option each part of the database is kept in. */
+	private const DATABASE = array(
+		'host'     => 'db_host',
+		'port'     => 'db_port',
+		'database' => 'db_name',
+		'user'     => 'db_user',
+	);
+
+	/** The name the fields are posted under. */
+	private const POSTED = Fields::POSTED . '_site';
+
+	/** The address of the page that connects the site. */
+	public static function url(): string {
+		return Layout::url(
+			array(
+				'kind'    => 'site',
+				'section' => 'connection',
+			)
 		);
-		$names    = array_flip( self::SECTIONS[ $section ] ?? array() );
-		$settings = array_intersect_key( $clean, $names ) + Connection::get()->settings();
-		$secrets  = array_intersect_key( $posted, $names, array_flip( array( 'api_key', 'db_password' ) ) ) + (array) get_option( Connection::SECRETS, array() );
-		update_option( Connection::OPTION, $settings );
-		update_option( Connection::SECRETS, $secrets, false );
+	}
+
+	/**
+	 * The values of the form, from the options of the plugin.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function values(): array {
+		$settings = Connection::get()->settings();
+		$secrets  = (array) get_option( Connection::SECRETS, array() );
+		$values   = array(
+			'apiKey'   => (string) ( $secrets['api_key'] ?? '' ),
+			'database' => array( 'password' => (string) ( $secrets['db_password'] ?? '' ) ),
+		);
+		foreach ( self::KEPT as $field => $option ) {
+			$values[ $field ] = $settings[ $option ] ?? null;
+		}
+		foreach ( self::DATABASE as $part => $option ) {
+			$values['database'][ $part ] = (string) ( $settings[ $option ] ?? '' );
+		}
+
+		return $values;
+	}
+
+	/**
+	 * A section of the form, for the visitor; null when the contract describes none.
+	 *
+	 * @return ?array<string,mixed>
+	 */
+	public static function described( string $section ): ?array {
+		$form = Connection::get()->contract()->siteFormOf();
+		if ( null === $form ) {
+			return null;
+		}
+		$form = Contract::sections( $form, array( $section ) );
+		foreach ( $form['fields'] as $at => $field ) {
+			// The address of the helpers the site uses without one: its own
+			if ( 'helpersUrl' === $field['name'] ) {
+				$form['fields'][ $at ] = array( 'default' => home_url( '/' . Helpers::slug() . '/' ) ) + array_diff_key( $field, array( 'example' => 1 ) );
+			}
+		}
+
+		return $form;
+	}
+
+	/** The view of a section; null when the contract describes none. */
+	public static function view( string $section ): ?FormView {
+		$form = self::described( $section );
+
+		return null === $form ? null : FormView::of( $form, self::values(), Access::uuid(), Access::manager(), Access::level() );
+	}
+
+	/**
+	 * The settings a posted section gives, by option, and its secrets: each value cleaned by the type of its field.
+	 *
+	 * @param list<array<string,mixed>> $fields the fields of the section
+	 * @param array<string,mixed>       $posted
+	 * @return array{array<string,mixed>, array<string,string>}
+	 */
+	public static function taken( array $fields, array $posted ): array {
+		$settings = array();
+		$secrets  = array();
+		foreach ( $fields as $field ) {
+			$name  = (string) $field['name'];
+			$value = $posted[ $name ] ?? null;
+			if ( 'database' === $name ) {
+				foreach ( self::DATABASE as $part => $option ) {
+					$said                = trim( (string) ( $value[ $part ] ?? '' ) );
+					$settings[ $option ] = 'port' === $part ? (string) preg_replace( '/\D/', '', $said ) : sanitize_text_field( $said );
+				}
+				isset( $value['password'] ) && $secrets['db_password'] = (string) $value['password'];
+			} elseif ( 'apiKey' === $name ) {
+				null === $value || $secrets['api_key'] = trim( (string) $value );
+			} elseif ( isset( self::KEPT[ $name ] ) ) {
+				$said                             = is_scalar( $value ) ? trim( (string) $value ) : '';
+				$settings[ self::KEPT[ $name ] ] = match ( (string) ( $field['type'] ?? '' ) ) {
+					'boolean' => '1' === $said,
+					'integer' => max( (int) ( $field['minimum'] ?? PHP_INT_MIN ), min( (int) ( $field['maximum'] ?? PHP_INT_MAX ), (int) ( '' === $said ? ( $field['default'] ?? 0 ) : $said ) ) ),
+					'url'     => esc_url_raw( $said ),
+					'select'  => isset( $field['options'][ $said ] ) ? $said : (string) ( Connection::get()->settings()[ self::KEPT[ $name ] ] ?? '' ),
+					default   => sanitize_text_field( $said ),
+				};
+			}
+		}
+
+		return array( $settings, $secrets );
+	}
+
+	/** Saves a section from what is posted (the nonce checked by the page), the other settings kept. */
+	public static function save( string $section ): void {
+		$view = self::view( $section );
+		if ( null === $view ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by the page, cleaned by taken()
+		[ $settings, $secrets ] = self::taken( $view->fields, (array) wp_unslash( $_POST[ self::POSTED ] ?? array() ) );
+		update_option( Connection::OPTION, $settings + Connection::get()->settings() );
+		update_option( Connection::SECRETS, $secrets + (array) get_option( Connection::SECRETS, array() ), false );
 		Connection::reset();
 	}
 
 	/** What the engine answers with the connection saved: the name and the login address of the grid, or why it does not. */
 	public static function check(): void {
 		$connection = Connection::get();
+		$settings   = $connection->settings();
+		if ( 'bundled' === $settings['engine'] && ! Bundled::available() ) {
+			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html__( 'The built-in engine is missing. Install the plugin from its release zip.', 'w4os' ) );
+		}
+		if ( 'bundled' === $settings['engine'] && ! extension_loaded( 'pdo_mysql' ) ) {
+			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html__( 'A database connection requires the PHP extension pdo_mysql, missing on this server.', 'w4os' ) );
+		}
 		if ( ! $connection->configured() ) {
 			return;
 		}
@@ -64,69 +174,5 @@ final class OwnSettings {
 		} catch ( \Throwable $e ) {
 			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( $e->getMessage() ) );
 		}
-	}
-
-	/** The rows of a section, as a form table. */
-	public static function render( string $section ): void {
-		$settings = Connection::get()->settings();
-		$secrets  = (array) get_option( Connection::SECRETS, array() );
-		$name     = static fn ( string $key ): string => 'w4os_connection[' . $key . ']';
-		$text     = static fn ( string $key, string $class = 'regular-text', string $type = 'text', string $placeholder = '' ): string => sprintf( '<input type="%s" class="%s" id="w4os-%s" name="%s" value="%s" placeholder="%s">', esc_attr( $type ), esc_attr( $class ), esc_attr( $key ), esc_attr( $name( $key ) ), esc_attr( (string) ( $settings[ $key ] ?? '' ) ), esc_attr( $placeholder ) );
-		$secret   = static fn ( string $key ): string => sprintf(
-			'<span class="w4os-secret"><input type="password" class="regular-text code" id="w4os-%1$s" name="%2$s" value="%3$s" autocomplete="off" spellcheck="false"> <button type="button" class="button" data-w4os-reveal="w4os-%1$s" data-show="%4$s" data-hide="%5$s">%4$s</button></span>',
-			esc_attr( $key ),
-			esc_attr( $name( $key ) ),
-			esc_attr( (string) ( $secrets[ $key ] ?? '' ) ),
-			esc_attr__( 'Show', 'w4os' ),
-			esc_attr__( 'Hide', 'w4os' )
-		);
-		$row      = static function ( string $key, string $label, string $input, string $tip = '', string $help = '', string $mode = '' ): void {
-			printf(
-				'<tr%s><th scope="row"><label for="w4os-%s">%s</label>%s</th><td>%s%s</td></tr>',
-				'' === $mode ? '' : ' data-w4os-mode="' . esc_attr( $mode ) . '"',
-				esc_attr( $key ),
-				esc_html( $label ),
-				'' === $tip ? '' : '<p class="description w4os-tip">' . esc_html( $tip ) . '</p>',
-				$input, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts
-				'' === $help ? '' : '<p class="description">' . wp_kses( $help, array( 'code' => array() ) ) . '</p>'
-			);
-		};
-		echo '<table class="form-table w4os-form" role="presentation"><tbody>';
-		if ( 'helpers' === $section ) {
-			$row( 'helpers_url', __( 'Helpers URL', 'w4os' ), $text( 'helpers_url', 'regular-text code', 'url', home_url( '/' . \W4OS\WP\Front\Helpers::slug() . '/' ) ), '', __( 'Only if another server provides the helpers.', 'w4os' ) );
-		} elseif ( 'avatars' === $section ) {
-			$row( 'admin_level', __( 'Admin level', 'w4os' ), $text( 'admin_level', 'small-text', 'number' ), '', __( 'Avatars from this user level manage the grid and this site.', 'w4os' ) );
-			$row( 'send_mail', __( 'Emails', 'w4os' ), sprintf( '<label><input type="checkbox" id="w4os-send_mail" name="%s" value="1"%s> %s</label>', esc_attr( $name( 'send_mail' ) ), checked( ! empty( $settings['send_mail'] ), true, false ), esc_html__( 'Send confirmation and password reset emails', 'w4os' ) ), '', __( 'When off, the links are shown on screen instead (test sites).', 'w4os' ) );
-		} else {
-			self::connection( $settings, $name, $text, $secret, $row );
-		}
-		echo '</tbody></table>';
-	}
-
-	/** The rows of the connection: its type, then what each type needs. */
-	private static function connection( array $settings, \Closure $name, \Closure $text, \Closure $secret, \Closure $row ): void {
-		if ( 'bundled' === $settings['engine'] && ! Bundled::available() ) {
-			printf( '<tr><td colspan="2"><div class="notice notice-error inline"><p>%s</p></div></td></tr>', esc_html__( 'The built-in engine is missing. Install the plugin from its release zip.', 'w4os' ) );
-		}
-		if ( 'bundled' === $settings['engine'] && ! extension_loaded( 'pdo_mysql' ) ) {
-			printf( '<tr><td colspan="2"><div class="notice notice-error inline"><p>%s</p></div></td></tr>', esc_html__( 'A database connection requires the PHP extension pdo_mysql, missing on this server.', 'w4os' ) );
-		}
-		$modes = '';
-		foreach ( array(
-			'bundled' => array( __( 'Database', 'w4os' ), __( 'The site reads the Robust database. Nothing to install on the grid server. Grid settings (.ini files) cannot be edited from here.', 'w4os' ) ),
-			'remote'  => array( __( 'Engine API', 'w4os' ), __( 'The site uses the w4os engine installed on the grid server. All features, including grid settings.', 'w4os' ) ),
-		) as $mode => [ $label, $help ] ) {
-			$modes .= sprintf( '<p><label><input type="radio" name="%s" value="%s"%s> %s</label><br><span class="description">%s</span></p>', esc_attr( $name( 'engine' ) ), esc_attr( $mode ), checked( $settings['engine'], $mode, false ), esc_html( $label ), esc_html( $help ) );
-		}
-		$row( 'engine', __( 'Connection type', 'w4os' ), '<fieldset id="w4os-engine">' . $modes . '</fieldset>' );
-		$row( 'login', __( 'Login URI', 'w4os' ), $text( 'login', 'regular-text code', 'text', 'yourgrid.org:8002' ), '', '', 'bundled' );
-		$row( 'db_host', __( 'Database host', 'w4os' ), $text( 'db_host', 'regular-text code', 'text', 'localhost' ), '', '', 'bundled' );
-		$row( 'db_port', __( 'Database port', 'w4os' ), $text( 'db_port', 'small-text', 'number', '3306' ), '', '', 'bundled' );
-		$row( 'db_name', __( 'Database name', 'w4os' ), $text( 'db_name' ), '', '', 'bundled' );
-		$row( 'db_user', __( 'Database user', 'w4os' ), $text( 'db_user' ), '', '', 'bundled' );
-		$row( 'db_password', __( 'Database password', 'w4os' ), $secret( 'db_password' ), '', '', 'bundled' );
-		$row( 'api_url', __( 'API URL', 'w4os' ), $text( 'api_url', 'regular-text code', 'url', 'https://yourgrid.org/api' ), '', __( 'To enable it, on the grid server: <code>opensim web api</code>', 'w4os' ), 'remote' );
-		$row( 'api_key', __( 'API key', 'w4os' ), $secret( 'api_key' ), '', __( 'To create one, on the grid server: <code>opensim api-key create LABEL</code>', 'w4os' ), 'remote' );
-		$row( 'grid', __( 'Grid ID', 'w4os' ), $text( 'grid' ), '', __( 'Only if the engine manages several grids.', 'w4os' ) );
 	}
 }

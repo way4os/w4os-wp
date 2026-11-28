@@ -5,7 +5,9 @@ use W4OS\Views\FormView;
 use W4OS\WP\Admin\Fields;
 use W4OS\WP\Admin\HealthPage;
 use W4OS\WP\Admin\ListTable;
+use Brain\Monkey\Functions;
 use W4OS\WP\Admin\Layout;
+use W4OS\WP\Admin\OwnSettings;
 use W4OS\WP\Admin\SettingsPage;
 use W4OS\WP\Texts;
 
@@ -15,58 +17,108 @@ function contract(): Contract
     return new Contract(W4OS\Engine\Api\Contract::document());
 }
 
-/** The groups of settings of the engine the tabs show. */
-function tab_groups(): array
+/** A site connected to a grid through the engine it bundles, seen by an administrator. */
+function connected_site(array $connection = ['engine' => 'bundled', 'login' => 'yourgrid.org:8002']): void
 {
-    return array_values(array_unique(array_filter(array_column(array_merge(...array_column(array_merge(...array_values(Layout::TABS)), 'parts')), 'settings'))));
+    site_options(['w4os_connection' => $connection, 'w4os_secrets' => ['api_key' => 'secret-key', 'db_password' => 'secret-pass']]);
+    Functions\when('current_user_can')->justReturn(true);
+    Functions\when('is_user_logged_in')->justReturn(true);
+    Functions\when('get_current_user_id')->justReturn(1);
+    Functions\when('get_user_meta')->justReturn('');
+    Functions\when('admin_url')->alias(fn ($path = '') => 'https://site.test/wp-admin/'.$path);
+    Functions\when('add_query_arg')->alias(fn (array $args, string $url) => $url.'?'.http_build_query($args));
+    W4OS\WP\Connection::reset();
 }
 
-describe('admin pages', function () {
-    test('every list page is a list the engine describes', function (string $type) {
-        expect(contract()->listOf($type))->not->toBeNull();
-    })->with(fn () => array_values(array_filter(array_column(Layout::PAGES, 'list'))));
+describe('admin layout', function () {
+    test('the menu is the one of the contract, in its order, the pages under a heading in its place', function () {
+        connected_site();
+        $names = [];
+        $walk = function (array $pages) use (&$walk, &$names) {
+            foreach ($pages as $page) {
+                isset($page['pages']) ? $walk($page['pages']) : $names[] = Layout::slug($page['name']);
+            }
+        };
+        $walk(contract()->adminOf()['pages']);
 
-    test('every settings page is a form the engine describes', function (string $group) {
-        expect(contract()->settingsOf($group))->not->toBeNull();
-    })->with(fn () => [...array_values(array_filter(array_column(Layout::PAGES, 'settings'))), ...tab_groups()]);
+        expect(array_keys(Layout::pages()))->toBe($names)->and($names[0])->toBe('w4os');
+    });
 
-    test('every page has a label of the catalog', function (string $key) {
-        expect(Texts::has($key))->toBeTrue();
-    })->with(fn () => [...array_values(array_filter(array_column(Layout::PAGES, 'label'))), ...array_filter(array_column(array_merge(...array_values(Layout::TABS)), 'label'))]);
+    test('the tabs and the parts of a page are the ones of the contract', function () {
+        connected_site();
+        $avatars = array_column(contract()->adminOf()['pages'], null, 'name')['avatars'];
+
+        expect(array_keys(Layout::tabs('w4os-avatars')))->toBe(array_column($avatars['tabs'], 'name'))
+            ->and(Layout::parts('w4os-avatars'))->toBe($avatars['tabs'][0]['parts'])
+            ->and(Layout::parts('w4os-avatars', $avatars['tabs'][1]['name']))->toBe($avatars['tabs'][1]['parts'])
+            ->and(Layout::addresses())->toContain('w4os-avatars', 'w4os-avatars&tab='.$avatars['tabs'][1]['name'])
+            ->not->toContain('w4os-avatars&tab='.$avatars['tabs'][0]['name']);
+    });
+
+    test('every list and every settings part is one the engine describes', function () {
+        connected_site();
+        foreach (Layout::addresses() as $address) {
+            [$slug, $tab] = explode('&tab=', $address.'&tab=');
+            foreach (Layout::parts($slug, $tab) as $part) {
+                $part['kind'] !== 'list' || expect(contract()->listOf($part['type']))->not->toBeNull();
+                $part['kind'] !== 'settings' || expect(contract()->settingsOf($part['group']))->not->toBeNull();
+                $part['kind'] !== 'site' || expect(OwnSettings::described($part['section'])['fields'])->not->toBeEmpty();
+            }
+        }
+    });
+
+    test('a site without a grid has its dashboard and what connects it only', function () {
+        connected_site(['engine' => 'bundled', 'login' => '']);
+        $connection = ['kind' => 'site', 'section' => 'connection'];
+
+        expect(array_keys(Layout::pages()))->toBe(['w4os', Layout::slug(W4OS\Views\AdminMenu::where(contract()->adminOf()['pages'], $connection)['page'])])
+            ->and(Layout::parts(array_keys(Layout::pages())[1]))->toBe([$connection]);
+    });
+
+    test('the plugin names no page nor tab of its own', function () {
+        expect(file_get_contents(dirname(__DIR__, 2).'/src/Admin/Layout.php').file_get_contents(dirname(__DIR__, 2).'/src/Admin/Pages.php'))
+            ->not->toContain("'avatars'", "'regions'", "'grid'", "'robust'", "'models'");
+    });
 });
 
-describe('menu', function () {
-    test('settings come right after the dashboard', function () {
-        expect(array_slice(array_keys(Layout::PAGES), 0, 2))->toBe(['w4os', 'w4os-settings']);
+describe('settings of the site', function () {
+    test('the form is the one of the contract, its fields posted apart from the engine\'s', function () {
+        connected_site();
+        $view = OwnSettings::view('connection');
+        $html = Fields::table($view, [], [], 'site');
+        $engine = array_column(contract()->siteFormOf()['fields'], null, 'name')['engine'];
+
+        expect($html)->toContain('name="w4os_site[engine]"', 'data-w4os-field="site:database"', 'name="w4os_site[database][host]"')
+            ->toContain(Texts::t($engine['label']), Texts::t($engine['optionDescriptions']['bundled']))
+            ->not->toContain('name="w4os[')
+            ->and(Fields::conditions($view, 'site')['site:apiUrl'])->toBe(['site:engine' => ['remote']]);
     });
 
-    test('the settings open on the grid, then the connection, then the services', function () {
-        expect(array_keys(Layout::TABS['w4os-settings']))->toBe(['grid', 'connection', 'services']);
+    test('a secret the site keeps is there, masked, with its Show button', function () {
+        connected_site();
+
+        expect(Fields::table(OwnSettings::view('connection'), [], [], 'site'))
+            ->toMatch('/<input type="password"[^>]*value="secret-key"[^>]*name="w4os_site\[apiKey\]"[^>]*> <button type="button" class="button" data-w4os-reveal=/');
     });
 
-    test('what is about the avatars is with the avatars, the map with the regions', function () {
-        expect(array_keys(Layout::TABS['w4os-avatars']))->toBe(['models', 'settings'])
-            ->and(array_keys(Layout::TABS['w4os-regions']))->toBe(['map'])
-            ->and(Layout::PAGES)->not->toHaveKey('w4os-models');
+    test('the address of the helpers shows the one the site uses without it', function () {
+        connected_site();
+
+        expect(Fields::table(OwnSettings::view('helpers'), [], [], 'site'))->toContain('placeholder="https://site.test/helpers/"')->not->toContain('yourgrid.org');
     });
 
-    test('every setting of the grid is in one tab, and one only', function () {
-        $shown = [];
-        foreach (array_merge(...array_column(array_merge(...array_values(Layout::TABS)), 'parts')) as $part) {
-            ($part['settings'] ?? '') === 'grid' && $shown = [...$shown, ...array_column(SettingsPage::sections(contract()->settingsOf('grid'), $part['only'])['fields'], 'name')];
-        }
-        $all = array_column(contract()->settingsOf('grid')['fields'], 'name');
-        sort($shown);
-        sort($all);
+    test('what is posted is kept by option, cleaned by the type of its field', function () {
+        connected_site();
+        Functions\when('sanitize_text_field')->alias(fn ($value) => trim(strip_tags((string) $value)));
+        Functions\when('esc_url_raw')->returnArg();
+        [$settings, $secrets] = OwnSettings::taken(OwnSettings::view('connection')->fields, ['engine' => 'remote', 'apiUrl' => ' https://yourgrid.org/api ', 'apiKey' => ' k ',
+            'grid' => '<b>nick</b>', 'loginUri' => 'yourgrid.org:8002', 'database' => ['host' => 'db', 'port' => '33o6', 'database' => 'robust', 'user' => 'u', 'password' => 'p w']]);
+        [$avatars] = OwnSettings::taken(OwnSettings::view('avatars')->fields, ['adminLevel' => '900', 'sendMail' => '']);
 
-        expect($shown)->toBe($all);
-    });
-
-    test('the robust section of the grid is with the connection', function () {
-        $robust = SettingsPage::sections(contract()->settingsOf('grid'), ['robust']);
-
-        expect(array_column($robust['fields'], 'name'))->toContain('gridServerUri', 'database')->not->toContain('gridName')
-            ->and(array_column($robust['groups'], 'name'))->toBe(['robust']);
+        expect($settings)->toBe(['engine' => 'remote', 'login' => 'yourgrid.org:8002', 'db_host' => 'db', 'db_port' => '336', 'db_name' => 'robust', 'db_user' => 'u',
+            'api_url' => 'https://yourgrid.org/api', 'grid' => 'nick'])
+            ->and($secrets)->toBe(['db_password' => 'p w', 'api_key' => 'k'])
+            ->and($avatars)->toBe(['admin_level' => 250, 'send_mail' => false]);
     });
 });
 
@@ -82,9 +134,11 @@ describe('health', function () {
             ->and(HealthPage::summary(0, 0))->toBe('No problem found');
     });
 
-    test('a group has a plain title, without brackets', function () use ($health) {
-        expect(HealthPage::title($health['groups'][0]))->toBe('Grid info')
-            ->and(HealthPage::title($health['groups'][1]))->toBe('Robust.HG.ini › GridInfoService');
+    test('a group has the title the engine gives it, its file for a report without', function () use ($health) {
+        expect(HealthPage::title(['file' => 'get_grid_info', 'title' => '', 'label' => 'health_group_grid_info']))->toBe(Texts::t('health_group_grid_info'))
+            ->and(HealthPage::title(['file' => 'Robust.HG.ini', 'title' => '[GridInfoService]', 'label' => 'health_group_settings', 'params' => ['file' => 'Robust.HG.ini', 'section' => 'GridInfoService']]))
+            ->toBe(strtr(Texts::t('health_group_settings'), ['{section}' => 'GridInfoService', '{file}' => 'Robust.HG.ini']))
+            ->and(HealthPage::title($health['groups'][1]))->toBe('Robust.HG.ini GridInfoService');
     });
 });
 

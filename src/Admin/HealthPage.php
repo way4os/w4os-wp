@@ -74,16 +74,20 @@ final class HealthPage {
 	}
 
 	/**
-	 * The title of a group of the report, in plain words: the file and its section, or what the group checks.
+	 * The title of a group of the report, as the engine names it (its `label` and its `params`); its file for a report without.
 	 *
 	 * @param array<string,mixed> $group
 	 */
 	public static function title( array $group ): string {
-		$file    = (string) ( $group['file'] ?? '' );
-		$section = trim( (string) ( $group['title'] ?? '' ), '[] ' );
-		$named   = Layout::healthTitles();
+		if ( ! isset( $group['label'] ) || ! Texts::has( (string) $group['label'] ) ) {
+			return trim( (string) ( $group['file'] ?? '' ) . ' ' . trim( (string) ( $group['title'] ?? '' ), '[] ' ) );
+		}
+		$params = array();
+		foreach ( (array) ( $group['params'] ?? array() ) as $name => $value ) {
+			$params[ '{' . $name . '}' ] = (string) $value;
+		}
 
-		return ( $named[ $file ] ?? $file ) . ( '' === $section ? '' : ' › ' . $section );
+		return strtr( Texts::t( (string) $group['label'] ), $params );
 	}
 
 	public static function render(): void {

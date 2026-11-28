@@ -2,17 +2,15 @@
 
 namespace W4OS\WP\Admin;
 
-use W4OS\Bridge\EngineException;
-use W4OS\Views\FormView;
-use W4OS\WP\Access;
 use W4OS\WP\Connection;
 use W4OS\WP\Notices;
 use W4OS\WP\Routes;
 use W4OS\WP\Texts;
 
 /**
- * The admin pages of the plugin, under the menu OpenSimulator (the slugs of w4os 2.x): each shows a list, a settings form or the
- * health of the engine, through one renderer by kind. Nothing here knows a field or a column: the contract of the engine does.
+ * The admin pages of the plugin, under the menu OpenSimulator: the pages, tabs and parts the contract of the engine lays out
+ * (Layout), each part drawn by its kind through one renderer (a list, a form of settings, the dashboard, the health, the
+ * shortcodes). Nothing here knows a page, a field or a column.
  */
 final class Pages {
 
@@ -28,107 +26,104 @@ final class Pages {
 		add_filter( 'set-screen-option', static fn ( $keep, $option, $value ) => 'w4os_per_page' === $option ? (int) $value : $keep, 10, 3 );
 	}
 
-	/** The label of a page in the menu. */
-	public static function label( string $slug ): string {
-		return match ( Layout::PAGES[ $slug ]['kind'] ?? '' ) {
-			'shortcodes' => __( 'Shortcodes', 'w4os' ),
-			'settings'   => __( 'Settings', 'w4os' ),
-			'health'     => __( 'Health', 'w4os' ),
-			default      => Texts::t( (string) ( Layout::PAGES[ $slug ]['label'] ?? $slug ) ),
-		};
-	}
-
 	public static function menu(): void {
-		$connected = Connection::get()->configured();
 		add_menu_page( 'OpenSimulator', 'OpenSimulator', self::CAPABILITY, 'w4os', array( self::class, 'render' ), plugins_url( 'images/opensimulator-logo-24x14.png', W4OS_PLUGIN_FILE ), 2 );
-		foreach ( Layout::PAGES as $slug => $page ) {
-			// Without a grid, the pages that tell so and connect it
-			if ( ! $connected && ! isset( $page['kind'] ) ) {
-				continue;
-			}
-			$hook = add_submenu_page( 'w4os', self::label( $slug ) . ' ‹ OpenSimulator', self::label( $slug ), self::CAPABILITY, $slug, array( self::class, 'render' ) );
+		foreach ( Layout::pages() as $slug => $page ) {
+			$label = Texts::t( (string) $page['label'] );
+			$hook  = add_submenu_page( 'w4os', $label . ' ‹ OpenSimulator', $label, self::CAPABILITY, $slug, array( self::class, 'render' ) );
 			false === $hook || add_action( "load-$hook", static fn () => self::load( $slug ) );
 		}
 	}
 
-	/** What a page does before it is sent: a form saved, an action of a row done, its table prepared. */
-	private static function load( string $slug ): void {
-		$page = Layout::PAGES[ $slug ];
-		$tab  = self::tab( $slug );
-		Notices::restore();
-		if ( '' !== $tab ) {
-			SettingsPage::save( "$slug-$tab", Layout::TABS[ $slug ][ $tab ]['parts'] );
-		} elseif ( isset( $page['list'] ) ) {
-			ListTable::act( $page['list'], $slug );
-			add_screen_option(
-				'per_page',
-				array(
-					'default' => 50,
-					'option'  => 'w4os_per_page',
-				)
-			);
-			self::$tables[ $slug ] = new ListTable( $page['list'], $slug );
-			self::$tables[ $slug ]->prepare_items();
-		} elseif ( isset( $page['settings'] ) ) {
-			SettingsPage::save( $slug, array( array( 'settings' => $page['settings'] ) ) );
-		} elseif ( 'status' === $page['kind'] ) {
-			UpgradePanel::act();
-		} elseif ( 'health' === $page['kind'] ) {
-			HealthPage::load();
-		}
-	}
-
-	/**
-	 * The tab of a page the address asks; else its first one: the list of a list page (empty), the first tab of the others.
-	 * Without a grid, the connection.
-	 */
+	/** The tab of a page the address asks, else its first one; empty for a page without tabs. */
 	public static function tab( string $slug ): string {
-		$tabs = Layout::TABS[ $slug ] ?? array();
-		if ( ! Connection::get()->configured() ) {
-			return isset( $tabs['connection'] ) ? 'connection' : '';
-		}
+		$tabs = Layout::tabs( $slug );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a tab is read
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 
-		return isset( $tabs[ $tab ] ) ? $tab : ( isset( Layout::PAGES[ $slug ]['list'] ) ? '' : (string) array_key_first( $tabs ) );
+		return isset( $tabs[ $tab ] ) ? $tab : (string) array_key_first( $tabs );
 	}
 
-	/** The tabs of a page: its list first, then its settings. */
+	/**
+	 * The kind of what a page shows: the one of its parts (`list`, `dashboard`, `health`, `shortcodes`), `form` for parts of
+	 * settings.
+	 *
+	 * @param list<array<string,mixed>> $parts
+	 */
+	private static function kind( array $parts ): string {
+		$kind = (string) ( $parts[0]['kind'] ?? '' );
+
+		return in_array( $kind, array( 'settings', 'site' ), true ) ? 'form' : $kind;
+	}
+
+	/** What a page does before it is sent: a form saved, an action of a row done, its table prepared. */
+	private static function load( string $slug ): void {
+		$tab   = self::tab( $slug );
+		$parts = Layout::parts( $slug, $tab );
+		Notices::restore();
+		switch ( self::kind( $parts ) ) {
+			case 'list':
+				$type = (string) $parts[0]['type'];
+				ListTable::act( $type, $slug );
+				add_screen_option(
+					'per_page',
+					array(
+						'default' => 50,
+						'option'  => 'w4os_per_page',
+					)
+				);
+				self::$tables[ $slug ] = new ListTable( $type, $slug );
+				self::$tables[ $slug ]->prepare_items();
+				break;
+			case 'form':
+				SettingsPage::save( "$slug-$tab", $parts );
+				break;
+			case 'dashboard':
+				UpgradePanel::act();
+				break;
+			case 'health':
+				HealthPage::load();
+				break;
+		}
+	}
+
+	/** The tabs of a page, the first one at the address of the page. */
 	private static function tabs( string $slug, string $current ): void {
-		if ( ! isset( Layout::TABS[ $slug ] ) || ! Connection::get()->configured() ) {
+		$tabs = Layout::tabs( $slug );
+		if ( count( $tabs ) < 2 ) {
 			return;
 		}
-		$tabs = array_map( static fn ( array $tab ) => null === $tab['label'] ? __( 'Connection', 'w4os' ) : Texts::t( $tab['label'] ), Layout::TABS[ $slug ] );
-		$list = isset( Layout::PAGES[ $slug ]['list'] );
 		echo '<nav class="nav-tab-wrapper">';
-		foreach ( ( $list ? array( '' => __( 'List', 'w4os' ) ) : array() ) + $tabs as $name => $label ) {
-			$first = ! $list && array_key_first( $tabs ) === $name;
-			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, '' === $name || $first ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
+		foreach ( $tabs as $name => $tab ) {
+			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, array_key_first( $tabs ) === $name ? array() : array( 'tab' => $name ) ) ), esc_html( Texts::t( (string) $tab['label'] ) ) );
 		}
 		echo '</nav>';
 	}
 
 	public static function render(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a page is read
-		$slug = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : 'w4os';
-		$slug = isset( Layout::PAGES[ $slug ] ) ? $slug : 'w4os';
-		$page = Layout::PAGES[ $slug ];
-		$tab  = self::tab( $slug );
-		echo '<div class="wrap w4os-admin"><h1>' . esc_html( 'w4os' === $slug ? 'OpenSimulator' : self::label( $slug ) ) . '</h1>';
+		$slug  = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : 'w4os';
+		$pages = Layout::pages();
+		$slug  = isset( $pages[ $slug ] ) ? $slug : 'w4os';
+		$tab   = self::tab( $slug );
+		$parts = Layout::parts( $slug, $tab );
+		echo '<div class="wrap w4os-admin"><h1>' . esc_html( 'w4os' === $slug ? 'OpenSimulator' : Texts::t( (string) ( $pages[ $slug ]['label'] ?? '' ) ) ) . '</h1>';
 		self::tabs( $slug, $tab );
-		if ( '' !== $tab ) {
-			'connection' === $tab && OwnSettings::check();
-			SettingsPage::render( "$slug-$tab", Layout::TABS[ $slug ][ $tab ]['parts'] );
-		} elseif ( isset( $page['list'] ) ) {
-			self::list( $slug, $page['list'] );
-		} elseif ( isset( $page['settings'] ) ) {
-			SettingsPage::render( $slug, array( array( 'settings' => $page['settings'] ) ) );
-		} elseif ( 'shortcodes' === $page['kind'] ) {
-			ShortcodesPage::render();
-		} elseif ( 'health' === $page['kind'] ) {
-			HealthPage::render();
-		} else {
-			StatusPage::render();
+		switch ( self::kind( $parts ) ) {
+			case 'list':
+				self::list( $slug, (string) $parts[0]['type'] );
+				break;
+			case 'form':
+				SettingsPage::render( "$slug-$tab", $parts, Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );
+				break;
+			case 'shortcodes':
+				ShortcodesPage::render();
+				break;
+			case 'health':
+				HealthPage::render();
+				break;
+			default:
+				StatusPage::render();
 		}
 		echo '</div>';
 	}
@@ -143,8 +138,10 @@ final class Pages {
 		}
 		$table->views();
 		echo '<form method="get"><input type="hidden" name="page" value="' . esc_attr( $slug ) . '">';
+		$tab = self::tab( $slug );
+		array_key_first( Layout::tabs( $slug ) ) === $tab || print( '<input type="hidden" name="tab" value="' . esc_attr( $tab ) . '">' );
 		$placeholder = (string) ( $table->view()->list['texts']['placeholder'] ?? '' );
-		null === $table->view()->list['search'] || $table->search_box( '' === $placeholder ? __( 'Search', 'w4os' ) : Texts::t( $placeholder ), 'w4os-' . $type );
+		null === $table->view()->list['search'] || $table->search_box( '' === $placeholder ? Texts::t( 'search' ) : Texts::t( $placeholder ), 'w4os-' . $type );
 		$table->display();
 		echo '</form>';
 	}
@@ -164,7 +161,7 @@ final class Pages {
 		if ( $ours ) {
 			echo Notices::take(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Notices
 		} elseif ( current_user_can( self::CAPABILITY ) && ! Connection::get()->configured() ) {
-			printf( '<div class="notice notice-warning"><p><strong>w4os</strong>: %s <a href="%s">%s</a></p></div>', esc_html__( 'The site is not connected to a grid yet.', 'w4os' ), esc_url( Routes::admin( 'w4os-settings' ) ), esc_html__( 'Connect it', 'w4os' ) );
+			printf( '<div class="notice notice-warning"><p><strong>w4os</strong>: %s <a href="%s">%s</a></p></div>', esc_html__( 'The site is not connected to a grid yet.', 'w4os' ), esc_url( OwnSettings::url() ), esc_html__( 'Connect it', 'w4os' ) );
 		}
 	}
 }

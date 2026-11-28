@@ -20,8 +20,9 @@ final class Fields {
 	 * @param array<string,array{reason?: mixed, file?: ?string, text?: string}> $fixed the settings this site cannot write, by field
 	 *     (meta.fixed of the engine): why, and the line to add by hand
 	 * @param array<string,string>                                               $bases the addresses a path field is under, by name
+	 * @param string                                                             $scope `site` for the form of the site's own settings: its fields are posted and named apart
 	 */
-	public static function table( FormView $view, array $fixed = array(), array $bases = array() ): string {
+	public static function table( FormView $view, array $fixed = array(), array $bases = array(), string $scope = '' ): string {
 		$changed  = array_column( $view->fields, 'name' );
 		$readOnly = array_column( $view->shown, 'name' );
 		$groups   = array();
@@ -31,7 +32,7 @@ final class Fields {
 			if ( ! $editable && ! in_array( $name, $readOnly, true ) && ! isset( $fixed[ $name ] ) ) {
 				continue;
 			}
-			$groups[ (string) ( $field['group'] ?? '' ) ][] = self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases );
+			$groups[ (string) ( $field['group'] ?? '' ) ][] = self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases, $scope );
 		}
 		$titles = array_column( (array) ( $view->form['groups'] ?? array() ), 'label', 'name' );
 		$html   = '';
@@ -50,12 +51,15 @@ final class Fields {
 	 *
 	 * @return array<string,array<string,list<mixed>>>
 	 */
-	public static function conditions( FormView $view ): array {
+	public static function conditions( FormView $view, string $scope = '' ): array {
 		$names      = array( ...array_column( $view->fields, 'name' ), ...array_column( $view->shown, 'name' ) );
+		$prefix     = '' === $scope ? '' : "$scope:";
 		$conditions = array();
 		foreach ( array( ...$view->fields, ...$view->shown ) as $field ) {
 			if ( FormView::live( $field, $names ) ) {
-				$conditions[ $field['name'] ] = array_map( static fn ( $values ) => array_values( (array) $values ), (array) $field['condition'] );
+				foreach ( (array) $field['condition'] as $on => $values ) {
+					$conditions[ $prefix . $field['name'] ][ $prefix . $on ] = array_values( (array) $values );
+				}
 			}
 		}
 
@@ -70,17 +74,20 @@ final class Fields {
 	 * @param ?array<string,mixed> $line
 	 * @param array<string,string> $bases
 	 */
-	private static function row( array $field, FormView $view, bool $editable, ?array $line, array $bases ): string {
+	private static function row( array $field, FormView $view, bool $editable, ?array $line, array $bases, string $scope = '' ): string {
 		$name   = (string) $field['name'];
-		$id     = 'w4os-field-' . $name;
+		$id     = 'w4os-' . ( '' === $scope ? '' : "$scope-" ) . 'field-' . $name;
+		$key    = ( '' === $scope ? '' : "$scope:" ) . $name;
+		$posted = '' === $scope ? null : self::POSTED . "_$scope" . '[' . $name . ']';
 		$hidden = FormView::met( $field, $view->item ) ? '' : ' hidden';
 		$label  = esc_html( Texts::t( (string) $field['label'] ) );
 		$tip    = isset( $field['tip'] ) ? '<p class="description w4os-tip">' . esc_html( Texts::t( (string) $field['tip'] ) ) . '</p>' : '';
 		if ( 'note' === $field['type'] ) {
-			return sprintf( '<tr class="w4os-row" data-w4os-field="%s"%s><th scope="row">%s</th><td>%s</td></tr>', esc_attr( $name ), $hidden, $label, self::help( $field ) );
+			return sprintf( '<tr class="w4os-row" data-w4os-field="%s"%s><th scope="row">%s</th><td>%s</td></tr>', esc_attr( $key ), $hidden, $label, self::help( $field ) );
 		}
-		$value = $editable ? ( $view->values[ $name ] ?? null ) : ( $view->item[ $name ] ?? null );
-		$input = self::input( $field, $value, $id, $editable, $bases );
+		// The values of the site are its own, its secrets too
+		$value = $editable && '' === $scope ? ( $view->values[ $name ] ?? null ) : ( $view->item[ $name ] ?? null );
+		$input = self::input( $field, $value, $id, $editable, $bases, $posted );
 		$more  = self::help( $field );
 		if ( null !== $line ) {
 			$more  = '<p class="description">' . esc_html( Texts::notice( is_array( $line['reason'] ?? null ) ? $line['reason'] : (string) ( $line['reason'] ?? '' ) ) ) . '</p>';
@@ -89,7 +96,7 @@ final class Fields {
 
 		return sprintf(
 			'<tr class="w4os-row" data-w4os-field="%s"%s><th scope="row"><label for="%s">%s</label>%s</th><td>%s%s</td></tr>',
-			esc_attr( $name ),
+			esc_attr( $key ),
 			$hidden,
 			esc_attr( $id ),
 			$label,
@@ -105,14 +112,14 @@ final class Fields {
 	}
 
 	/**
-	 * The details of a field under it: its points, each a sentence of the catalog.
+	 * The details of a field under it: its points, each a sentence of the catalog, a command on its own line as code.
 	 *
 	 * @param array<string,mixed> $field
 	 */
 	private static function help( array $field ): string {
 		$keys = array_values( array_filter( array_map( 'strval', (array) ( $field['description'] ?? array() ) ), static fn ( string $key ) => '' !== $key ) );
 
-		return array() === $keys ? '' : '<p class="description">' . esc_html( implode( ' ', array_map( static fn ( string $key ) => Texts::t( $key ), $keys ) ) ) . '</p>';
+		return array() === $keys ? '' : '<p class="description">' . implode( ' ', array_map( static fn ( string $key ) => \W4OS\Views\Notice::html( Texts::t( $key ) ), $keys ) ) . '</p>';
 	}
 
 	/**
@@ -178,7 +185,8 @@ final class Fields {
 				if ( 'radio' === ( $field['widget'] ?? '' ) ) {
 					$html = '<fieldset>';
 					foreach ( $options as $option => $text ) {
-						$html .= sprintf( '<label><input type="radio" name="%s" value="%s"%s%s> %s</label><br>', esc_attr( $name ), esc_attr( $option ), $disabled, $option === $chosen ? ' checked' : '', esc_html( $text ) );
+						$more  = isset( $field['optionDescriptions'][ $option ] ) ? '<br><span class="description">' . esc_html( Texts::t( (string) $field['optionDescriptions'][ $option ] ) ) . '</span>' : '';
+						$html .= sprintf( '<p><label><input type="radio" name="%s" value="%s"%s%s> %s</label>%s</p>', esc_attr( $name ), esc_attr( $option ), $disabled, $option === $chosen ? ' checked' : '', esc_html( $text ), $more );
 					}
 
 					return $html . '</fieldset>';
@@ -202,6 +210,11 @@ final class Fields {
 
 				return '<code>' . esc_html( $base ) . '</code>' . sprintf( '<input type="text" class="regular-text" value="%s"%s>', esc_attr( (string) ( $value ?? '' ) ), $common );
 			case 'secret':
+				// A secret the site keeps itself is there, masked, with its Show button; one of the engine is typed again to change it
+				if ( is_string( $value ) && '' !== $value && '********' !== $value ) {
+					return sprintf( '<span class="w4os-secret"><input type="password" class="regular-text code" autocomplete="off" spellcheck="false" value="%s"%s> <button type="button" class="button" data-w4os-reveal="%s" data-show="%s" data-hide="%s">%s</button></span>', esc_attr( $value ), $common, esc_attr( $id ), esc_attr__( 'Show', 'w4os' ), esc_attr__( 'Hide', 'w4os' ), esc_html__( 'Show', 'w4os' ) );
+				}
+
 				return sprintf( '<input type="password" class="regular-text" autocomplete="new-password" value=""%s>', $common );
 			case 'integer':
 			case 'number':

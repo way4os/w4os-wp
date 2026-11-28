@@ -3,7 +3,9 @@
 	'use strict';
 
 	function valueOf( form, name ) {
-		var inputs = form.querySelectorAll( '[name="w4os[' + name + ']"], [name="w4os[' + name + '][]"]' );
+		var scoped = name.indexOf( ':' ) > 0 ? name.split( ':' ) : [ '', name ];
+		var posted = 'w4os' + ( scoped[ 0 ] ? '_' + scoped[ 0 ] : '' ) + '[' + scoped[ 1 ] + ']';
+		var inputs = form.querySelectorAll( '[name="' + posted + '"], [name="' + posted + '[]"]' );
 		var values = [];
 		inputs.forEach( function ( input ) {
 			if ( input.type === 'hidden' && inputs.length > 1 ) {
@@ -68,15 +70,4 @@
 		}
 	} );
 
-	var engine = document.getElementById( 'w4os-engine' );
-	if ( engine ) {
-		var modes = function () {
-			var chosen = ( engine.querySelector( 'input:checked' ) || {} ).value;
-			document.querySelectorAll( '[data-w4os-mode]' ).forEach( function ( row ) {
-				row.hidden = row.dataset.w4osMode !== chosen;
-			} );
-		};
-		engine.addEventListener( 'change', modes );
-		modes();
-	}
 }() );

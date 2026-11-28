@@ -17,7 +17,7 @@ final class StatusPage {
 	public static function render(): void {
 		$connection = Connection::get();
 		if ( ! $connection->configured() ) {
-			printf( '<div class="notice notice-warning inline"><p>%s <a href="%s">%s</a></p></div>', esc_html__( 'The site is not connected to a grid yet.', 'w4os' ), esc_url( Routes::admin( 'w4os-settings' ) ), esc_html__( 'Connect it', 'w4os' ) );
+			printf( '<div class="notice notice-warning inline"><p>%s <a href="%s">%s</a></p></div>', esc_html__( 'The site is not connected to a grid yet.', 'w4os' ), esc_url( OwnSettings::url() ), esc_html__( 'Connect it', 'w4os' ) );
 
 			return;
 		}
@@ -47,6 +47,6 @@ final class StatusPage {
 		} catch ( EngineException $e ) {
 			printf( '<p class="w4os-tone-failed">%s</p>', esc_html( Texts::error( $e ) ) );
 		}
-		printf( '<p class="w4os-more"><a href="%s">%s</a></p></div></div>', esc_url( Routes::admin( 'w4os-health' ) ), esc_html__( 'Details', 'w4os' ) );
+		printf( '<p class="w4os-more"><a href="%s">%s</a></p></div></div>', esc_url( Layout::url( array( 'kind' => 'health' ) ) ), esc_html__( 'Details', 'w4os' ) );
 	}
 }
