@@ -8,8 +8,9 @@ use W4OS\WP\Connection;
 use W4OS\WP\Texts;
 
 /**
- * The avatars as users of the site, as w4os 2.x: an avatar signs in on the WordPress login form with its name or email and its
- * password of the grid; the engine checks them, and the WordPress user of the avatar is found or made. Same user meta as 2.x.
+ * The avatars that sign in on the site: on the WordPress login form, with their name or email and their password of the grid,
+ * which the engine checks. An avatar that belongs to a user of the site comes in as that user; another comes in alone, or as a
+ * new user where each avatar has one (Viewer::mode()).
  */
 final class SignIn {
 
@@ -47,36 +48,40 @@ final class SignIn {
 				? new \WP_Error( 'w4os_' . str_replace( '-', '_', $e->problemCode ), '<strong>' . esc_html( Texts::t( 'sign_in_failed' ) ) . '</strong>: ' . esc_html( Texts::error( $e ) ) )
 				: $user;
 		}
-		$id = self::user( $avatar );
-
-		return is_wp_error( $id ) ? $id : get_user_by( 'id', $id );
+		$id = self::account( $avatar );
+		if ( is_wp_error( $id ) ) {
+			return $id;
+		}
+		if ( $id > 0 ) {
+			return get_user_by( 'id', $id );
+		}
+		// An avatar with no user of the site: its own session, then where the form was leading
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- the login form of WordPress
+		Viewer::start( (string) $avatar['uuid'], ! empty( $_POST['rememberme'] ) );
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated as a redirect
+		wp_safe_redirect( wp_validate_redirect( isset( $_POST['redirect_to'] ) ? (string) wp_unslash( $_POST['redirect_to'] ) : '', \W4OS\WP\Routes::profileUrl() ) );
+		exit;
 	}
 
 	/**
-	 * The WordPress user of an avatar: the one linked to it (its UUID), else the one with its email, else a new one; its meta and
-	 * its role brought up to date.
+	 * The user of the site an avatar that signed in comes in as: its owner; without one, a new user where each avatar has one
+	 * (the linked mode) or for an avatar that manages the grid, which needs the admin of the site. 0 when it comes in alone.
+	 * An account that has the email of the avatar is never taken at sign-in: the check of the links proposes it to a manager.
 	 *
 	 * @param array<string,mixed> $avatar the avatar as the engine gives it
-	 * @return int|\WP_Error the id of the user
+	 * @return int|\WP_Error
 	 */
-	public static function user( array $avatar ) {
+	public static function account( array $avatar ) {
 		$uuid  = (string) ( $avatar['uuid'] ?? '' );
-		$email = (string) ( $avatar['email'] ?? '' );
-		$found = '' === $uuid ? array() : get_users(
-			array(
-				'meta_key'   => Access::UUID, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one user by its avatar
-				'meta_value' => $uuid, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value
-				'number'     => 1,
-				'fields'     => 'ID',
-			)
-		);
-		$id    = (int) ( $found[0] ?? 0 );
-		if ( 0 === $id && '' !== $email ) {
-			$id = (int) ( get_user_by( 'email', $email )->ID ?? 0 );
-		}
-		if ( 0 === $id ) {
-			$name = (string) ( $avatar['name'] ?? '' );
-			$id   = wp_insert_user(
+		$owner = Links::owner( $uuid );
+		if ( null === $owner ) {
+			$email = (string) ( $avatar['email'] ?? '' );
+			$needs = Viewer::LINKED === Viewer::mode() || Access::levelOf( $avatar ) >= Connection::get()->adminLevel();
+			if ( ! $needs || ( '' !== $email && false !== get_user_by( 'email', $email ) ) ) {
+				return 0;
+			}
+			$name  = (string) ( $avatar['name'] ?? '' );
+			$owner = wp_insert_user(
 				array(
 					'user_login'   => self::freeLogin( $name ),
 					'user_pass'    => wp_generate_password( 32 ),
@@ -87,32 +92,38 @@ final class SignIn {
 					'role'         => get_option( 'default_role', 'subscriber' ),
 				)
 			);
-			if ( is_wp_error( $id ) ) {
-				return $id;
+			if ( is_wp_error( $owner ) ) {
+				return $owner;
 			}
+			Links::add( (int) $owner, $uuid, Links::SITE );
 		}
-		self::link( (int) $id, $avatar );
+		self::roles( (int) $owner, $avatar );
 
-		return (int) $id;
+		return (int) $owner;
 	}
 
 	/**
-	 * What the site keeps of the avatar of a user (the user meta of w4os 2.x, and its level), and the role its level gives: an
-	 * avatar that manages the grid administers the site, until its level says otherwise.
+	 * Gives an avatar to a user of the site, and the roles it brings. False when the avatar has an owner already.
 	 *
 	 * @param array<string,mixed> $avatar
 	 */
-	public static function link( int $id, array $avatar ): void {
-		$level = (int) ( $avatar['accessLevel'] ?? $avatar['level'] ?? 0 );
-		foreach ( array(
-			Access::UUID      => (string) ( $avatar['uuid'] ?? '' ),
-			'w4os_firstname'  => (string) ( $avatar['firstName'] ?? '' ),
-			'w4os_lastname'   => (string) ( $avatar['lastName'] ?? '' ),
-			'w4os_avatarname' => (string) ( $avatar['name'] ?? '' ),
-			Access::LEVEL     => $level,
-		) as $key => $value ) {
-			update_user_meta( $id, $key, $value );
+	public static function link( int $id, array $avatar, string $origin = Links::SITE ): bool {
+		if ( ! Links::add( $id, (string) ( $avatar['uuid'] ?? '' ), $origin ) ) {
+			return false;
 		}
+		Viewer::reset();
+		self::roles( $id, $avatar );
+
+		return true;
+	}
+
+	/**
+	 * The roles the avatars of a user give it: the one that tells it has an avatar, and the administration of the site for an
+	 * avatar that manages the grid, until its level says otherwise.
+	 *
+	 * @param array<string,mixed> $avatar
+	 */
+	public static function roles( int $id, array $avatar ): void {
 		$user = get_user_by( 'id', $id );
 		if ( ! $user instanceof \WP_User || ( is_multisite() && is_super_admin( $id ) ) ) {
 			return;
@@ -120,7 +131,7 @@ final class SignIn {
 		// Who has an avatar on the grid has the role that tells so, beside its own
 		self::role();
 		$user->add_role( self::ROLE );
-		$manages = $level >= Connection::get()->adminLevel();
+		$manages = Access::levelOf( $avatar ) >= Connection::get()->adminLevel();
 		$granted = (string) get_user_meta( $id, self::GRANTED, true );
 		if ( $manages && ! in_array( 'administrator', $user->roles, true ) ) {
 			update_user_meta( $id, self::GRANTED, implode( ',', $user->roles ) ?: 'subscriber' );
@@ -142,15 +153,15 @@ final class SignIn {
 	}
 
 	/**
-	 * A user that has no avatar on the grid any more: what the site kept of it is forgotten, and the role that told so taken
-	 * back; the role it was given to manage the grid too.
+	 * Takes an avatar back from its owner. A user left with no avatar loses the role that told it had one, and the one it was
+	 * given to manage the grid.
 	 */
-	public static function unlink( int $id ): void {
-		foreach ( array( Access::UUID, 'w4os_firstname', 'w4os_lastname', 'w4os_avatarname', Access::LEVEL ) as $key ) {
-			delete_user_meta( $id, $key );
-		}
-		$user = get_user_by( 'id', $id );
-		if ( ! $user instanceof \WP_User ) {
+	public static function unlink( string $uuid ): void {
+		$id = Links::owner( $uuid );
+		Links::remove( $uuid );
+		Viewer::reset();
+		$user = null === $id ? false : get_user_by( 'id', $id );
+		if ( ! $user instanceof \WP_User || array() !== Links::of( $id ) ) {
 			return;
 		}
 		$granted = (string) get_user_meta( $id, self::GRANTED, true );
@@ -195,7 +206,8 @@ final class SignIn {
 	 */
 	public static function passwordReset( $user, $password ): void {
 		$uuid = Access::uuid( (int) $user->ID );
-		if ( null === $uuid || ! Connection::get()->configured() ) {
+		// One password here and in-world only where each avatar is a user of the site
+		if ( null === $uuid || Viewer::LINKED !== Viewer::mode() || ! Connection::get()->configured() ) {
 			return;
 		}
 		try {
@@ -203,30 +215,5 @@ final class SignIn {
 		} catch ( EngineException $e ) {
 			error_log( 'w4os: the password of the avatar ' . $uuid . ' was not changed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
-	}
-
-	/**
-	 * The name of the avatar of a user: the one it is linked to; else the avatar of the grid that has the email of its account,
-	 * linked from then on. Empty when it has none.
-	 */
-	public static function avatarOf( int $id ): string {
-		$name = (string) get_user_meta( $id, 'w4os_avatarname', true );
-		$user = get_user_by( 'id', $id );
-		if ( '' !== $name || ! $user instanceof \WP_User || '' === (string) $user->user_email ) {
-			return $name;
-		}
-		try {
-			// The email of an account of the site is one the site has verified as its owner's
-			[ $own ] = Connection::get()->engine()->items( 'avatars-by-email', array( 'email' => (string) $user->user_email ) );
-		} catch ( EngineException ) {
-			return '';
-		}
-		// One avatar and one only has that email: it is theirs
-		if ( 1 !== count( $own ) ) {
-			return '';
-		}
-		self::link( $id, $own[0] );
-
-		return (string) ( $own[0]['name'] ?? '' );
 	}
 }

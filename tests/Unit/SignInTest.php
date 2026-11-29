@@ -1,0 +1,88 @@
+<?php
+
+use Brain\Monkey\Functions;
+use W4OS\WP\Users\Links;
+use W4OS\WP\Users\SignIn;
+use W4OS\WP\Users\Viewer;
+
+const EVE = 'eeeeeeee-0000-4000-8000-000000000005';
+
+beforeEach(function () {
+    $GLOBALS['wpdb'] = new FakeDatabase;
+    Viewer::reset();
+    Functions\when('wp_salt')->justReturn('salt of the site');
+    Functions\when('is_multisite')->justReturn(false);
+    Functions\when('get_user_meta')->justReturn('');
+    Functions\when('get_role')->justReturn(new stdClass);
+    $this->user = new class
+    {
+        public array $roles = ['subscriber'];
+
+        public function add_role($role)
+        {
+            $this->roles[] = $role;
+        }
+    };
+    class_exists('WP_User') || eval('class WP_User {}');
+});
+
+/** The options of a site and the users it has by email; the users it makes are numbered from 50. */
+function accounts(string $mode, array $emails = []): void
+{
+    site_options([Viewer::OPTION => $mode]);
+    Functions\when('get_user_by')->alias(fn ($by, $value) => $by === 'email' ? ($emails[$value] ?? false) : false);
+    Functions\when('username_exists')->justReturn(false);
+    Functions\when('sanitize_user')->returnArg();
+    Functions\when('wp_generate_password')->justReturn('x');
+    Functions\when('is_wp_error')->justReturn(false);
+    Functions\when('wp_insert_user')->justReturn(50);
+}
+
+describe('session of an avatar signed in alone', function () {
+    test('a token of the site names its avatar until it is over, another names none', function () {
+        $token = Viewer::token(EVE, 2000);
+
+        expect(Viewer::named($token, 1000))->toBe(EVE)
+            ->and(Viewer::named($token, 2001))->toBeNull()
+            ->and(Viewer::named(str_replace(EVE, 'aaaaaaaa-0000-4000-8000-000000000001', $token), 1000))->toBeNull()
+            ->and(Viewer::named(EVE.'|9999999999|'.hash_hmac('sha256', EVE.'|9999999999', 'another salt'), 1000))->toBeNull()
+            ->and(Viewer::named('nothing', 1000))->toBeNull();
+    });
+});
+
+describe('user of the site an avatar comes in as', function () {
+    $avatar = ['uuid' => EVE, 'name' => 'Eve Example', 'email' => 'charm-tests+eve@speculoos.world', 'accessLevel' => 0];
+
+    test('its owner, whatever the mode', function () use ($avatar) {
+        accounts(Viewer::SEPARATE);
+        Links::add(7, EVE, Links::IMPORTED);
+
+        expect(SignIn::account($avatar))->toBe(7);
+    });
+
+    test('nobody where avatars and users are apart: it comes in alone, no user is made', function () use ($avatar) {
+        accounts(Viewer::SEPARATE);
+        Functions\expect('wp_insert_user')->never();
+
+        expect(SignIn::account($avatar))->toBe(0)->and(Links::owner(EVE))->toBeNull();
+    });
+
+    test('a new user where each avatar has one, the avatar its own from then on', function () use ($avatar) {
+        accounts(Viewer::LINKED);
+
+        expect(SignIn::account($avatar))->toBe(50)->and(Links::all()[EVE])->toBe(['user' => 50, 'origin' => Links::SITE, 'default' => true]);
+    });
+
+    test('a new user for an avatar that manages the grid, even where they are apart', function () use ($avatar) {
+        accounts(Viewer::SEPARATE);
+
+        expect(SignIn::account(['accessLevel' => 200] + $avatar))->toBe(50);
+    });
+
+    test('never the user that has its email: the avatar comes in alone until a manager links them', function () use ($avatar) {
+        accounts(Viewer::LINKED, [$avatar['email'] => new stdClass]);
+        Functions\expect('wp_insert_user')->never();
+
+        expect(SignIn::account(['accessLevel' => 250] + $avatar))->toBe(0)->and(Links::owner(EVE))->toBeNull();
+    });
+});

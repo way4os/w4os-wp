@@ -236,7 +236,7 @@ final class AccountForms {
 		foreach ( AccountForm::links(
 			$form,
 			array(
-				'guest' => ! is_user_logged_in(),
+				'guest' => ! \W4OS\WP\Users\Viewer::signedIn(),
 				'open'  => self::open(),
 			)
 		) as $link ) {
@@ -306,7 +306,7 @@ final class AccountForms {
 	 */
 	private static function sent( string $name, array $form, array $posted ): array {
 		$user = wp_get_current_user();
-		if ( 'register' === $name && ! AccountForm::shows( $form, $user->exists() && null !== Access::uuid() ) ) {
+		if ( 'register' === $name && ! AccountForm::shows( $form, null !== Access::uuid() ) ) {
 			throw new \InvalidArgumentException( esc_html( Texts::t( 'error_invalid_request' ) ) );
 		}
 		$types = array_column( (array) $form['fields'], 'type', 'name' );

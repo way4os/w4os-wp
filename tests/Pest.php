@@ -38,6 +38,8 @@ uses()->beforeEach(function () {
         'checked' => fn ($a, $b = true, $echo = true) => $a == $b ? ' checked' : '',
     ]);
     W4OS\WP\Connection::reset();
+    W4OS\WP\Users\Viewer::reset();
+    $GLOBALS['wpdb'] = new FakeDatabase;
 })->afterEach(function () {
     Monkey\tearDown();
 })->in('Unit');

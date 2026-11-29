@@ -16,6 +16,7 @@ final class Plugin {
 		Front\Pictures::register();
 		Front\Profile::register();
 		Users\Links::register();
+		Users\Viewer::register();
 		Users\SignIn::register();
 		if ( is_admin() ) {
 			Admin\Pages::register();

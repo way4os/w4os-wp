@@ -9,7 +9,7 @@ use W4OS\WP\Connection;
 use W4OS\WP\Notices;
 use W4OS\WP\Routes;
 use W4OS\WP\Texts;
-use W4OS\WP\Users\SignIn;
+use W4OS\WP\Users\Viewer;
 
 /**
  * The profile page, as w4os 2.x has it (its slug kept): `/profile/First.Last` shows the profile of an avatar; `/profile` the
@@ -79,7 +79,7 @@ final class Profile {
 	 */
 	public static function render( array $args = array() ): string {
 		$name = (string) ( $args['name'] ?? '' ) ?: self::asked();
-		$own = is_user_logged_in() ? SignIn::avatarOf( get_current_user_id() ) : '';
+		$own = (string) ( Viewer::avatar()['name'] ?? '' );
 		// Its own avatar, changed by who it is: the form of the item as the contract gives it to them
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a form is shown
 		if ( '' === $name && '' !== $own && isset( $_GET[ self::EDIT ] ) && null !== Access::uuid() && ItemPage::changeable( 'avatars', null, ItemPage::MINE ) ) {
@@ -89,7 +89,13 @@ final class Profile {
 		if ( '' !== $name ) {
 			$mine = '' !== $own && 0 === strcasecmp( $own, $name ) && ItemPage::changeable( 'avatars', null, ItemPage::MINE ) && ItemPage::changeable( 'avatars', (string) Access::uuid() );
 
-			return self::page( $name ) . ( $mine ? '<p class="w4os-account-link"><a href="' . esc_url( add_query_arg( self::EDIT, 1, Routes::profileUrl() ) ) . '">' . esc_html( Texts::t( (string) ItemPage::page( 'avatars', ItemPage::MINE )['label'] ) ) . '</a></p>' : '' );
+			$links = $mine ? '<a href="' . esc_url( add_query_arg( self::EDIT, 1, Routes::profileUrl() ) ) . '">' . esc_html( Texts::t( (string) ItemPage::page( 'avatars', ItemPage::MINE )['label'] ) ) . '</a>' : '';
+			// An avatar signed in alone leaves from its own profile, in the words of WordPress
+			if ( '' !== $own && 0 === strcasecmp( $own, $name ) && Viewer::alone() ) {
+				$links .= ( '' === $links ? '' : ' · ' ) . '<a href="' . esc_url( add_query_arg( self::LEAVE, wp_create_nonce( self::LEAVE ), Routes::profileUrl() ) ) . '">' . esc_html__( 'Log out' ) . '</a>'; // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- the words of WordPress
+			}
+
+			return self::page( $name ) . ( '' === $links ? '' : '<p class="w4os-account-link">' . $links . '</p>' );
 		}
 		// Signed in without an avatar: the form that makes one
 		if ( is_user_logged_in() ) {
@@ -103,6 +109,9 @@ final class Profile {
 
 		return null === $form ? AccountForms::login() : AccountForms::render( $form );
 	}
+
+	/** The parameter of the profile page that closes the session of an avatar signed in alone. */
+	public const LEAVE = 'w4os_leave';
 
 	/** The parameter of the profile page that opens the form of one's own avatar. */
 	public const EDIT = 'w4os_edit';
@@ -135,10 +144,6 @@ final class Profile {
 			// The engine takes a name as First.Last
 			$document = Connection::get()->engine()->call( 'GET', '/avatars/' . rawurlencode( str_replace( ' ', '.', trim( $name ) ) ) . '/profile' );
 		} catch ( EngineException $e ) {
-			// The avatar of who is signed in is gone from the grid: its account has none any more
-			if ( 404 === $e->status && is_user_logged_in() && 0 === strcasecmp( (string) get_user_meta( get_current_user_id(), 'w4os_avatarname', true ), trim( $name ) ) ) {
-				SignIn::unlink( get_current_user_id() );
-			}
 			// An avatar that has no page; any other failure says what it is
 			return '<div class="w4os-block w4os-block-profile">' . ( 404 === $e->status ? \W4OS\Views\ProfileHtml::missing( $options ) : '<p class="profile-none">' . esc_html( Texts::error( $e ) ) . '</p>' ) . '</div>';
 		}
@@ -173,15 +178,23 @@ final class Profile {
 			return;
 		}
 		// A visitor on the profile page, when the login or the registration is on a page of its own: sent there
-		if ( 'GET' === ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) && self::is() && ! is_user_logged_in() && '' === self::asked() ) {
+		if ( 'GET' === ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) && self::is() && ! Viewer::signedIn() && '' === self::asked() ) {
 			$form = AccountForms::asked() ?? 'signIn';
 			if ( in_array( $form, array( 'signIn', 'register' ), true ) && AccountForms::elsewhere( $form ) ) {
 				wp_safe_redirect( AccountForms::pageOf( $form ) );
 				exit;
 			}
 		}
+		// An avatar signed in alone leaves: its session closed (asked with its nonce), then the page again
+		if ( isset( $_GET[ self::LEAVE ] ) && Viewer::alone() && false !== wp_verify_nonce( sanitize_key( wp_unslash( $_GET[ self::LEAVE ] ) ), self::LEAVE ) ) {
+			Viewer::end();
+			wp_safe_redirect( Routes::profileUrl() );
+			exit;
+		}
+		// A page made for one avatar is never kept by a cache
+		Viewer::alone() && nocache_headers();
 		// The form of one's own avatar posted: saved through the engine, then the profile again with what it said
-		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_item'] ) && is_user_logged_in() && null !== Access::uuid() && self::is() ) {
+		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_item'] ) && null !== Access::uuid() && self::is() ) {
 			ItemPage::save( 'avatars', (string) Access::uuid() );
 			Notices::keep();
 			$after = (string) ( ItemPage::page( 'avatars', ItemPage::MINE )['after'] ?? '' );
