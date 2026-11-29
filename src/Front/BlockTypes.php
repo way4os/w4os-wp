@@ -37,7 +37,7 @@ final class BlockTypes {
 		if ( ! function_exists( 'register_block_type' ) ) {
 			return;
 		}
-		wp_register_script( 'w4os-blocks', plugins_url( 'assets/blocks.js', W4OS_PLUGIN_FILE ), array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render' ), W4OS_VERSION, true );
+		wp_register_script( 'w4os-blocks', plugins_url( 'assets/blocks.js', W4OS_PLUGIN_FILE ), array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render' ), \W4OS\WP\Routes::version( 'assets/blocks.js' ), true );
 		$editor = array();
 		foreach ( Shortcodes::all() as $shortcode ) {
 			if ( ! isset( $shortcode['block'] ) ) {

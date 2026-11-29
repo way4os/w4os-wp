@@ -55,4 +55,14 @@ final class Routes {
 
 		return plugins_url( 'vendor/way4os/w4os-engine/' . \W4OS\Engine\Assets\WebAssets::PERSON_FILE, W4OS_PLUGIN_FILE );
 	}
+
+	/**
+	 * The version a file of the plugin is served with: the plugin's, and when the file last changed, so that a browser never
+	 * keeps an older copy of it.
+	 */
+	public static function version( string $file ): string {
+		$path = dirname( W4OS_PLUGIN_FILE ) . '/' . ltrim( $file, '/' );
+
+		return W4OS_VERSION . ( is_file( $path ) ? '.' . filemtime( $path ) : '' );
+	}
 }

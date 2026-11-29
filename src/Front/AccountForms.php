@@ -132,7 +132,7 @@ final class AccountForms {
 		if ( null === $form ) {
 			return '';
 		}
-		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
+		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
 		$given   = self::given( $name, $form );
 		$missing = AccountForm::missing( $form, $given );
 		// A page opened without what its link gives says so, and shows no form
@@ -159,7 +159,7 @@ final class AccountForms {
 
 	/** The login form of WordPress (an avatar name or email works in it), with the words of the sign-in form of the contract. */
 	public static function login(): string {
-		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
+		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
 		$form   = (array) ( self::described( 'signIn' ) ?? array() );
 		$labels = array_column( (array) ( $form['fields'] ?? array() ), 'label', 'name' );
 

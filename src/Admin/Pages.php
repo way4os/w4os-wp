@@ -195,8 +195,8 @@ final class Pages {
 		if ( ! str_contains( $hook, 'w4os' ) ) {
 			return;
 		}
-		wp_enqueue_style( 'w4os-admin', plugins_url( 'assets/admin.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
-		wp_enqueue_script( 'w4os-admin', plugins_url( 'assets/admin.js', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION, true );
+		wp_enqueue_style( 'w4os-admin', plugins_url( 'assets/admin.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/admin.css' ) );
+		wp_enqueue_script( 'w4os-admin', plugins_url( 'assets/admin.js', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/admin.js' ), true );
 	}
 
 	/**

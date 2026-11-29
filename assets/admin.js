@@ -93,10 +93,6 @@
 			} );
 		}
 	} );
-		}
-	} );
-		}
-	} );
 
 	document.addEventListener( 'click', function ( event ) {
 		var link = event.target.closest( '[data-w4os-ask]' );

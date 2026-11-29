@@ -109,7 +109,7 @@ final class Profile {
 
 	/** The form of an avatar on the profile page, for who it is. */
 	private static function edit( string $uuid ): string {
-		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
+		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
 		ob_start();
 		ItemPage::render( 'avatars', $uuid, Routes::profileUrl(), Texts::t( 'profile_title' ) );
 

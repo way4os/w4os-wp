@@ -150,7 +150,7 @@ final class Shortcodes {
 		foreach ( $scripts ? $files['js'] : array() as $file ) {
 			wp_enqueue_script( 'w4os-' . sanitize_title( $file ), self::asset( $file ), array(), W4OS_VERSION, true );
 		}
-		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
+		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
 	}
 
 	/** The address of a file of the assets of the helpers: theirs, w4os-views', or the one of a library they name by its prefix. */
