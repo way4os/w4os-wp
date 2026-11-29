@@ -4,6 +4,7 @@ namespace W4OS\WP\Front;
 
 use W4OS\Engine\Client\EngineException;
 use W4OS\WP\Access;
+use W4OS\WP\Admin\ItemPage;
 use W4OS\WP\Connection;
 use W4OS\WP\Notices;
 use W4OS\WP\Routes;
@@ -78,11 +79,17 @@ final class Profile {
 	 */
 	public static function render( array $args = array() ): string {
 		$name = (string) ( $args['name'] ?? '' ) ?: self::asked();
-		if ( '' === $name && is_user_logged_in() ) {
-			$name = SignIn::avatarOf( get_current_user_id() );
+		$own = is_user_logged_in() ? SignIn::avatarOf( get_current_user_id() ) : '';
+		// Its own avatar, changed by who it is: the form of the item as the contract gives it to them
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a form is shown
+		if ( '' === $name && '' !== $own && isset( $_GET[ self::EDIT ] ) && null !== Access::uuid() ) {
+			return self::edit( (string) Access::uuid() );
 		}
+		$name = '' === $name ? $own : $name;
 		if ( '' !== $name ) {
-			return self::page( $name );
+			$mine = '' !== $own && 0 === strcasecmp( $own, $name ) && ItemPage::changeable( 'avatars', (string) Access::uuid() );
+
+			return self::page( $name ) . ( $mine ? '<p class="w4os-account-link"><a href="' . esc_url( add_query_arg( self::EDIT, 1, Routes::profileUrl() ) ) . '">' . esc_html( Texts::t( 'edit_profile' ) ) . '</a></p>' : '' );
 		}
 		if ( is_user_logged_in() ) {
 			return AccountForms::render( 'register' );
@@ -93,6 +100,18 @@ final class Profile {
 		}
 
 		return null === $form ? AccountForms::login() : AccountForms::render( $form );
+	}
+
+	/** The parameter of the profile page that opens the form of one's own avatar. */
+	public const EDIT = 'w4os_edit';
+
+	/** The form of an avatar on the profile page, for who it is. */
+	private static function edit( string $uuid ): string {
+		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
+		ob_start();
+		ItemPage::render( 'avatars', $uuid, Routes::profileUrl(), Texts::t( 'profile_title' ) );
+
+		return '<div class="w4os-account w4os-account-edit">' . ob_get_clean() . '</div>';
 	}
 
 	/** The name of the section of a profile the address asks. */
@@ -146,6 +165,13 @@ final class Profile {
 	public static function act(): void {
 		if ( ! Connection::get()->configured() ) {
 			return;
+		}
+		// The form of one's own avatar posted: saved through the engine, then the profile again with what it said
+		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_item'] ) && is_user_logged_in() && null !== Access::uuid() && self::is() ) {
+			ItemPage::save( 'avatars', (string) Access::uuid() );
+			Notices::keep();
+			wp_safe_redirect( Routes::profileUrl() );
+			exit;
 		}
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_account'] ) ) {
 			AccountForms::post( sanitize_key( wp_unslash( $_POST['w4os_account'] ) ) );

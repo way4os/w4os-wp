@@ -35,6 +35,12 @@ final class Pages {
 		}
 	}
 
+	/** The item of a list the address asks to open, empty for the list itself. */
+	public static function item(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- an item is read
+		return isset( $_GET['item'] ) ? sanitize_text_field( wp_unslash( $_GET['item'] ) ) : '';
+	}
+
 	/** The tab of a page the address asks, else its first one; empty for a page without tabs. */
 	public static function tab( string $slug ): string {
 		$tabs = Layout::tabs( $slug );
@@ -64,6 +70,16 @@ final class Pages {
 		switch ( self::kind( $parts ) ) {
 			case 'list':
 				$type = (string) $parts[0]['type'];
+				$item = self::item();
+				// An item of the list opened: its form saved, then shown again with what the engine said
+				if ( '' !== $item ) {
+					if ( ItemPage::save( $type, $item ) ) {
+						Notices::keep();
+						wp_safe_redirect( remove_query_arg( 'settings-updated' ) );
+						exit;
+					}
+					break;
+				}
 				ListTable::act( $type, $slug );
 				add_screen_option(
 					'per_page',
@@ -134,7 +150,9 @@ final class Pages {
 		self::tabs( $slug, $tab );
 		switch ( self::kind( $parts ) ) {
 			case 'list':
-				self::list( $slug, (string) $parts[0]['type'] );
+				'' === self::item()
+					? self::list( $slug, (string) $parts[0]['type'] )
+					: ItemPage::render( (string) $parts[0]['type'], self::item(), remove_query_arg( 'item' ), Texts::t( (string) ( $pages[ $slug ]['label'] ?? '' ) ) );
 				break;
 			case 'form':
 				SettingsPage::render( "$slug-$tab", $parts, Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );

@@ -163,6 +163,24 @@ describe('dashboard', function () {
     });
 });
 
+describe('item of a list', function () {
+    test('the form of an avatar is the one of the contract: who it is changes its own fields, not its role', function () {
+        $form = contract()->itemOf('avatars');
+        $item = ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace', 'about' => 'First programmer.', 'email' => 'ada@example.org', 'role' => 'user', 'status' => 'active'];
+        $own = Fields::table(FormView::of($form, $item, $item['uuid'], false, 0));
+        $manager = Fields::table(FormView::of($form, $item, null, true, 250));
+
+        expect($own)->toContain('name="w4os[about]"', 'First programmer.', 'name="w4os[email]"')->not->toContain('name="w4os[role]"')
+            ->and($manager)->toContain('name="w4os[about]"', 'name="w4os[role]"', 'name="w4os[status]"');
+    });
+
+    test('someone else changes nothing of it', function () {
+        $view = FormView::of(contract()->itemOf('avatars'), ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace'], 'bbbbbbbb-0000-4000-8000-000000000002', false, 0);
+
+        expect($view->changeable)->toBeFalse();
+    });
+});
+
 describe('health notice', function () {
     /** A site whose engine reports rows of these levels. */
     $reports = function (array $levels): void {

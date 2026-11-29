@@ -23,7 +23,7 @@ if ( ! class_exists( \WP_List_Table::class ) ) {
 final class ListTable extends \WP_List_Table {
 
 	/** The parameters of the address WordPress or the table use: never a filter. */
-	private const RESERVED = array( 'page', 'tab', 'paged', 's', 'orderby', 'order', '_wpnonce', '_wp_http_referer', 'w4os_action', 'id', 'action', 'action2' );
+	private const RESERVED = array( 'page', 'tab', 'item', 'paged', 's', 'orderby', 'order', '_wpnonce', '_wp_http_referer', 'w4os_action', 'id', 'action', 'action2' );
 
 	private ?ListView $view = null;
 
@@ -111,6 +111,9 @@ final class ListTable extends \WP_List_Table {
 		return ListView::of( Lists::offering( $list, $meta, $query['page'] ), $items, $meta, $query['page'], $links, Access::uuid(), Access::level(), $fixed );
 	}
 
+	/** Whether the viewer may open the form of the items of the list. */
+	private bool $editable = false;
+
 	public function prepare_items() {
 		$list = self::described( $this->type );
 		if ( null === $list ) {
@@ -127,7 +130,8 @@ final class ListTable extends \WP_List_Table {
 
 			return;
 		}
-		$this->items = $this->view->rows;
+		$this->editable = ItemPage::changeable( $this->type );
+		$this->items    = $this->view->rows;
 		$this->set_pagination_args(
 			array(
 				'total_items' => $this->view->total,
@@ -220,6 +224,10 @@ final class ListTable extends \WP_List_Table {
 		$links = array();
 		foreach ( $row->links as $link ) {
 			$links[ 'view-' . $link['key'] ] = '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( Texts::t( 'action_view_item' ) ) . '</a>';
+		}
+		// The form of the item, for who may change it
+		if ( $this->editable ) {
+			$links['edit'] = '<a href="' . esc_url( add_query_arg( 'item', $row->id ) ) . '">' . esc_html( Texts::t( 'action_edit' ) ) . '</a>';
 		}
 		foreach ( $row->actions as $action ) {
 			$links[ $action->danger ? 'delete w4os-' . $action->name : 'w4os-' . $action->name ] = $this->actionLink( $row, $action, esc_html( Texts::t( $action->label ) ) );
