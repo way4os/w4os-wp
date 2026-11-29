@@ -76,7 +76,7 @@ final class Pages {
 				if ( '' !== $item ) {
 					if ( ItemPage::save( $type, $item ) ) {
 						Notices::keep();
-						wp_safe_redirect( remove_query_arg( 'settings-updated' ) );
+						wp_safe_redirect( ItemPage::address( (string) ( ItemPage::page( $type, ItemPage::EDIT )['after'] ?? '' ) ) );
 						exit;
 					}
 					break;
@@ -156,7 +156,7 @@ final class Pages {
 			case 'list':
 				'' === self::item()
 					? self::list( $slug, (string) $parts[0]['type'] )
-					: ItemPage::render( (string) $parts[0]['type'], self::item(), remove_query_arg( 'item' ), Texts::t( (string) ( $pages[ $slug ]['label'] ?? '' ) ) );
+					: ItemPage::render( (string) $parts[0]['type'], self::item() );
 				break;
 			case 'form':
 				SettingsPage::render( "$slug-$tab", $parts, Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );

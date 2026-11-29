@@ -82,14 +82,14 @@ final class Profile {
 		$own = is_user_logged_in() ? SignIn::avatarOf( get_current_user_id() ) : '';
 		// Its own avatar, changed by who it is: the form of the item as the contract gives it to them
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a form is shown
-		if ( '' === $name && '' !== $own && isset( $_GET[ self::EDIT ] ) && null !== Access::uuid() ) {
+		if ( '' === $name && '' !== $own && isset( $_GET[ self::EDIT ] ) && null !== Access::uuid() && ItemPage::changeable( 'avatars', null, ItemPage::MINE ) ) {
 			return self::edit( (string) Access::uuid() );
 		}
 		$name = '' === $name ? $own : $name;
 		if ( '' !== $name ) {
-			$mine = '' !== $own && 0 === strcasecmp( $own, $name ) && ItemPage::changeable( 'avatars', (string) Access::uuid() );
+			$mine = '' !== $own && 0 === strcasecmp( $own, $name ) && ItemPage::changeable( 'avatars', null, ItemPage::MINE ) && ItemPage::changeable( 'avatars', (string) Access::uuid() );
 
-			return self::page( $name ) . ( $mine ? '<p class="w4os-account-link"><a href="' . esc_url( add_query_arg( self::EDIT, 1, Routes::profileUrl() ) ) . '">' . esc_html( Texts::t( 'edit_profile' ) ) . '</a></p>' : '' );
+			return self::page( $name ) . ( $mine ? '<p class="w4os-account-link"><a href="' . esc_url( add_query_arg( self::EDIT, 1, Routes::profileUrl() ) ) . '">' . esc_html( Texts::t( (string) ItemPage::page( 'avatars', ItemPage::MINE )['label'] ) ) . '</a></p>' : '' );
 		}
 		// Signed in without an avatar: the form that makes one
 		if ( is_user_logged_in() ) {
@@ -111,7 +111,7 @@ final class Profile {
 	private static function edit( string $uuid ): string {
 		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
 		ob_start();
-		ItemPage::render( 'avatars', $uuid, Routes::profileUrl(), Texts::t( 'profile_title' ) );
+		ItemPage::render( 'avatars', $uuid, ItemPage::MINE );
 
 		return '<div class="w4os-account w4os-account-edit">' . ob_get_clean() . '</div>';
 	}
@@ -184,7 +184,8 @@ final class Profile {
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_item'] ) && is_user_logged_in() && null !== Access::uuid() && self::is() ) {
 			ItemPage::save( 'avatars', (string) Access::uuid() );
 			Notices::keep();
-			wp_safe_redirect( Routes::profileUrl() );
+			$after = (string) ( ItemPage::page( 'avatars', ItemPage::MINE )['after'] ?? '' );
+			wp_safe_redirect( 'profile' === $after ? Routes::profileUrl() : add_query_arg( self::EDIT, 1, Routes::profileUrl() ) );
 			exit;
 		}
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_account'] ) ) {

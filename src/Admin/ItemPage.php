@@ -37,11 +37,40 @@ final class ItemPage {
 		);
 	}
 
-	/** Whether the viewer may change something of the items of a type, or of one of them when it is given. */
-	public static function changeable( string $type, ?string $id = null ): bool {
+	/** The page of the managers of an item, opened from its row. */
+	public const EDIT = 'edit';
+
+	/** The page of one's own item, opened from its profile. */
+	public const MINE = 'mine';
+
+	/**
+	 * A page of the items of a type as their list describes it (`pages` of the list): the label of its entry, its title, who
+	 * reaches it, where a save leads (`after`) and its way back (`back`). Null when the list has none of that name.
+	 *
+	 * @return ?array<string,mixed>
+	 */
+	public static function page( string $type, string $name ): ?array {
+		$page = Connection::get()->contract()->listOf( $type )['pages'][ $name ] ?? null;
+
+		return is_array( $page ) ? $page : null;
+	}
+
+	/** The address a word of a page of an item names: the list of the item, its profile, else the page itself. */
+	public static function address( string $to ): string {
+		return match ( $to ) {
+			'list'    => remove_query_arg( array( 'item', 'settings-updated' ) ),
+			'profile' => \W4OS\WP\Routes::profileUrl(),
+			default   => remove_query_arg( 'settings-updated' ),
+		};
+	}
+
+	/** Whether the viewer reaches a page of the items of a type, or may change something of one of them when it is given. */
+	public static function changeable( string $type, ?string $id = null, string $name = self::EDIT ): bool {
 		try {
 			if ( null === $id ) {
-				return null !== Connection::get()->contract()->itemOf( $type ) && Access::manager();
+				$page = self::page( $type, $name );
+
+				return null !== $page && null !== Connection::get()->contract()->itemOf( $type ) && Access::allows( (array) $page['access'], ! empty( $page['own'] ) );
 			}
 			$form = self::form( $type, $id );
 
@@ -89,12 +118,9 @@ final class ItemPage {
 		return true;
 	}
 
-	/**
-	 * The name of the page of an item: the one its list gives the items (`texts.item`, a key of the catalog), else the name of
-	 * the item itself.
-	 */
-	public static function title( string $type, string $id ): string {
-		$key = (string) ( Connection::get()->contract()->listOf( $type )['texts']['item'] ?? '' );
+	/** The name of the page of an item: the title its list gives that page (a key of the catalog), else the name of the item itself. */
+	public static function title( string $type, string $id, string $name = self::EDIT ): string {
+		$key = (string) ( self::page( $type, $name )['title'] ?? '' );
 		if ( '' !== $key ) {
 			return Texts::t( $key );
 		}
@@ -106,7 +132,8 @@ final class ItemPage {
 	}
 
 	/** The form of an item: its fields by group, its button when the viewer may change something. */
-	public static function render( string $type, string $id, string $back = '', string $list = '' ): void {
+	public static function render( string $type, string $id, string $name = self::EDIT ): void {
+		$way = (array) ( self::page( $type, $name )['back'] ?? array() );
 		try {
 			$form = self::form( $type, $id );
 		} catch ( EngineException $e ) {
@@ -125,8 +152,8 @@ final class ItemPage {
 		echo '<p class="submit">';
 		// A plain button: the form is shown on the site too, where the admin's button function is not
 		$view->changeable && printf( '<button type="submit" class="button button-primary wp-element-button">%s</button>', esc_html( Texts::t( 'action_save_changes' ) ) );
-		// Back to the list it is of, named as its page
-		'' === $back || printf( ' <a class="button" href="%s">%s</a>', esc_url( $back ), esc_html( $list ) );
+		// The way back the page has, named as it says
+		isset( $way['to'] ) && printf( ' <a class="button" href="%s">%s</a>', esc_url( self::address( (string) $way['to'] ) ), esc_html( Texts::t( (string) ( $way['label'] ?? '' ) ) ) );
 		echo '</p></form>';
 	}
 }

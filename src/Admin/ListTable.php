@@ -227,7 +227,7 @@ final class ListTable extends \WP_List_Table {
 		}
 		// The form of the item, for who may change it
 		if ( $this->editable ) {
-			$links['edit'] = '<a href="' . esc_url( add_query_arg( 'item', $row->id ) ) . '">' . esc_html( Texts::t( 'action_edit' ) ) . '</a>';
+			$links['edit'] = '<a href="' . esc_url( add_query_arg( 'item', $row->id ) ) . '">' . esc_html( Texts::t( (string) ItemPage::page( $this->type, ItemPage::EDIT )['label'] ) ) . '</a>';
 		}
 		foreach ( $row->actions as $action ) {
 			$links[ $action->danger ? 'delete w4os-' . $action->name : 'w4os-' . $action->name ] = $this->actionLink( $row, $action, esc_html( Texts::t( $action->label ) ) );

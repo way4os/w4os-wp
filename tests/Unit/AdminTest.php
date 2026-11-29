@@ -4,6 +4,7 @@ use W4OS\Views\Contract;
 use W4OS\Views\FormView;
 use W4OS\WP\Admin\Dashboard;
 use W4OS\WP\Admin\Fields;
+use W4OS\WP\Admin\ItemPage;
 use W4OS\WP\Admin\HealthPage;
 use W4OS\WP\Admin\ListTable;
 use Brain\Monkey\Functions;
@@ -197,6 +198,21 @@ describe('item of a list', function () {
         $view = FormView::of(contract()->itemOf('avatars'), ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace'], 'bbbbbbbb-0000-4000-8000-000000000002', false, 0);
 
         expect($view->changeable)->toBeFalse();
+    });
+
+    test('its pages are the ones its list describes: entry, title, who reaches them, the way back', function () {
+        connected_site();
+        Functions\when('is_user_logged_in')->justReturn(true);
+        Functions\when('current_user_can')->justReturn(true);
+        Functions\when('remove_query_arg')->justReturn('https://example.org/wp-admin/admin.php?page=w4os-avatars');
+        $pages = contract()->listOf('avatars')['pages'];
+
+        expect(ItemPage::page('avatars', ItemPage::EDIT))->toMatchArray(['label' => $pages['edit']['label'], 'after' => 'stay'])
+            ->and(ItemPage::title('avatars', 'any'))->toBe(Texts::t($pages['edit']['title']))
+            ->and(ItemPage::changeable('avatars'))->toBeTrue()
+            ->and(ItemPage::page('avatars', ItemPage::MINE)['own'])->toBeTrue()
+            ->and(ItemPage::address($pages['edit']['back']['to']))->toContain('page=w4os-avatars')
+            ->and(ItemPage::page('avatars', 'none'))->toBeNull();
     });
 });
 
