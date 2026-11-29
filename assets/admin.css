@@ -31,8 +31,6 @@
 .w4os-shortcodes th { width: 30%; }
 .w4os-upgrade { max-width: 70em; margin-top: 1em; }
 .w4os-admin .wp-list-table td.column-email { white-space: normal; overflow-wrap: anywhere; }
-.w4os-health-notice ul { list-style: disc; margin: 0 0 .5em 1.5em; }
-.w4os-health-notice li { margin: .2em 0; }
 /* The cards of the dashboard: one style for the title, the content and the foot of each */
 .w4os-card-title { margin: 0; padding: .8em 1em; font-size: 14px; border-bottom: 1px solid #f0f0f1; }
 .w4os-card-foot { margin: 0; padding: .7em 1em; border-top: 1px solid #f0f0f1; }

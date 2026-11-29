@@ -163,6 +163,43 @@ describe('dashboard', function () {
     });
 });
 
+describe('health notice', function () {
+    /** A site whose engine reports rows of these levels. */
+    $reports = function (array $levels): void {
+        site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api'], 'w4os_secrets' => ['api_key' => 'key']]);
+        Functions\when('get_transient')->justReturn(false);
+        Functions\when('set_transient')->justReturn(true);
+        Functions\when('update_option')->justReturn(true);
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('wp_remote_request')->alias(fn (string $url) => ['body' => str_contains($url, '/health')
+            ? json_encode(['data' => ['type' => 'health', 'id' => 'g', 'attributes' => ['groups' => [['rows' => array_map(fn ($level) => ['level' => $level], $levels)]]]]])
+            : json_encode(['openapi' => '3.1.0', 'paths' => []])]);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([]);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(fn ($answer) => $answer['body']);
+        Functions\when('admin_url')->alias(fn ($path = '') => 'https://site.test/wp-admin/'.$path);
+        Functions\when('add_query_arg')->alias(fn (array $args, string $url) => $url.'?'.http_build_query($args));
+        W4OS\WP\Connection::reset();
+    };
+
+    test('it is one line under the name of the plugin: how many issues, and the link to the diagnostics page', function () use ($reports) {
+        $reports(['error', 'ok', 'warning', 'error']);
+        $html = Dashboard::health(['kind' => 'health', 'link' => 'admin_health_link']);
+
+        expect($html)->toStartWith('<div class="notice notice-error w4os-health-notice"><p><strong>w4os:</strong> 3 ')
+            ->toContain('<a href="https://site.test/wp-admin/admin.php?page=w4os-health">'.Texts::t('admin_health_link').'</a>')
+            ->not->toContain('<ul', '<li')
+            ->and(substr_count($html, '<p>'))->toBe(1);
+    });
+
+    test('warnings alone make it a warning, no problem no notice', function () use ($reports) {
+        $reports(['warning', 'ok']);
+        expect(Dashboard::health([]))->toContain('notice-warning', '<strong>w4os:</strong> 1 ');
+        $reports(['ok']);
+        expect(Dashboard::health([]))->toBe('');
+    });
+});
+
 describe('health', function () {
     test('a row says what is checked in plain words, what answered in the words of the catalog, and where to set it when the engine says', function () {
         connected_site();

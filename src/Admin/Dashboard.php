@@ -43,8 +43,8 @@ final class Dashboard {
 	}
 
 	/**
-	 * The notice of the health of the grid: how many problems of each kind (errors, warnings), one kind a line, and a link to
-	 * the page of the report. Nothing when the report finds no problem.
+	 * The notice of the health of the grid, on one line: how many problems the report found, and a link to its page. Nothing
+	 * when it finds none.
 	 *
 	 * @param array<string,mixed> $notice
 	 */
@@ -53,15 +53,18 @@ final class Dashboard {
 		try {
 			$health = Connection::get()->engine()->health();
 		} catch ( EngineException $e ) {
-			return sprintf( '<div class="notice notice-error w4os-health-notice"><p><strong>w4os</strong></p><p>%s</p><p>%s</p></div>', esc_html( Texts::error( $e ) ), $link );
+			return sprintf( '<div class="notice notice-error w4os-health-notice"><p><strong>w4os:</strong> %s %s</p></div>', esc_html( Texts::error( $e ) ), $link );
 		}
 		[ $errors, $warnings ] = HealthReport::counts( $health );
-		if ( 0 === $errors + $warnings ) {
+		$issues                = $errors + $warnings;
+		if ( 0 === $issues ) {
 			return '';
 		}
-		$items = implode( '', array_map( static fn ( string $line ): string => '<li>' . esc_html( $line ) . '</li>', HealthReport::byType( $errors, $warnings, Texts::t( ... ) ) ) );
+		$key = 1 === $issues ? 'admin_health_issues_one' : 'admin_health_issues_other';
+		/* translators: 1: a number of issues, 2: a link to the diagnostics page */
+		$text = Texts::has( $key ) ? Texts::t( $key ) : _n( '%1$d configuration issue detected, see %2$s.', '%1$d configuration issues detected, see %2$s.', $issues, 'w4os' );
 
-		return sprintf( '<div class="notice notice-%s w4os-health-notice"><p><strong>w4os</strong></p><ul>%s</ul><p>%s</p></div>', $errors > 0 ? 'error' : 'warning', $items, $link );
+		return sprintf( '<div class="notice notice-%s w4os-health-notice"><p><strong>w4os:</strong> %s</p></div>', $errors > 0 ? 'error' : 'warning', sprintf( esc_html( $text ), (int) $issues, $link ) );
 	}
 
 	/**
