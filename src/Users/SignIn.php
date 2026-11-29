@@ -169,4 +169,29 @@ final class SignIn {
 			error_log( 'w4os: the password of the avatar ' . $uuid . ' was not changed: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		}
 	}
+
+	/**
+	 * The name of the avatar of a user: the one it is linked to; else the avatar of the grid that has the email of its account,
+	 * linked from then on. Empty when it has none.
+	 */
+	public static function avatarOf( int $id ): string {
+		$name = (string) get_user_meta( $id, 'w4os_avatarname', true );
+		$user = get_user_by( 'id', $id );
+		if ( '' !== $name || ! $user instanceof \WP_User || '' === (string) $user->user_email ) {
+			return $name;
+		}
+		try {
+			[ $avatars ] = Connection::get()->engine()->items( 'avatars', array( 'search' => (string) $user->user_email ) );
+		} catch ( EngineException ) {
+			return '';
+		}
+		$own = array_values( array_filter( $avatars, static fn ( array $avatar ): bool => 0 === strcasecmp( (string) ( $avatar['email'] ?? '' ), (string) $user->user_email ) ) );
+		// One avatar and one only has that email: it is theirs
+		if ( 1 !== count( $own ) ) {
+			return '';
+		}
+		self::link( $id, $own[0] );
+
+		return (string) ( $own[0]['name'] ?? '' );
+	}
 }

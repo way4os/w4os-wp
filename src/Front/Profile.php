@@ -70,27 +70,29 @@ final class Profile {
 	}
 
 	/**
-	 * What the profile page shows: the profile asked; else the visitor's own, the form that makes its avatar, or the login form.
+	 * What the profile page shows, one thing at a time: the profile asked; for a user signed in, the profile of its avatar, or
+	 * the form that makes it when it has none; for a visitor, the form the address asks (a new password, a confirmation, the
+	 * registration, with a link back to the login), else the login alone, with a link to the registration.
 	 *
 	 * @param array<string,mixed> $args the options of the block (title, level)
 	 */
 	public static function render( array $args = array() ): string {
 		$name = (string) ( $args['name'] ?? '' ) ?: self::asked();
 		if ( '' === $name && is_user_logged_in() ) {
-			$name = (string) get_user_meta( get_current_user_id(), 'w4os_avatarname', true );
+			$name = SignIn::avatarOf( get_current_user_id() );
 		}
 		if ( '' !== $name ) {
 			return self::page( $name );
 		}
-		$form = AccountForms::asked();
-		if ( null !== $form ) {
-			return AccountForms::render( $form );
-		}
 		if ( is_user_logged_in() ) {
 			return AccountForms::render( 'register' );
 		}
+		$form = AccountForms::asked();
+		if ( 'register' === $form ) {
+			return get_option( 'users_can_register' ) ? AccountForms::render( 'register' ) . AccountForms::link( 'signIn' ) : AccountForms::login();
+		}
 
-		return AccountForms::login() . ( get_option( 'users_can_register' ) ? AccountForms::render( 'register' ) : '' );
+		return null === $form ? AccountForms::login() : AccountForms::render( $form );
 	}
 
 	/** The name of the section of a profile the address asks. */

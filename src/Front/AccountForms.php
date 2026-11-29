@@ -25,10 +25,11 @@ final class AccountForms {
 
 	/** The parameter of the profile page that shows each form a mail links to, or a link of the page opens. */
 	private const PAGES = array(
-		'confirm' => 'w4os_confirm',
-		'reset'   => 'w4os_reset',
-		'forgot'  => 'w4os_forgot',
-		'resend'  => 'w4os_resend',
+		'confirm'  => 'w4os_confirm',
+		'reset'    => 'w4os_reset',
+		'forgot'   => 'w4os_forgot',
+		'register' => 'w4os_register',
+		'resend'   => 'w4os_resend',
 	);
 
 	/** The address of the profile page with more in its query. */
@@ -173,7 +174,18 @@ final class AccountForms {
 					'label_log_in'   => Texts::t( (string) ( $form['submit'] ?? 'log_in' ) ),
 				)
 			)
-			. ( null === $forgot ? '' : '<p><a href="' . esc_url( self::url( array( self::PAGES['forgot'] => 1 ) ) ) . '">' . esc_html( Texts::t( (string) $forgot['title'] ) ) . '</a></p>' ) . '</div>';
+			. ( null === $forgot ? '' : '<p><a href="' . esc_url( self::url( array( self::PAGES['forgot'] => 1 ) ) ) . '">' . esc_html( Texts::t( (string) $forgot['title'] ) ) . '</a></p>' )
+			. ( get_option( 'users_can_register' ) ? self::link( 'register' ) : '' ) . '</div>';
+	}
+
+	/**
+	 * A link to another form of the page, named by the title of that form: the registration from the login, the login (the page
+	 * itself) from the registration. Empty for a form the contract does not have.
+	 */
+	public static function link( string $name ): string {
+		$form = self::described( $name );
+
+		return null === $form ? '' : '<p class="w4os-account-link"><a href="' . esc_url( 'signIn' === $name ? self::url() : self::url( array( self::PAGES[ $name ] => 1 ) ) ) . '">' . esc_html( Texts::t( (string) $form['title'] ) ) . '</a></p>';
 	}
 
 	/** The form the address of the profile page asks, when it asks one: the one a mail links to, or a link of the page opens. */

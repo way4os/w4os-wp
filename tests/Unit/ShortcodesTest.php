@@ -140,8 +140,10 @@ describe('profile page', function () {
 describe('account forms', function () {
     /** A site on the engine it bundles, for a visitor who is not signed in. */
     $visitor = function (): void {
-        site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api'], 'w4os_secrets' => ['api_key' => 'key']]);
+        site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api'], 'w4os_secrets' => ['api_key' => 'key'], 'users_can_register' => 1]);
         Functions\when('is_user_logged_in')->justReturn(false);
+        Functions\when('get_query_var')->justReturn('');
+        Functions\when('wp_login_form')->justReturn('<form id="loginform"></form>');
         Functions\when('get_transient')->justReturn(false);
         Functions\when('set_transient')->justReturn(true);
         Functions\when('update_option')->justReturn(true);
@@ -185,7 +187,27 @@ describe('account forms', function () {
         expect($html)->toContain('<input type="hidden" name="w4os[token]" value="tok123">', 'name="w4os[password]"', 'name="w4os[passwordConfirm]"');
     });
 
-    test('the plugin writes no field of these forms itself', function () {
+    test('the profile page shows a visitor the login alone, with a link to the registration', function () use ($visitor) {
+        $visitor();
+        $_GET = [];
+        $html = Profile::render();
+
+        expect($html)->toContain('w4os-account-login', '<form id="loginform">', 'href="https://site.test/profile/?w4os_register=1"')
+            ->not->toContain('w4os-account-register', 'name="w4os[firstName]"');
+    });
+
+    test('and the registration alone when its link is followed, with a link back to the login', function () use ($visitor) {
+        $visitor();
+        $_GET = ['w4os_register' => '1'];
+        $html = Profile::render();
+        $_GET = [];
+
+        expect($html)->toContain('class="w4os-account w4os-account-register"', 'name="w4os[firstName]"', '<a href="https://site.test/profile/">')
+            ->not->toContain('loginform');
+    });
+
+    test('the plugin writes no field of these forms itself'
+, function () {
         expect(file_get_contents(dirname(__DIR__, 2).'/src/Front/AccountForms.php'))->not->toContain('firstName', 'lastName', 'passwordConfirm', 'first_name');
     });
 });
