@@ -50,7 +50,7 @@ final class SettingsPage {
 			return;
 		}
 		check_admin_referer( 'w4os-settings-' . $page );
-		$saved = __( 'Settings saved.', 'w4os' );
+		$saved = Texts::t( 'settings_saved' );
 		$mixed = count( $parts ) > 1;
 		$wrong = false;
 		foreach ( $parts as $part ) {
@@ -99,7 +99,7 @@ final class SettingsPage {
 		$side       = '';
 		$conditions = array();
 		$changeable = false;
-		$submit     = __( 'Save Changes', 'w4os' );
+		$submit     = Texts::t( 'action_save_changes' );
 		foreach ( $parts as $part ) {
 			if ( 'site' === $part['kind'] ) {
 				$view = OwnSettings::view( (string) $part['section'] );

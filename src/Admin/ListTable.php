@@ -246,7 +246,7 @@ final class ListTable extends \WP_List_Table {
 	protected function get_views() {
 		$views = array();
 		foreach ( $this->view->views ?? array() as $view ) {
-			$text = null === $view['filter'] ? __( 'All', 'w4os' ) : ( $view['text'] ?? ( null !== $view['label'] && '' !== $view['label'] ? Texts::t( $view['label'] ) : (string) $view['value'] ) );
+			$text = null === $view['filter'] ? Texts::t( 'all' ) : ( $view['text'] ?? ( null !== $view['label'] && '' !== $view['label'] ? Texts::t( $view['label'] ) : (string) $view['value'] ) );
 			$views[ ( $view['filter'] ?? 'all' ) . '-' . ( $view['value'] ?? '' ) ] = sprintf(
 				'<a href="%s"%s>%s%s</a>',
 				esc_url( $this->url( $view['query'] ) ),

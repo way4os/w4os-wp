@@ -80,7 +80,7 @@ final class UpgradePanel {
 	/** A value as the panel shows it. */
 	private static function shown( mixed $value ): string {
 		return match ( true ) {
-			is_bool( $value )  => $value ? __( 'Yes', 'w4os' ) : __( 'No', 'w4os' ),
+			is_bool( $value )  => $value ? Texts::t( 'yes' ) : Texts::t( 'no' ),
 			is_array( $value ) => implode( ', ', array_map( 'strval', $value ) ),
 			default            => (string) $value,
 		};
