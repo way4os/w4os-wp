@@ -4,6 +4,7 @@ use Brain\Monkey\Functions;
 use W4OS\Bridge\Blocks;
 use W4OS\WP\Front\BlockTypes;
 use W4OS\WP\Front\Pictures;
+use W4OS\WP\Front\Profile;
 use W4OS\WP\Front\Shortcodes;
 
 /** A site that reads its blocks at the helpers of its grid, which answer `$html` with `$status`. */
@@ -82,6 +83,49 @@ describe('shortcodes', function () {
         helpers_answer(503, '', manager: true);
 
         expect(Shortcodes::block('grid-status'))->toBe('<p class="w4os-unavailable">grid-status: HTTP 503</p>');
+    });
+});
+
+describe('profile page', function () {
+    /** A site whose engine gives this page for a profile. */
+    $gives = function (array $page): void {
+        site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api'], 'w4os_secrets' => ['api_key' => 'key']]);
+        Functions\when('update_option')->justReturn(true);
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('wp_remote_request')->alias(fn (string $url) => ['url' => $url, 'body' => json_encode(['data' => ['type' => 'profiles', 'id' => 'x', 'attributes' => $page]])]);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([]);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(fn ($answer) => $answer['body']);
+        Functions\when('add_query_arg')->alias(fn ($key, $value, string $url) => $url.'?'.$key.'='.$value);
+        Functions\when('sanitize_key')->returnArg();
+        W4OS\WP\Connection::reset();
+    };
+    $page = ['name' => 'Ada Lovelace', 'published' => true, 'open' => 'about', 'banner' => ['picture' => null, 'title' => 'Countess', 'fields' => []], 'sections' => [
+        ['name' => 'posts', 'label' => 'profile_tab_feed', 'items' => 'posts', 'rows' => [], 'empty' => true],
+        ['name' => 'about', 'label' => 'profile_tab_about', 'fields' => [['name' => 'about', 'label' => 'profile_tab_about', 'type' => 'text', 'value' => 'First programmer.']], 'empty' => false],
+        ['name' => 'web', 'label' => 'profile_tab_web', 'fields' => [['name' => 'profileUrl', 'label' => 'profile_url', 'type' => 'url', 'value' => 'https://example.org/ada']], 'empty' => false],
+    ]];
+
+    test('its sections are links of the page, the one the engine opens on shown, an empty one no tab', function () use ($gives, $page) {
+        $gives($page);
+        $_GET = [];
+        $html = Profile::page('Ada Lovelace');
+        $options = ['t' => W4OS\WP\Texts::t(...), 'language' => 'en'];
+
+        expect($html)->toContain('<h1 class="block-title">Ada Lovelace</h1>', 'Countess')
+            ->toContain('<a href="https://site.test/profile/Ada.Lovelace/?section=about" aria-current="page">'.W4OS\WP\Texts::t('profile_tab_about').'</a>')
+            ->toContain('<a href="https://site.test/profile/Ada.Lovelace/?section=web">'.W4OS\WP\Texts::t('profile_tab_web').'</a>')
+            ->toContain('<section class="profile-section profile-section-about">', 'First programmer.')
+            ->not->toContain('section=posts', 'https://example.org/ada', '<script');
+    });
+
+    test('the section the address asks is the one shown', function () use ($gives, $page) {
+        $gives($page);
+        $_GET = ['section' => 'web'];
+        $html = Profile::page('Ada Lovelace');
+        $_GET = [];
+
+        expect($html)->toContain('<section class="profile-section profile-section-web">', 'https://example.org/ada')->not->toContain('First programmer.');
     });
 });
 

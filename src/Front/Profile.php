@@ -12,8 +12,9 @@ use W4OS\WP\Users\SignIn;
 
 /**
  * The profile page, as w4os 2.x has it (its slug kept): `/profile/First.Last` shows the profile of an avatar; `/profile` the
- * visitor's own, the form that makes its avatar when it has none, or the login form. The profile is the block of the helpers; the
- * avatar is made, confirmed and given a new password by the engine.
+ * visitor's own, the form that makes its avatar when it has none, or the login form. The profile is the page the engine gives
+ * as data (its banner, its sections): the sections are tabs of the page, plain links that show one section at a time, and what
+ * each holds is drawn by the shared ProfileHtml. The avatar is made, confirmed and given a new password by the engine.
  */
 final class Profile {
 
@@ -79,8 +80,7 @@ final class Profile {
 			$name = (string) get_user_meta( get_current_user_id(), 'w4os_avatarname', true );
 		}
 		if ( '' !== $name ) {
-			// The helpers take a name as First.Last
-			return Shortcodes::block( 'profile', array( 'name' => str_replace( ' ', '.', trim( $name ) ) ) + $args );
+			return self::page( $name );
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- which form to show
 		if ( isset( $_GET['w4os_reset'] ) ) {
@@ -95,6 +95,50 @@ final class Profile {
 		}
 
 		return AccountForms::login() . ( get_option( 'users_can_register' ) ? AccountForms::register() : '' );
+	}
+
+	/** The name of the section of a profile the address asks. */
+	public const SECTION = 'section';
+
+	/**
+	 * The page of the profile of an avatar: its banner, the tabs of its sections, the section the address asks (else the one
+	 * the engine opens on).
+	 */
+	public static function page( string $name ): string {
+		try {
+			// The engine takes a name as First.Last
+			$document = Connection::get()->engine()->call( 'GET', '/avatars/' . rawurlencode( str_replace( ' ', '.', trim( $name ) ) ) . '/profile' );
+		} catch ( EngineException $e ) {
+			return '<div class="w4os-block w4os-block-profile"><p class="profile-none">' . esc_html( Texts::error( $e ) ) . '</p></div>';
+		}
+		$page    = (array) ( $document['data']['attributes'] ?? array() );
+		$options = array(
+			't'        => Texts::t( ... ),
+			'language' => Texts::language(),
+			'picture'  => static fn ( ?string $picture, ?string $none, string $of ): string => \W4OS\Views\Picture::tag( null === $picture ? null : Routes::picturesUrl() . '/' . rawurlencode( $picture ) . '.jpg', null, 'profile-photo', 256 ),
+			'profile'  => static fn ( string $other ): ?string => Routes::profileUrl( $other ),
+		);
+		$sections = array_column( (array) ( $page['sections'] ?? array() ), null, 'name' );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a section is read
+		$asked = isset( $_GET[ self::SECTION ] ) ? sanitize_key( wp_unslash( $_GET[ self::SECTION ] ) ) : '';
+		$open  = isset( $sections[ $asked ] ) ? $asked : (string) ( $page['open'] ?? '' );
+		$html  = \W4OS\Views\ProfileHtml::banner( $page, $options );
+		if ( array() !== $sections ) {
+			$here  = Routes::profileUrl( (string) ( $page['name'] ?? $name ) );
+			$html .= '<nav class="w4os-profile-tabs"><ul>';
+			foreach ( $sections as $key => $section ) {
+				// A section with nothing in it is no tab
+				if ( ! empty( $section['empty'] ) && $key !== $open ) {
+					continue;
+				}
+				$html .= sprintf( '<li><a href="%s"%s>%s</a></li>', esc_url( add_query_arg( self::SECTION, $key, $here ) ), $key === $open ? ' aria-current="page"' : '', esc_html( Texts::t( (string) $section['label'] ) ) );
+			}
+			$html .= '</ul></nav>';
+			$html .= isset( $sections[ $open ] ) ? '<section class="profile-section profile-section-' . esc_attr( $open ) . '">' . \W4OS\Views\ProfileHtml::section( (array) $sections[ $open ], $options ) . '</section>' : '';
+		}
+		Shortcodes::enqueue( 'profile', false );
+
+		return '<div class="w4os-block w4os-block-profile">' . $html . '</div>';
 	}
 
 	/** What a form of the profile page posted, or the link of a mail followed: done, then back to the page with what was said. */

@@ -135,8 +135,11 @@ final class Shortcodes {
 		return '' === $html ? '' : '<div class="w4os-block w4os-block-' . esc_attr( str_replace( '_', '-', $name ) ) . '">' . $html . '</div>';
 	}
 
-	/** Queues the styles and scripts a block needs (the helpers say which), from the vendor folder of the plugin. */
-	public static function enqueue( string $name ): void {
+	/**
+	 * Queues the styles and scripts a block needs (the helpers say which), from the vendor folder of the plugin; its styles alone
+	 * for what the site draws itself with the classes of the block.
+	 */
+	public static function enqueue( string $name, bool $scripts = true ): void {
 		if ( ! class_exists( View::class ) ) {
 			return;
 		}
@@ -144,11 +147,10 @@ final class Shortcodes {
 		foreach ( array( 'css/blocks.css', ...$files['css'] ) as $file ) {
 			wp_enqueue_style( 'w4os-' . sanitize_title( $file ), self::asset( $file ), array(), W4OS_VERSION );
 		}
-		foreach ( $files['js'] as $file ) {
+		foreach ( $scripts ? $files['js'] : array() as $file ) {
 			wp_enqueue_script( 'w4os-' . sanitize_title( $file ), self::asset( $file ), array(), W4OS_VERSION, true );
 		}
 		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
-		'profile' === $name && wp_enqueue_script( 'w4os-profile', plugins_url( 'assets/profile.js', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION, true );
 	}
 
 	/** The address of a file of the assets of the helpers: theirs, w4os-views', or the one of a library they name by its prefix. */
