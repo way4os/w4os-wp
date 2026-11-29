@@ -192,11 +192,14 @@ final class Fields {
 					return $html . '</fieldset>';
 				}
 				$html = '<select' . $common . '>';
+				$said = '';
 				foreach ( $options as $option => $text ) {
 					$html .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $option ), $option === $chosen ? ' selected' : '', esc_html( $text ) );
+					// What each choice means, a choice a line
+					isset( $field['optionDescriptions'][ $option ] ) && $said .= '<li><strong>' . esc_html( $text ) . '</strong>: ' . esc_html( Texts::t( (string) $field['optionDescriptions'][ $option ] ) ) . '</li>';
 				}
 
-				return $html . '</select>';
+				return $html . '</select>' . ( '' === $said ? '' : '<ul class="w4os-options">' . $said . '</ul>' );
 			case 'checkboxes':
 				$checked = FormView::checked( $value ?? array() );
 				$html    = '<fieldset>';

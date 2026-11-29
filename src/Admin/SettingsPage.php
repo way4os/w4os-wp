@@ -96,6 +96,7 @@ final class SettingsPage {
 		$mixed      = count( $parts ) > 1;
 		$body       = '';
 		$after      = '';
+		$side       = '';
 		$conditions = array();
 		$changeable = false;
 		$submit     = __( 'Save Changes', 'w4os' );
@@ -131,12 +132,12 @@ final class SettingsPage {
 				continue;
 			}
 			[ 'described' => $described, 'view' => $view, 'meta' => $meta ] = $form;
-			if ( ! isset( $part['sections'] ) && array() !== $described['description'] ) {
-				$body .= '<div class="w4os-help">';
-				foreach ( $described['description'] as $key ) {
-					$body .= '<p>' . esc_html( Texts::t( $key ) ) . '</p>';
+			if ( ! isset( $part['sections'] ) ) {
+				// What the page is about, in a sentence; its detailed help beside the form, a point a line
+				isset( $described['intro'] ) && '' !== (string) $described['intro'] && $body .= '<p class="w4os-intro">' . esc_html( Texts::t( (string) $described['intro'] ) ) . '</p>';
+				foreach ( (array) $described['description'] as $key ) {
+					$side .= '<li>' . esc_html( Texts::t( $key ) ) . '</li>';
 				}
-				$body .= '</div>';
 			}
 			$service = (array) ( $meta['service'] ?? array() );
 			$bases   = array(
@@ -159,11 +160,14 @@ final class SettingsPage {
 				}
 			}
 		}
+		echo '<div class="w4os-columns"><div class="w4os-main">';
 		printf( '<form method="post" class="w4os-settings" data-w4os-conditions="%s">', esc_attr( (string) wp_json_encode( $conditions ) ) );
 		wp_nonce_field( 'w4os-settings-' . $page );
 		echo '<input type="hidden" name="w4os_settings" value="1">';
 		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields and OwnSettings
 		$changeable && submit_button( $submit );
-		echo '</form>' . $after; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields
+		echo '</form>' . $after . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields
+		'' === $side || print( '<aside class="postbox w4os-side"><ul>' . $side . '</ul></aside>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
+		echo '</div>';
 	}
 }

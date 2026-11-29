@@ -10,8 +10,8 @@ use W4OS\WP\Connection;
 use W4OS\WP\Texts;
 
 /**
- * The dashboard as the contract of the engine describes it (the part `dashboard` of `x-admin`): its notices above, then its cards
- * in their order. A card is a block of the helpers, how many rows of a list a filter keeps of all it has, the counts of a list
+ * The dashboard as the contract of the engine describes it (the part `dashboard` of `x-admin`): its notices, shown in the notice
+ * area of WordPress, then its cards in their order. A card is a block of the helpers, how many rows of a list a filter keeps of all it has, the counts of a list
  * by filter, or the first rows of a list. Nothing here says which cards there are.
  */
 final class Dashboard {
@@ -20,9 +20,6 @@ final class Dashboard {
 	 * @param array<string,mixed> $part the part of the contract
 	 */
 	public static function render( array $part ): void {
-		foreach ( (array) ( $part['notices'] ?? array() ) as $notice ) {
-			'health' === ( $notice['kind'] ?? '' ) && print( self::health( (array) $notice ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by health()
-		}
 		UpgradePanel::render();
 		echo '<div class="w4os-cards">';
 		foreach ( (array) ( $part['cards'] ?? array() ) as $card ) {
@@ -32,8 +29,22 @@ final class Dashboard {
 	}
 
 	/**
-	 * The notice of the health of the grid: how many errors and warnings, its first problems one by line, a link to its page.
-	 * Nothing when the report finds no problem.
+	 * The notices of the dashboard, for the notice area of WordPress: each under the name of the plugin.
+	 *
+	 * @param array<string,mixed> $part the part of the contract
+	 */
+	public static function notices( array $part ): string {
+		$html = '';
+		foreach ( (array) ( $part['notices'] ?? array() ) as $notice ) {
+			'health' === ( $notice['kind'] ?? '' ) && $html .= self::health( (array) $notice );
+		}
+
+		return $html;
+	}
+
+	/**
+	 * The notice of the health of the grid: how many problems of each kind (errors, warnings), one kind a line, and a link to
+	 * the page of the report. Nothing when the report finds no problem.
 	 *
 	 * @param array<string,mixed> $notice
 	 */
@@ -42,21 +53,16 @@ final class Dashboard {
 		try {
 			$health = Connection::get()->engine()->health();
 		} catch ( EngineException $e ) {
-			return sprintf( '<div class="notice notice-error inline w4os-health-notice"><p>%s</p><p>%s</p></div>', esc_html( Texts::error( $e ) ), $link );
+			return sprintf( '<div class="notice notice-error w4os-health-notice"><p><strong>w4os</strong></p><p>%s</p><p>%s</p></div>', esc_html( Texts::error( $e ) ), $link );
 		}
 		[ $errors, $warnings ] = HealthReport::counts( $health );
 		if ( 0 === $errors + $warnings ) {
 			return '';
 		}
-		$rows  = max( 1, (int) ( $notice['rows'] ?? 5 ) );
-		$items = '';
-		foreach ( HealthReport::problems( $health, $rows ) as $problem ) {
-			$name   = null !== $problem['name'] && Texts::has( $problem['name'] ) ? Texts::t( $problem['name'] ) : $problem['label'];
-			$items .= '<li>' . esc_html( $name ) . ( '' === $problem['status'] ? '' : ' <span class="w4os-indicator w4os-tone-' . ( 'error' === $problem['level'] ? 'failed' : 'warning' ) . '">' . esc_html( $problem['status'] ) . '</span>' ) . '</li>';
-		}
-		$errors + $warnings > $rows && $items .= '<li>…</li>';
+		$items  = $errors > 0 ? '<li>' . esc_html( HealthReport::summary( $errors, 0, Texts::t( ... ) ) ) . '</li>' : '';
+		$items .= $warnings > 0 ? '<li>' . esc_html( HealthReport::summary( 0, $warnings, Texts::t( ... ) ) ) . '</li>' : '';
 
-		return sprintf( '<div class="notice notice-%s inline w4os-health-notice"><p><strong>%s</strong></p><ul>%s</ul><p>%s</p></div>', $errors > 0 ? 'error' : 'warning', esc_html( HealthReport::summary( $errors, $warnings, Texts::t( ... ) ) ), $items, $link );
+		return sprintf( '<div class="notice notice-%s w4os-health-notice"><p><strong>w4os</strong></p><ul>%s</ul><p>%s</p></div>', $errors > 0 ? 'error' : 'warning', $items, $link );
 	}
 
 	/**

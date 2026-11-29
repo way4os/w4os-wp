@@ -206,6 +206,18 @@ describe('form of the engine', function () {
             ->toMatch('/name="w4os\[provide\]"[^>]* disabled/');
     });
 
+    test('what each choice of a menu means is a list, a choice a line', function () {
+        $form = contract()->settingsOf('models');
+        $at = array_search('match', array_column($form['fields'], 'name'), true);
+        $options = $form['fields'][$at]['options'];
+        $form['fields'][$at]['optionDescriptions'] = array_fill_keys(array_keys($options), 'see_all');
+        unset($form['fields'][$at]['widget']);
+        $html = Fields::table(FormView::of($form, ['match' => array_key_first($options)], null, true, 250));
+
+        expect($html)->toContain('<ul class="w4os-options"><li><strong>'.Texts::t(reset($options)).'</strong>: '.Texts::t('see_all').'</li>')
+            ->and(substr_count($html, '<li><strong>'))->toBe(count($options));
+    });
+
     test('a list typed one by line is posted as a list', function () {
         $view = FormView::of(contract()->settingsOf('search'), ['provide' => true, 'registers' => []], null, true, 250);
         $posted = Fields::posted($view, ['registers' => "https://a.test/register.php\n\n https://b.test/register.php \n"]);

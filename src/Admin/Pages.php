@@ -87,6 +87,28 @@ final class Pages {
 		}
 	}
 
+	/**
+	 * The name of the tab of a page shown beside its children: List for a list, the title of its section for settings of one
+	 * section, else the name of the page.
+	 *
+	 * @param array<string,mixed> $page
+	 */
+	private static function own( array $page ): string {
+		$part = (array) ( $page['parts'][0] ?? array() );
+		if ( 'list' === ( $part['kind'] ?? '' ) ) {
+			return __( 'List', 'w4os' );
+		}
+		$sections = (array) ( $part['sections'] ?? array() );
+		if ( 'settings' === ( $part['kind'] ?? '' ) && 1 === count( $sections ) && 1 === count( (array) $page['parts'] ) ) {
+			$groups = array_column( (array) ( Connection::get()->contract()->settingsOf( (string) $part['group'] )['groups'] ?? array() ), 'label', 'name' );
+			if ( isset( $groups[ $sections[0] ] ) ) {
+				return Texts::t( (string) $groups[ $sections[0] ] );
+			}
+		}
+
+		return Texts::t( (string) $page['label'] );
+	}
+
 	/** The tabs of a page, the first one at the address of the page. */
 	private static function tabs( string $slug, string $current ): void {
 		$tabs = Layout::tabs( $slug );
@@ -95,8 +117,7 @@ final class Pages {
 		}
 		echo '<nav class="nav-tab-wrapper">';
 		foreach ( $tabs as $name => $tab ) {
-			// The page itself, as a tab beside its children: named by what it shows
-			$label = '' === $name ? ( 'list' === self::kind( (array) ( $tab['parts'] ?? array() ) ) ? __( 'List', 'w4os' ) : Texts::t( (string) $tab['label'] ) ) : Texts::t( (string) $tab['label'] );
+			$label = '' === $name ? self::own( $tab ) : Texts::t( (string) $tab['label'] );
 			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, array_key_first( $tabs ) === $name ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
 		}
 		echo '</nav>';
@@ -162,6 +183,11 @@ final class Pages {
 		$ours   = null !== $screen && str_contains( (string) $screen->id, 'w4os' );
 		if ( $ours ) {
 			echo Notices::take(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Notices
+			// The notices the contract gives its dashboard, on that page
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a page is read
+			$slug  = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+			$parts = Connection::get()->configured() ? Layout::parts( $slug, self::tab( $slug ) ) : array();
+			'dashboard' === self::kind( $parts ) && print( Dashboard::notices( (array) $parts[0] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Dashboard
 		} elseif ( current_user_can( self::CAPABILITY ) && ! Connection::get()->configured() ) {
 			printf( '<div class="notice notice-warning"><p><strong>w4os</strong>: %s <a href="%s">%s</a></p></div>', esc_html__( 'The site is not connected to a grid yet.', 'w4os' ), esc_url( OwnSettings::url() ), esc_html__( 'Connect it', 'w4os' ) );
 		}
