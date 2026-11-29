@@ -26,16 +26,22 @@ final class Fields {
 		$changed  = array_column( $view->fields, 'name' );
 		$readOnly = array_column( $view->shown, 'name' );
 		$groups   = array();
+		$hidden   = '';
 		foreach ( (array) ( $view->form['fields'] ?? array() ) as $field ) {
 			$name     = (string) $field['name'];
 			$editable = in_array( $name, $changed, true ) && ! isset( $fixed[ $name ] );
 			if ( ! $editable && ! in_array( $name, $readOnly, true ) && ! isset( $fixed[ $name ] ) ) {
 				continue;
 			}
+			// A value that comes with the page (the token of a link): no row
+			if ( 'hidden' === ( $field['type'] ?? '' ) ) {
+				$hidden .= sprintf( '<input type="hidden" name="%s[%s]" value="%s">', esc_attr( self::POSTED . ( '' === $scope ? '' : "_$scope" ) ), esc_attr( $name ), esc_attr( (string) ( $view->item[ $name ] ?? '' ) ) );
+				continue;
+			}
 			$groups[ (string) ( $field['group'] ?? '' ) ][] = self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases, $scope );
 		}
 		$titles = array_column( (array) ( $view->form['groups'] ?? array() ), 'label', 'name' );
-		$html   = '';
+		$html   = $hidden;
 		foreach ( $groups as $group => $rows ) {
 			if ( count( $groups ) > 1 && isset( $titles[ $group ] ) ) {
 				$html .= '<h2 class="title">' . esc_html( Texts::t( (string) $titles[ $group ] ) ) . '</h2>';
@@ -80,7 +86,8 @@ final class Fields {
 		$key    = ( '' === $scope ? '' : "$scope:" ) . $name;
 		$posted = '' === $scope ? null : self::POSTED . "_$scope" . '[' . $name . ']';
 		$hidden = FormView::met( $field, $view->item ) ? '' : ' hidden';
-		$label  = esc_html( Texts::t( (string) $field['label'] ) );
+		// A label the site completes itself (a link in it) comes ready
+		$label  = isset( $field['labelHtml'] ) ? (string) $field['labelHtml'] : esc_html( Texts::t( (string) $field['label'] ) );
 		$tip    = isset( $field['tip'] ) ? '<p class="description w4os-tip">' . esc_html( Texts::t( (string) $field['tip'] ) ) . '</p>' : '';
 		if ( 'note' === $field['type'] ) {
 			return sprintf( '<tr class="w4os-row" data-w4os-field="%s"%s><th scope="row">%s</th><td>%s</td></tr>', esc_attr( $key ), $hidden, $label, self::help( $field ) );
@@ -168,7 +175,8 @@ final class Fields {
 		$placeholder = self::placeholder( $field );
 		$common      = sprintf( ' id="%s" name="%s"%s%s', esc_attr( $id ), esc_attr( $name ), $disabled, ! empty( $field['required'] ) && $editable ? ' required' : '' )
 			. ( null === $placeholder ? '' : ' placeholder="' . esc_attr( $placeholder ) . '"' )
-			. ( isset( $field['maxLength'] ) ? ' maxlength="' . (int) $field['maxLength'] . '"' : '' );
+			. ( isset( $field['maxLength'] ) ? ' maxlength="' . (int) $field['maxLength'] . '"' : '' )
+			. ( isset( $field['autocomplete'] ) ? ' autocomplete="' . esc_attr( (string) $field['autocomplete'] ) . '"' : '' );
 		$options     = array();
 		foreach ( (array) ( $field['options'] ?? array() ) as $option => $key ) {
 			$options[ (string) $option ] = Texts::t( (string) $key );
@@ -186,6 +194,23 @@ final class Fields {
 			case 'status':
 			case 'role':
 				$chosen = null === $value || '' === $value ? (string) ( is_scalar( $field['default'] ?? null ) ? $field['default'] : '' ) : (string) $value;
+				// The choices of a list of the grid (its `source`), as the site read them: each its text and its picture
+				if ( isset( $field['choices'] ) ) {
+					$html = '<ul class="w4os-choices">';
+					foreach ( (array) $field['choices'] as $choice ) {
+						$html .= sprintf(
+							'<li><label><input type="radio" name="%s" value="%s"%s%s><figure>%s<figcaption>%s</figcaption></figure></label></li>',
+							esc_attr( $name ),
+							esc_attr( (string) $choice['value'] ),
+							$disabled,
+							(string) $choice['value'] === $chosen ? ' checked' : '',
+							'' === (string) ( $choice['picture'] ?? '' ) ? '' : '<img src="' . esc_url( (string) $choice['picture'] ) . '" alt="" loading="lazy" width="256" height="256">',
+							esc_html( (string) $choice['label'] )
+						);
+					}
+
+					return array() === (array) $field['choices'] && isset( $field['source']['empty'] ) ? '<p class="description">' . esc_html( Texts::t( (string) $field['source']['empty'] ) ) . '</p>' : $html . '</ul>';
+				}
 				if ( 'radio' === ( $field['widget'] ?? '' ) ) {
 					$html = '<fieldset>';
 					foreach ( $options as $option => $text ) {
@@ -222,7 +247,7 @@ final class Fields {
 					return sprintf( '<span class="w4os-secret"><input type="password" class="regular-text code" autocomplete="off" spellcheck="false" value="%s"%s> <button type="button" class="button" data-w4os-reveal="%s" data-show="%s" data-hide="%s">%s</button></span>', esc_attr( $value ), $common, esc_attr( $id ), esc_attr( Texts::t( 'action_show' ) ), esc_attr( Texts::t( 'action_hide' ) ), esc_html( Texts::t( 'action_show' ) ) );
 				}
 
-				return sprintf( '<input type="password" class="regular-text" autocomplete="new-password" value=""%s>', $common );
+				return sprintf( '<input type="password" class="regular-text"%s value=""%s>', isset( $field['autocomplete'] ) ? '' : ' autocomplete="new-password"', $common );
 			case 'integer':
 			case 'number':
 				return sprintf( '<input type="number" class="small-text" value="%s"%s>', esc_attr( (string) ( $value ?? '' ) ), $common );

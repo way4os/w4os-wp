@@ -3,7 +3,10 @@
 namespace W4OS\WP\Front;
 
 use W4OS\Engine\Client\EngineException;
+use W4OS\Views\AccountForm;
+use W4OS\Views\FormView;
 use W4OS\WP\Access;
+use W4OS\WP\Admin\Fields;
 use W4OS\WP\Connection;
 use W4OS\WP\Notices;
 use W4OS\WP\Routes;
@@ -11,12 +14,22 @@ use W4OS\WP\Texts;
 use W4OS\WP\Users\SignIn;
 
 /**
- * The forms of the profile page: log in, make an avatar (with its first outfit), ask for a new password and choose it. Their words
- * are the engine's, which also does what they ask; the login form is WordPress's own.
+ * The forms a visitor fills for their own account (make an avatar, ask for a new password, choose it, confirm an email), as the
+ * contract of the engine describes them (`x-account`): drawn by the one form renderer, sent to the operation each names, the
+ * visitor told what the form says for the outcome. The site's part only: the page each form is on, its terms page, the address
+ * a mail links to, whether it mails, and the WordPress account of the avatar. The login form is WordPress's own.
  */
 final class AccountForms {
 
 	private const NONCE = 'w4os-account';
+
+	/** The parameter of the profile page that shows each form a mail links to, or a link of the page opens. */
+	private const PAGES = array(
+		'confirm' => 'w4os_confirm',
+		'reset'   => 'w4os_reset',
+		'forgot'  => 'w4os_forgot',
+		'resend'  => 'w4os_resend',
+	);
 
 	/** The address of the profile page with more in its query. */
 	private static function url( array $query = array() ): string {
@@ -24,154 +37,155 @@ final class AccountForms {
 	}
 
 	/** The address a mail of the engine links to, `{token}` where it puts its token. */
-	private static function tokenLink( string $parameter ): string {
-		return self::url() . ( str_contains( self::url(), '?' ) ? '&' : '?' ) . $parameter . '={token}';
+	private static function tokenLink( string $form ): string {
+		return self::url() . ( str_contains( self::url(), '?' ) ? '&' : '?' ) . self::PAGES[ $form ] . '={token}';
+	}
+
+	/** The page of the terms of the site, when it has a published one. */
+	private static function terms(): ?\WP_Post {
+		$page = (int) get_option( 'w4os_tos_page_id', 0 );
+		$post = $page > 0 ? get_post( $page ) : null;
+
+		return $post instanceof \WP_Post && 'publish' === $post->post_status ? $post : null;
 	}
 
 	/**
-	 * A row of a form: its label and its help beside its input.
+	 * A form of the contract (the shared AccountForm) with the site's part done: the link of the terms page in its label, the
+	 * choices of a list of the grid read, the email of a user signed in not asked again.
 	 *
-	 * @param array<string,string> $attributes
+	 * @return ?array<string,mixed>
 	 */
-	private static function row( string $name, string $label, string $type = 'text', array $attributes = array(), string $help = '', string $value = '' ): string {
-		$more = '';
-		foreach ( $attributes as $attribute => $given ) {
-			$more .= ' ' . $attribute . '="' . esc_attr( $given ) . '"';
+	public static function described( string $name ): ?array {
+		$terms = self::terms();
+		$form  = AccountForm::of( Connection::get()->contract(), $name, null === $terms ? array() : array( 'terms' ) );
+		if ( null === $form ) {
+			return null;
+		}
+		$fields = array();
+		foreach ( (array) $form['fields'] as $field ) {
+			if ( 'terms' === ( $field['site'] ?? '' ) && null !== $terms ) {
+				$field['labelHtml'] = sprintf( esc_html( Texts::t( (string) $field['label'] ) ), '<a href="' . esc_url( (string) get_permalink( $terms ) ) . '" target="_blank">' . esc_html( get_the_title( $terms ) ) . '</a>' );
+			}
+			if ( 'email' === $field['name'] && 'register' === $name && is_user_logged_in() ) {
+				continue;
+			}
+			if ( isset( $field['source']['path'] ) ) {
+				$field['choices'] = self::choices( (array) $field['source'] );
+			}
+			$fields[] = $field;
 		}
 
-		return sprintf(
-			'<p class="w4os-field"><label for="w4os-%1$s">%2$s</label><span class="w4os-input"><input type="%3$s" id="w4os-%1$s" name="w4os[%1$s]" value="%4$s" required%5$s>%6$s</span></p>',
-			esc_attr( $name ),
-			esc_html( $label ),
-			esc_attr( $type ),
-			esc_attr( $value ),
-			$more,
-			'' === $help ? '' : '<small class="w4os-help">' . esc_html( $help ) . '</small>'
-		);
+		return array( 'fields' => $fields ) + $form;
 	}
 
-	/** A form of the page: its title, its text, its rows, its button. */
-	private static function form( string $action, string $title, string $text, string $rows, string $button ): string {
+	/**
+	 * The choices of a field among a list of the grid: the value, the text and the picture of each.
+	 *
+	 * @param array<string,mixed> $source
+	 * @return list<array{value: string, label: string, picture: string}>
+	 */
+	private static function choices( array $source ): array {
+		try {
+			$document = Connection::get()->engine()->call( 'GET', self::path( (string) $source['path'] ) );
+		} catch ( EngineException ) {
+			return array();
+		}
+		$choices = array();
+		foreach ( (array) ( $document['data'] ?? array() ) as $item ) {
+			$read      = (array) ( $item['attributes'] ?? array() ) + array( 'id' => $item['id'] ?? '' );
+			$picture   = (string) ( $read[ (string) ( $source['picture'] ?? '' ) ] ?? '' );
+			$choices[] = array(
+				'value'   => (string) ( $read[ (string) ( $source['value'] ?? 'id' ) ] ?? '' ),
+				'label'   => (string) ( $read[ (string) ( $source['label'] ?? 'name' ) ] ?? '' ),
+				'picture' => '' === $picture ? '' : Connection::get()->engine()->assetUrl( $picture ),
+			);
+		}
+
+		return $choices;
+	}
+
+	/** The path of an operation as the client of the engine takes it: without the grid it adds itself. */
+	private static function path( string $path ): string {
+		return (string) preg_replace( '#^/grids/\{grid\}#', '', $path );
+	}
+
+	/**
+	 * What comes with the address of the page for the fields that say so (the token of a link).
+	 *
+	 * @param array<string,mixed> $form
+	 * @return array<string,string>
+	 */
+	private static function given( string $name, array $form ): array {
+		$values = array();
+		foreach ( AccountForm::fromQuery( $form ) as $field ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the token of a mail is its own proof
+			$values[ $field ] = isset( $_GET[ self::PAGES[ $name ] ?? '' ] ) ? sanitize_text_field( wp_unslash( $_GET[ self::PAGES[ $name ] ] ) ) : '';
+		}
+
+		return $values;
+	}
+
+	/** A form of the page: its title, what it is for, its fields, its button. Empty for a form the contract does not have. */
+	public static function render( string $name ): string {
+		$form = self::described( $name );
+		if ( null === $form ) {
+			return '';
+		}
 		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
+		$given   = self::given( $name, $form );
+		$missing = AccountForm::missing( $form, $given );
+		// A page opened without what its link gives says so, and shows no form
+		if ( null !== $missing ) {
+			return '<div class="w4os-account w4os-account-' . esc_attr( $name ) . '"><h2>' . esc_html( Texts::t( (string) $form['title'] ) ) . '</h2><p>' . esc_html( Texts::t( $missing ) ) . '</p></div>';
+		}
+		$text = '';
+		foreach ( (array) ( $form['description'] ?? array() ) as $key ) {
+			$text .= '<p>' . esc_html( Texts::t( (string) $key ) ) . '</p>';
+		}
 
 		return sprintf(
 			'<form method="post" action="%s" class="w4os-account w4os-account-%s"><h2>%s</h2>%s%s<input type="hidden" name="w4os_account" value="%s">%s<p><button type="submit" class="wp-element-button">%s</button></p></form>',
 			esc_url( self::url() ),
-			esc_attr( $action ),
-			esc_html( $title ),
-			'' === $text ? '' : '<p>' . esc_html( $text ) . '</p>',
+			esc_attr( $name ),
+			esc_html( Texts::t( (string) $form['title'] ) ),
+			$text,
 			wp_nonce_field( self::NONCE, '_wpnonce', true, false ),
-			esc_attr( $action ),
-			$rows,
-			esc_html( $button )
+			esc_attr( $name ),
+			Fields::table( FormView::filled( $form, $given ) ),
+			esc_html( Texts::t( (string) $form['submit'] ) )
 		);
 	}
 
-	/** The login form of WordPress (an avatar name or email works in it), and the link to a new password. */
+	/** The login form of WordPress (an avatar name or email works in it), with the words of the sign-in form of the contract. */
 	public static function login(): string {
 		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
+		$form   = (array) ( self::described( 'signIn' ) ?? array() );
+		$labels = array_column( (array) ( $form['fields'] ?? array() ), 'label', 'name' );
+		$forgot = self::described( 'forgot' );
 
-		return '<div class="w4os-account w4os-account-login"><h2>' . esc_html( Texts::t( 'login_title' ) ) . '</h2>'
+		return '<div class="w4os-account w4os-account-login"><h2>' . esc_html( Texts::t( (string) ( $form['title'] ?? 'login_title' ) ) ) . '</h2>'
 			. wp_login_form(
 				array(
 					'echo'           => false,
 					'redirect'       => self::url(),
-					'label_username' => Texts::t( 'login' ),
-					'label_password' => Texts::t( 'password' ),
-					'label_log_in'   => Texts::t( 'log_in' ),
+					'label_username' => Texts::t( (string) ( $labels['name'] ?? 'login' ) ),
+					'label_password' => Texts::t( (string) ( $labels['password'] ?? 'password' ) ),
+					'label_log_in'   => Texts::t( (string) ( $form['submit'] ?? 'log_in' ) ),
 				)
 			)
-			. '<p><a href="' . esc_url( self::url( array( 'w4os_forgot' => 1 ) ) ) . '">' . esc_html( Texts::t( 'forgot_title' ) ) . '</a></p></div>';
+			. ( null === $forgot ? '' : '<p><a href="' . esc_url( self::url( array( self::PAGES['forgot'] => 1 ) ) ) . '">' . esc_html( Texts::t( (string) $forgot['title'] ) ) . '</a></p>' ) . '</div>';
 	}
 
-	/** The form that makes an avatar: its name, its email (the user's own when signed in), its password, its first outfit. */
-	public static function register(): string {
-		$user  = wp_get_current_user();
-		$rows  = self::row(
-			'first_name',
-			Texts::t( 'first_name' ),
-			'text',
-			array(
-				'maxlength'    => '32',
-				'pattern'      => '[A-Za-z][A-Za-z0-9]*',
-				'autocomplete' => 'given-name',
-			),
-			Texts::t( 'first_name_help' )
-		);
-		$rows .= self::row(
-			'last_name',
-			Texts::t( 'last_name' ),
-			'text',
-			array(
-				'maxlength'    => '32',
-				'pattern'      => '[A-Za-z][A-Za-z0-9]*',
-				'autocomplete' => 'family-name',
-			),
-			Texts::t( 'last_name_help' )
-		);
-		$rows .= $user->exists() ? '' : self::row( 'email', Texts::t( 'email' ), 'email', array( 'autocomplete' => 'email' ) );
-		$rows .= self::row( 'password', Texts::t( 'password' ), 'password', array( 'autocomplete' => 'new-password' ), Texts::t( 'password_help' ) );
-		$rows .= self::row( 'password_confirm', Texts::t( 'password_confirm' ), 'password', array( 'autocomplete' => 'new-password' ) );
-		$rows .= self::models();
-		$terms = (int) get_option( 'w4os_tos_page_id', 0 );
-		if ( $terms > 0 && 'publish' === get_post_status( $terms ) ) {
-			$link  = '<a href="' . esc_url( (string) get_permalink( $terms ) ) . '" target="_blank">' . esc_html( get_the_title( $terms ) ) . '</a>';
-			$rows .= '<p class="w4os-field w4os-terms"><label><input type="checkbox" name="w4os[terms]" value="1" required> ' . sprintf( esc_html( Texts::t( 'terms_agree' ) ), $link ) . '</label></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	/** The form the address of the profile page asks, when it asks one: the one a mail links to, or a link of the page opens. */
+	public static function asked(): ?string {
+		foreach ( self::PAGES as $name => $parameter ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which form to show
+			if ( isset( $_GET[ $parameter ] ) ) {
+				return $name;
+			}
 		}
 
-		return self::form( 'register', Texts::t( 'register_title' ), Texts::t( 'register_text' ), $rows, Texts::t( 'register_button' ) );
-	}
-
-	/** The avatar models of the grid to pick the first outfit from, as pictures; nothing when it has none. */
-	private static function models(): string {
-		try {
-			$models = Connection::get()->engine()->models();
-		} catch ( EngineException ) {
-			return '';
-		}
-		if ( array() === $models ) {
-			return '';
-		}
-		$chosen = (string) ( $models[ array_rand( $models ) ]['name'] ?? '' );
-		$html   = '<fieldset class="w4os-field w4os-models-field"><legend>' . esc_html( Texts::t( 'model' ) ) . '</legend><small class="w4os-help">' . esc_html( Texts::t( 'model_help' ) ) . '</small><ul class="w4os-models">';
-		foreach ( $models as $model ) {
-			$name    = (string) ( $model['name'] ?? '' );
-			$picture = (string) ( $model['image'] ?? '' ) ?: ( isset( $model['picture'] ) && '' !== (string) $model['picture'] ? Connection::get()->engine()->assetUrl( (string) $model['picture'] ) : '' );
-			$html   .= sprintf(
-				'<li><label class="w4os-model"><input type="radio" name="w4os[model]" value="%s"%s><figure>%s<figcaption>%s</figcaption></figure></label></li>',
-				esc_attr( $name ),
-				checked( $name, $chosen, false ),
-				'' === $picture ? '' : '<img class="w4os-model-picture" src="' . esc_url( $picture ) . '" alt="" loading="lazy" width="256" height="256">',
-				esc_html( (string) ( $model['label'] ?? $name ) )
-			);
-		}
-
-		return $html . '</ul></fieldset>';
-	}
-
-	/** The form that asks for a link to a new password. */
-	public static function forgot(): string {
-		return self::form( 'forgot', Texts::t( 'forgot_title' ), Texts::t( 'forgot_text' ), self::row( 'login', Texts::t( 'login' ) ), Texts::t( 'forgot_button' ) );
-	}
-
-	/** The form that chooses a new password, from the link of the mail. */
-	public static function reset( string $token ): string {
-		$rows  = '<input type="hidden" name="w4os[token]" value="' . esc_attr( $token ) . '">';
-		$rows .= self::row( 'password', Texts::t( 'new_password' ), 'password', array( 'autocomplete' => 'new-password' ), Texts::t( 'password_help' ) );
-		$rows .= self::row( 'password_confirm', Texts::t( 'password_confirm' ), 'password', array( 'autocomplete' => 'new-password' ) );
-
-		return self::form( 'reset', Texts::t( 'reset_title' ), Texts::t( 'reset_text' ), $rows, Texts::t( 'reset_button' ) );
-	}
-
-	/** The link of a confirmation mail followed: the avatar is made, the visitor told so. */
-	public static function confirm( string $token ): void {
-		try {
-			$avatar = Connection::get()->engine()->confirmEmail( $token );
-			Notices::add( 'success', Texts::t( 'confirmed', array( (string) ( $avatar['name'] ?? '' ) ) ) );
-		} catch ( EngineException $e ) {
-			Notices::add( 'error', Texts::error( $e ) );
-		}
-		self::back();
+		return null;
 	}
 
 	/** Comes back to the profile page with what was said. */
@@ -181,91 +195,98 @@ final class AccountForms {
 		exit;
 	}
 
-	/** A form of the page posted (its nonce checked). */
-	public static function post( string $action ): void {
-		if ( ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ), self::NONCE ) ) {
+	/** A form of the page posted (its nonce checked): sent to its operation, the visitor told its outcome. */
+	public static function post( string $name ): void {
+		$form = self::described( $name );
+		if ( null === $form || ! isset( $_POST['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_POST['_wpnonce'] ) ), self::NONCE ) ) {
 			Notices::add( 'error', Texts::t( 'error_invalid_request' ) );
 			self::back();
 		}
-		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a password is taken as typed, the rest is cleaned below
-		$posted = (array) wp_unslash( $_POST['w4os'] ?? array() );
-		$text   = static fn ( string $name ): string => sanitize_text_field( (string) ( $posted[ $name ] ?? '' ) );
-		$engine = Connection::get()->engine();
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- a password is taken as typed, the rest is cleaned by sent()
+		$posted = (array) wp_unslash( $_POST[ Fields::POSTED ] ?? array() );
+		$again  = array();
+		foreach ( AccountForm::fromQuery( $form ) as $field ) {
+			// The page of a link is shown again with what it came with when its form fails
+			$again[ self::PAGES[ $name ] ] = sanitize_text_field( (string) ( $posted[ $field ] ?? '' ) );
+		}
 		try {
-			if ( 'register' === $action ) {
-				self::made( $posted, $text );
-			} elseif ( 'forgot' === $action ) {
-				$sends  = Connection::get()->sendsMail();
-				$notice = $engine->requestPasswordReset( $text( 'login' ), self::tokenLink( 'w4os_reset' ), $sends );
-				Notices::add( 'info', ! $sends ? Texts::t( 'forgot_test' ) : ( null === $notice ? Texts::t( 'forgot_sent' ) : Texts::notice( $notice ) ) );
-			} elseif ( 'reset' === $action ) {
-				self::samePassword( $posted );
-				$engine->resetPassword( $text( 'token' ), (string) $posted['password'] );
-				Notices::add( 'success', Texts::t( 'reset_done' ) );
-			}
+			[ $level, $text, $html ] = self::sent( $name, $form, $posted );
+			Notices::add( $level, $text, $html );
 		} catch ( EngineException $e ) {
 			Notices::add( 'error', Texts::error( $e ) );
-			'reset' === $action && self::back( array( 'w4os_reset' => $text( 'token' ) ) );
+			// A link that no longer confirms: the form that asks for a new one
+			self::back( 'confirm' === $name && isset( $form['resend'] ) ? array( self::PAGES['resend'] => 1 ) : $again );
 		} catch ( \InvalidArgumentException $e ) {
 			Notices::add( 'error', $e->getMessage() );
-			'reset' === $action && self::back( array( 'w4os_reset' => $text( 'token' ) ) );
+			self::back( $again );
 		}
 		self::back();
 	}
 
 	/**
-	 * Makes the avatar of the form: a user signed in gets it at once, with the email of its account; a visitor confirms its email
-	 * by the link the engine mails, where registration is open.
+	 * Sends a form to its operation, as the shared AccountForm says what goes: the site cleans what was posted, gives the address
+	 * its mails link to and whether it mails, and adds what is its own (the email and the account of a user signed in). What to
+	 * tell the visitor: the level of the notice, its text, whether it is HTML.
 	 *
-	 * @param array<string,mixed>      $posted
-	 * @param \Closure(string): string $text
+	 * @param array<string,mixed> $form
+	 * @param array<string,mixed> $posted
+	 * @return array{string, string, bool}
+	 * @throws EngineException what the engine refused
+	 * @throws \InvalidArgumentException what the site refused
 	 */
-	private static function made( array $posted, \Closure $text ): void {
+	private static function sent( string $name, array $form, array $posted ): array {
 		$user = wp_get_current_user();
-		if ( ! $user->exists() && ! get_option( 'users_can_register' ) ) {
+		if ( 'register' === $name && ( $user->exists() ? null !== Access::uuid() : ! get_option( 'users_can_register' ) ) ) {
 			throw new \InvalidArgumentException( esc_html( Texts::t( 'error_invalid_request' ) ) );
 		}
-		if ( $user->exists() && null !== Access::uuid() ) {
-			throw new \InvalidArgumentException( esc_html( Texts::t( 'error_invalid_request' ) ) );
+		$types = array_column( (array) $form['fields'], 'type', 'name' );
+		$clean = array();
+		foreach ( $posted as $key => $value ) {
+			$value         = is_scalar( $value ) ? (string) $value : '';
+			$clean[ $key ] = match ( (string) ( $types[ $key ] ?? '' ) ) {
+				'secret' => $value,
+				'email'  => sanitize_email( $value ),
+				default  => sanitize_text_field( $value ),
+			};
 		}
-		self::samePassword( $posted );
-		$attributes = array(
-			'firstName' => $text( 'first_name' ),
-			'lastName'  => $text( 'last_name' ),
-			'email'     => $user->exists() ? (string) $user->user_email : sanitize_email( (string) ( $posted['email'] ?? '' ) ),
-			'password'  => (string) $posted['password'],
-			'model'     => $text( 'model' ),
+		$sends = Connection::get()->sendsMail();
+		// The avatar of a user signed in: the email of its account, already its own, nothing to confirm
+		$own  = 'register' === $name && $user->exists();
+		$sent = AccountForm::sent(
+			$form,
+			$clean,
+			array(
+				'link'    => static fn ( string $page ): string => self::tokenLink( $page ),
+				'sends'   => $sends,
+				'confirm' => ! $own,
+			)
 		);
-		if ( '' === $attributes['firstName'] || '' === $attributes['lastName'] || '' === $attributes['email'] ) {
-			throw new \InvalidArgumentException( esc_html( Texts::t( 'error_required' ) ) );
+		if ( null !== $sent['refused'] ) {
+			$terms = self::terms();
+			throw new \InvalidArgumentException( esc_html( Texts::t( (string) $sent['refused']['key'], isset( $sent['refused']['site'] ) && null !== $terms ? array( get_the_title( $terms ) ) : array() ) ) );
 		}
-		$sends              = Connection::get()->sendsMail();
-		$attributes        += $user->exists() ? array( 'active' => true ) : array(
-			'confirmEmail' => true,
-			'link'         => self::tokenLink( 'w4os_confirm' ),
-		) + ( $sends ? array() : array( 'send' => false ) );
-		[ $avatar, $meta ]  = Connection::get()->engine()->createAvatar( $attributes );
-		$name               = (string) ( $avatar['name'] ?? trim( $attributes['firstName'] . ' ' . $attributes['lastName'] ) );
-		if ( $user->exists() ) {
-			SignIn::link( (int) $user->ID, $avatar );
-			Notices::add( 'success', Texts::t( 'registered', array( $name ) ) );
-		} elseif ( ! $sends && isset( $meta['confirmation']['link'] ) ) {
-			// A test site: no mail, the link of the confirmation shown
-			Notices::add( 'info', sprintf( esc_html( Texts::t( 'registered_test' ) ), esc_html( $name ), '<a href="' . esc_url( (string) $meta['confirmation']['link'] ) . '">' . esc_html( (string) $meta['confirmation']['link'] ) . '</a>' ), true );
-		} elseif ( is_array( $meta['notice'] ?? null ) && isset( $meta['notice']['code'] ) ) {
-			Notices::add( 'info', Texts::notice( $meta['notice'] ) );
-		} else {
-			Notices::add( 'sent' === ( $meta['emailConfirmation'] ?? '' ) ? 'info' : 'warning', Texts::t( 'sent' === ( $meta['emailConfirmation'] ?? '' ) ? 'registered_confirm' : 'registered_not_sent', array( $name ) ) );
+		$request  = AccountForm::request( $form );
+		$document = Connection::get()->engine()->call(
+			(string) $request['method'],
+			(string) $request['path'],
+			array(
+				'type'       => (string) $request['type'],
+				'attributes' => $sent['attributes'] + ( $own ? array( 'email' => (string) $user->user_email ) : array() ),
+			)
+		);
+		$said     = AccountForm::outcome( $form, $document, $sends );
+		$own && SignIn::link( (int) $user->ID, (array) $said['avatar'] );
+		if ( null !== $said['notice'] ) {
+			return array( (string) $said['level'], Texts::notice( $said['notice'] ), false );
 		}
-	}
+		$params = array_map( 'strval', (array) $said['params'] );
+		if ( null === $said['link'] || '' === ( $params[ $said['link'] ] ?? '' ) ) {
+			return array( (string) $said['level'], Texts::t( (string) $said['key'], $params ), false );
+		}
+		// The link of a test site, shown as one in the text
+		$shown                   = array_map( 'esc_html', $params );
+		$shown[ $said['link'] ] = '<a href="' . esc_url( $params[ $said['link'] ] ) . '">' . esc_html( $params[ $said['link'] ] ) . '</a>';
 
-	/** @param array<string,mixed> $posted */
-	private static function samePassword( array $posted ): void {
-		if ( '' === (string) ( $posted['password'] ?? '' ) ) {
-			throw new \InvalidArgumentException( esc_html( Texts::t( 'error_required' ) ) );
-		}
-		if ( (string) $posted['password'] !== (string) ( $posted['password_confirm'] ?? '' ) ) {
-			throw new \InvalidArgumentException( esc_html( Texts::t( 'error_password_match' ) ) );
-		}
+		return array( (string) $said['level'], vsprintf( esc_html( Texts::t( (string) $said['key'] ) ), $shown ), true );
 	}
 }

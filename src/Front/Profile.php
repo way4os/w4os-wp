@@ -82,19 +82,15 @@ final class Profile {
 		if ( '' !== $name ) {
 			return self::page( $name );
 		}
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- which form to show
-		if ( isset( $_GET['w4os_reset'] ) ) {
-			return AccountForms::reset( sanitize_text_field( wp_unslash( $_GET['w4os_reset'] ) ) );
+		$form = AccountForms::asked();
+		if ( null !== $form ) {
+			return AccountForms::render( $form );
 		}
-		if ( isset( $_GET['w4os_forgot'] ) ) {
-			return AccountForms::forgot();
-		}
-		// phpcs:enable
 		if ( is_user_logged_in() ) {
-			return AccountForms::register();
+			return AccountForms::render( 'register' );
 		}
 
-		return AccountForms::login() . ( get_option( 'users_can_register' ) ? AccountForms::register() : '' );
+		return AccountForms::login() . ( get_option( 'users_can_register' ) ? AccountForms::render( 'register' ) : '' );
 	}
 
 	/** The name of the section of a profile the address asks. */
@@ -148,11 +144,6 @@ final class Profile {
 	public static function act(): void {
 		if ( ! Connection::get()->configured() ) {
 			return;
-		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the token of a mail is its own proof
-		$confirm = isset( $_GET['w4os_confirm'] ) ? sanitize_text_field( wp_unslash( $_GET['w4os_confirm'] ) ) : '';
-		if ( '' !== $confirm ) {
-			AccountForms::confirm( $confirm );
 		}
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_account'] ) ) {
 			AccountForms::post( sanitize_key( wp_unslash( $_POST['w4os_account'] ) ) );

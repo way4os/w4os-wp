@@ -24,3 +24,16 @@
 .w4os-block-profile .profile-photo img { max-width: 12em; height: auto; border-radius: .5em; display: block; }
 .w4os-account input[type="text"], .w4os-account input[type="email"], .w4os-account input[type="password"] { font: inherit; padding: .45em .6em; }
 .w4os-account .login-submit .button { font: inherit; padding: .5em 1.2em; cursor: pointer; }
+/* The forms of an account, drawn as any form of the engine: the label beside its field, under it when the page is narrow */
+.w4os-account .w4os-form { width: 100%; border-collapse: collapse; }
+.w4os-account .w4os-form th { width: 14em; text-align: left; vertical-align: top; padding: .5em 1em .5em 0; font-weight: 600; }
+.w4os-account .w4os-form td { padding: .5em 0; }
+.w4os-account .w4os-form .description { display: block; margin: .25em 0 0; opacity: .75; font-size: .9em; }
+.w4os-choices { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(8em, 1fr)); gap: 1em; padding: 0; margin: 0; }
+.w4os-choices label { display: block; cursor: pointer; }
+.w4os-choices figure { margin: 0; text-align: center; }
+.w4os-choices img { width: 100%; height: auto; border-radius: .5em; display: block; }
+.w4os-choices input { position: absolute; opacity: 0; }
+.w4os-choices input:checked + figure img { outline: 3px solid currentColor; }
+.w4os-choices input:focus-visible + figure img { outline: 3px dashed currentColor; }
+@media (max-width: 36em) { .w4os-account .w4os-form th, .w4os-account .w4os-form td { display: block; width: auto; padding: .25em 0; } }

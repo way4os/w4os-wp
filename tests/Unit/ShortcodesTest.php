@@ -2,6 +2,7 @@
 
 use Brain\Monkey\Functions;
 use W4OS\Bridge\Blocks;
+use W4OS\WP\Front\AccountForms;
 use W4OS\WP\Front\BlockTypes;
 use W4OS\WP\Front\Pictures;
 use W4OS\WP\Front\Profile;
@@ -133,6 +134,59 @@ describe('profile page', function () {
         $_GET = [];
 
         expect($html)->toContain('<section class="profile-section profile-section-web">', 'https://example.org/ada')->not->toContain('First programmer.');
+    });
+});
+
+describe('account forms', function () {
+    /** A site on the engine it bundles, for a visitor who is not signed in. */
+    $visitor = function (): void {
+        site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api'], 'w4os_secrets' => ['api_key' => 'key']]);
+        Functions\when('is_user_logged_in')->justReturn(false);
+        Functions\when('get_transient')->justReturn(false);
+        Functions\when('set_transient')->justReturn(true);
+        Functions\when('update_option')->justReturn(true);
+        Functions\when('is_wp_error')->justReturn(false);
+        // The engine answers its contract, and a grid without avatar models
+        Functions\when('wp_remote_request')->alias(fn (string $url) => ['body' => json_encode(str_ends_with($url, '/openapi.json') ? W4OS\Engine\Api\Contract::document() : ['data' => []])]);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([]);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(fn ($answer) => $answer['body']);
+        Functions\when('wp_nonce_field')->justReturn('<input type="hidden" name="_wpnonce" value="n">');
+        Functions\when('add_query_arg')->alias(fn (array $query, string $url) => $url.($query === [] ? '' : '?'.http_build_query($query)));
+        Functions\when('sanitize_text_field')->alias(fn ($value) => trim(strip_tags((string) $value)));
+        Functions\when('get_post')->justReturn(null);
+        W4OS\WP\Connection::reset();
+    };
+
+    test('the registration is the form of the contract, drawn for a visitor, the terms left out without a terms page', function () use ($visitor) {
+        $visitor();
+        $form = W4OS\Views\AccountForm::of(new W4OS\Views\Contract(W4OS\Engine\Api\Contract::document()), 'register');
+        $html = AccountForms::render('register');
+
+        expect($html)->toContain('<form method="post"', 'class="w4os-account w4os-account-register"', '<h2>'.W4OS\WP\Texts::t($form['title']).'</h2>',
+            'name="w4os[firstName]"', 'name="w4os[lastName]"', 'name="w4os[email]"', 'name="w4os[password]"', 'name="w4os[passwordConfirm]"',
+            'pattern="[A-Za-z][A-Za-z0-9]*"', 'autocomplete="family-name"', W4OS\WP\Texts::t($form['submit']))
+            ->not->toContain('name="w4os[terms]"');
+    });
+
+    test('a page opened without the token of its link says so, and shows no form', function () use ($visitor) {
+        $visitor();
+        $_GET = [];
+
+        expect(AccountForms::render('reset'))->toContain(W4OS\WP\Texts::t('reset_no_token'))->not->toContain('<form');
+    });
+
+    test('with its token, the form carries it and asks the new password twice', function () use ($visitor) {
+        $visitor();
+        $_GET = ['w4os_reset' => 'tok123'];
+        $html = AccountForms::render('reset');
+        $_GET = [];
+
+        expect($html)->toContain('<input type="hidden" name="w4os[token]" value="tok123">', 'name="w4os[password]"', 'name="w4os[passwordConfirm]"');
+    });
+
+    test('the plugin writes no field of these forms itself', function () {
+        expect(file_get_contents(dirname(__DIR__, 2).'/src/Front/AccountForms.php'))->not->toContain('firstName', 'lastName', 'passwordConfirm', 'first_name');
     });
 });
 
