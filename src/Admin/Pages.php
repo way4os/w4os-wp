@@ -132,11 +132,14 @@ final class Pages {
 		if ( array() === $tabs ) {
 			return;
 		}
+		// An item of the list opened is a tab of its own, the only one that shows it
+		$item = 'list' === self::kind( Layout::parts( $slug, $current ) ) ? self::item() : '';
 		echo '<nav class="nav-tab-wrapper">';
 		foreach ( $tabs as $name => $tab ) {
 			$label = '' === $name ? self::own( $tab ) : Texts::t( (string) $tab['label'] );
-			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, array_key_first( $tabs ) === $name ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
+			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current && '' === $item ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, array_key_first( $tabs ) === $name ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
 		}
+		'' === $item || printf( '<a class="nav-tab nav-tab-active" href="%s">%s</a>', esc_url( add_query_arg( array() ) ), esc_html( ItemPage::title( (string) Layout::parts( $slug, $current )[0]['type'], $item ) ) );
 		echo '</nav>';
 	}
 

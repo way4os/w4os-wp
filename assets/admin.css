@@ -73,3 +73,7 @@
 /* The address of a page: its ways, what the one chosen takes beside it */
 .w4os-web-address p { margin: 0 0 .5em; display: flex; flex-wrap: wrap; align-items: center; gap: .5em 1em; min-height: 30px; }
 .w4os-web-address label { min-width: 13em; }
+/* The form of an item: its groups as sub-tabs, a title needless once they are */
+.w4os-item .w4os-groups { float: none; margin: 0 0 1em; }
+.w4os-tabbed .w4os-group > h2.title { display: none; }
+.w4os-row-shown td { padding-top: 20px; }

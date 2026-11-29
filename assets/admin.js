@@ -56,6 +56,31 @@
 		}
 	} );
 
+	// The groups of an item: one shown at a time, the one of the address first
+	document.querySelectorAll( '.w4os-groups' ).forEach( function ( nav ) {
+		var form = nav.closest( 'form' ) || document;
+		var groups = form.querySelectorAll( '[data-w4os-group]' );
+		form.classList && form.classList.add( 'w4os-tabbed' );
+		function open( name ) {
+			var found = form.querySelector( '[data-w4os-group="' + name + '"]' ) ? name : groups[ 0 ].dataset.w4osGroup;
+			groups.forEach( function ( group ) {
+				group.hidden = group.dataset.w4osGroup !== found;
+			} );
+			nav.querySelectorAll( '[data-w4os-group-link]' ).forEach( function ( link ) {
+				link.classList.toggle( 'current', link.dataset.w4osGroupLink === found );
+			} );
+		}
+		nav.addEventListener( 'click', function ( event ) {
+			var link = event.target.closest( '[data-w4os-group-link]' );
+			if ( link ) {
+				event.preventDefault();
+				history.replaceState( null, '', link.getAttribute( 'href' ) );
+				open( link.dataset.w4osGroupLink );
+			}
+		} );
+		open( location.hash.replace( '#w4os-group-', '' ) );
+	} );
+
 	// The address of a page: what the way chosen takes is shown, the rest hidden
 	document.addEventListener( 'change', function ( event ) {
 		var address = event.target.closest && event.target.closest( '.w4os-web-address' );

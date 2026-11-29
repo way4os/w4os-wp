@@ -21,8 +21,9 @@ final class Fields {
 	 *     (meta.fixed of the engine): why, and the line to add by hand
 	 * @param array<string,string>                                               $bases the addresses a path field is under, by name
 	 * @param string                                                             $scope `site` for the form of the site's own settings: its fields are posted and named apart
+	 * @param bool                                                               $item  the form of an item: what the viewer does not change shows as its list shows it, and each group is a panel of its own
 	 */
-	public static function table( FormView $view, array $fixed = array(), array $bases = array(), string $scope = '' ): string {
+	public static function table( FormView $view, array $fixed = array(), array $bases = array(), string $scope = '', bool $item = false ): string {
 		$changed  = array_column( $view->fields, 'name' );
 		$readOnly = array_column( $view->shown, 'name' );
 		$groups   = array();
@@ -38,15 +39,25 @@ final class Fields {
 				$hidden .= sprintf( '<input type="hidden" name="%s[%s]" value="%s">', esc_attr( self::POSTED . ( '' === $scope ? '' : "_$scope" ) ), esc_attr( $name ), esc_attr( (string) ( $view->item[ $name ] ?? '' ) ) );
 				continue;
 			}
-			$groups[ (string) ( $field['group'] ?? '' ) ][] = self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases, $scope );
+			$groups[ (string) ( $field['group'] ?? '' ) ][] = $item && ! $editable ? self::shown( $field, $view ) : self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases, $scope );
 		}
 		$titles = array_column( (array) ( $view->form['groups'] ?? array() ), 'label', 'name' );
 		$html   = $hidden;
+		// The groups of an item as sub-tabs, one shown at a time (all of them without the script)
+		$tabbed = $item && count( $groups ) > 1;
+		if ( $tabbed ) {
+			$links = array();
+			foreach ( array_keys( $groups ) as $group ) {
+				$links[] = sprintf( '<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $group ), esc_html( Texts::t( (string) ( $titles[ $group ] ?? $group ) ) ) );
+			}
+			$html .= '<ul class="subsubsub w4os-groups">' . implode( ' |</li>', $links ) . '</li></ul><div class="clear"></div>';
+		}
 		foreach ( $groups as $group => $rows ) {
+			$html .= $tabbed ? '<div class="w4os-group" id="w4os-group-' . esc_attr( (string) $group ) . '" data-w4os-group="' . esc_attr( (string) $group ) . '">' : '';
 			if ( count( $groups ) > 1 && isset( $titles[ $group ] ) ) {
 				$html .= '<h2 class="title">' . esc_html( Texts::t( (string) $titles[ $group ] ) ) . '</h2>';
 			}
-			$html .= '<table class="form-table w4os-form" role="presentation"><tbody>' . implode( '', $rows ) . '</tbody></table>';
+			$html .= '<table class="form-table w4os-form" role="presentation"><tbody>' . implode( '', $rows ) . '</tbody></table>' . ( $tabbed ? '</div>' : '' );
 		}
 
 		return $html;
@@ -70,6 +81,24 @@ final class Fields {
 		}
 
 		return $conditions;
+	}
+
+	/**
+	 * A row of what the viewer does not change: its label, and its value as the lists show it (a date as a date, a picture as
+	 * a picture, a name as its text).
+	 *
+	 * @param array<string,mixed> $field
+	 */
+	private static function shown( array $field, FormView $view ): string {
+		if ( 'picture' === ( $field['type'] ?? '' ) ) {
+			// A picture of the grid, or what stands for none (the silhouette of a person, nothing for a place)
+			$picture = (string) ( $view->item[ (string) $field['name'] ] ?? '' );
+			$value   = ListTable::options()['picture']( '' === trim( $picture, '0- ' ) ? null : $picture, isset( $field['default'] ) ? (string) $field['default'] : null, '' );
+		} else {
+			$value = \W4OS\Views\ListHtml::cell( $field, $view->item, ListTable::options() );
+		}
+
+		return sprintf( '<tr class="w4os-row w4os-row-shown" data-w4os-field="%s"><th scope="row">%s</th><td>%s</td></tr>', esc_attr( (string) $field['name'] ), esc_html( Texts::t( (string) $field['label'] ) ), $value );
 	}
 
 	/**

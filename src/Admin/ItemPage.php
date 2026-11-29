@@ -89,7 +89,23 @@ final class ItemPage {
 		return true;
 	}
 
-	/** The form of an item: its name, its fields by group, its button when the viewer may change something. */
+	/**
+	 * The name of the page of an item: the one its list gives the items (`texts.item`, a key of the catalog), else the name of
+	 * the item itself.
+	 */
+	public static function title( string $type, string $id ): string {
+		$key = (string) ( Connection::get()->contract()->listOf( $type )['texts']['item'] ?? '' );
+		if ( '' !== $key ) {
+			return Texts::t( $key );
+		}
+		try {
+			return (string) ( self::form( $type, $id )['item']['name'] ?? $id );
+		} catch ( EngineException ) {
+			return $id;
+		}
+	}
+
+	/** The form of an item: its fields by group, its button when the viewer may change something. */
 	public static function render( string $type, string $id, string $back = '', string $list = '' ): void {
 		try {
 			$form = self::form( $type, $id );
@@ -102,11 +118,10 @@ final class ItemPage {
 			return;
 		}
 		$view = $form['view'];
-		printf( '<h2 class="w4os-item-name">%s</h2>', esc_html( (string) ( $form['item']['name'] ?? $id ) ) );
 		printf( '<form method="post" class="w4os-settings w4os-item" data-w4os-conditions="%s">', esc_attr( (string) wp_json_encode( Fields::conditions( $view ) ) ) );
 		wp_nonce_field( 'w4os-item-' . $type . '-' . $id );
 		echo '<input type="hidden" name="w4os_item" value="1">';
-		echo Fields::table( $view ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields
+		echo Fields::table( $view, array(), array(), '', true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields and ListHtml
 		echo '<p class="submit">';
 		// A plain button: the form is shown on the site too, where the admin's button function is not
 		$view->changeable && printf( '<button type="submit" class="button button-primary wp-element-button">%s</button>', esc_html( Texts::t( 'action_save_changes' ) ) );

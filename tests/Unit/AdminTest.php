@@ -175,7 +175,25 @@ describe('item of a list', function () {
             ->and($manager)->toContain('name="w4os[about]"', 'name="w4os[role]"', 'name="w4os[status]"');
     });
 
-    test('someone else changes nothing of it', function () {
+    test('what the viewer does not change shows as its list shows it: no input, a date as a date', function () {
+        $form = contract()->itemOf('avatars');
+        $item = ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace', 'created' => 1795000000, 'about' => 'First programmer.'];
+        $html = Fields::table(FormView::of($form, $item, null, true, 250), [], [], '', true);
+
+        expect($html)->toContain('data-w4os-field="name"', 'Ada Lovelace', 'aaaaaaaa-0000-4000-8000-000000000001', 'name="w4os[about]"')
+            ->not->toContain('name="w4os[name]"', 'name="w4os[uuid]"', 'name="w4os[created]"', '>1795000000<', 'value="1795000000"');
+    });
+
+    test('the groups of an item are sub-tabs, each a panel of the one form', function () {
+        $form = contract()->itemOf('avatars');
+        $html = Fields::table(FormView::of($form, ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace'], null, true, 250), [], [], '', true);
+
+        expect($html)->toContain('<ul class="subsubsub w4os-groups">', 'data-w4os-group-link="account"', 'id="w4os-group-account" data-w4os-group="account"')
+            ->and(substr_count($html, 'data-w4os-group="'))->toBe(count($form['groups']));
+    });
+
+    test('someone else changes nothing of it'
+, function () {
         $view = FormView::of(contract()->itemOf('avatars'), ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace'], 'bbbbbbbb-0000-4000-8000-000000000002', false, 0);
 
         expect($view->changeable)->toBeFalse();
