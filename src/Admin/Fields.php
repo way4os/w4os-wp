@@ -132,6 +132,10 @@ final class Fields {
 		$name     = $posted ?? self::POSTED . '[' . $field['name'] . ']';
 		$type     = (string) ( $field['type'] ?? 'string' );
 		$disabled = $editable ? '' : ' disabled';
+		// The address of a page for people: a page of the site, the helpers and their path, or another address
+		if ( 'web-address' === $type ) {
+			return self::webAddress( $field, is_array( $value ) ? $value : array( 'url' => (string) ( $value ?? '' ) ), $name, $id, $disabled );
+		}
 		// A database: its parts, each its input, after its Use default
 		if ( 'connection-string' === $type ) {
 			$value = is_array( $value ) ? $value : array();
@@ -233,6 +237,62 @@ final class Fields {
 					isset( $field['pattern'] ) ? ' pattern="' . esc_attr( (string) $field['pattern'] ) . '"' : ''
 				);
 		}
+	}
+
+	/**
+	 * A field `web-address`: its ways as choices, and under them what the way chosen takes: a page of the site among its pages
+	 * (its address is what is posted), the path under the base of the helpers, or an address typed.
+	 *
+	 * @param array<string,mixed> $field
+	 * @param array<string,mixed> $value its way, url, path and the base of the helpers
+	 */
+	private static function webAddress( array $field, array $value, string $name, string $id, string $disabled ): string {
+		$ways = (array) ( $field['ways'] ?? array() );
+		$base = (string) ( $value['base'] ?? '' );
+		// Without helpers, no way through them
+		if ( '' === $base ) {
+			unset( $ways['helpers'] );
+		}
+		$way   = (string) ( $value['way'] ?? '' );
+		$way   = isset( $ways[ $way ] ) ? $way : (string) array_key_first( $ways );
+		$url   = (string) ( $value['url'] ?? '' );
+		$parts = array();
+		if ( isset( $ways['page'] ) ) {
+			$options = '<option value=""></option>';
+			$found   = false;
+			foreach ( get_pages() as $page ) {
+				$address  = (string) get_permalink( $page );
+				$chosen   = 'page' === ( $value['way'] ?? '' ) && untrailingslashit( $address ) === untrailingslashit( $url );
+				$found    = $found || $chosen;
+				$options .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $address ), $chosen ? ' selected' : '', esc_html( str_repeat( '— ', count( get_post_ancestors( $page ) ) ) . get_the_title( $page ) ) );
+			}
+			// An address of the site that is no page of its list stays what it is
+			'page' === ( $value['way'] ?? '' ) && ! $found && '' !== $url && $options .= sprintf( '<option value="%1$s" selected>%1$s</option>', esc_attr( $url ) );
+			$parts['page'] = sprintf( '<select id="%s-page" name="%s[page]"%s>%s</select>', esc_attr( $id ), esc_attr( $name ), $disabled, $options );
+		}
+		if ( isset( $ways['helpers'] ) ) {
+			$parts['helpers'] = '<code>' . esc_html( $base ) . '</code>' . sprintf( '<input type="text" class="regular-text" id="%s-path" name="%s[path]" value="%s" placeholder="%s"%s>', esc_attr( $id ), esc_attr( $name ), esc_attr( 'helpers' === ( $value['way'] ?? '' ) ? (string) ( $value['path'] ?? '' ) : '' ), esc_attr( (string) ( $field['helpersPath'] ?? '' ) ), $disabled );
+		}
+		if ( isset( $ways['url'] ) ) {
+			$example      = self::placeholder( $field );
+			$parts['url'] = sprintf( '<input type="url" class="regular-text code" id="%s-url" name="%s[url]" value="%s"%s%s>', esc_attr( $id ), esc_attr( $name ), esc_attr( 'url' === ( $value['way'] ?? '' ) ? $url : '' ), null === $example ? '' : ' placeholder="' . esc_attr( $example ) . '"', $disabled );
+		}
+		$html = '<fieldset class="w4os-web-address">';
+		foreach ( $ways as $key => $label ) {
+			$html .= sprintf(
+				'<p><label><input type="radio" name="%s[way]" value="%s"%s%s> %s</label><span class="w4os-way" data-w4os-way="%s"%s>%s</span></p>',
+				esc_attr( $name ),
+				esc_attr( (string) $key ),
+				$disabled,
+				$key === $way ? ' checked' : '',
+				esc_html( Texts::t( (string) $label ) ),
+				esc_attr( (string) $key ),
+				$key === $way ? '' : ' hidden',
+				$parts[ $key ] ?? ''
+			);
+		}
+
+		return $html . '</fieldset>';
 	}
 
 	/**

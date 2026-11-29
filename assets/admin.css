@@ -70,3 +70,6 @@
 .w4os-health-is-unset .dashicons { color: #a7aaad; }
 .w4os-parameters { margin: .5em 0 0; font-weight: 400; }
 .w4os-parameters li { margin: .2em 0; }
+/* The address of a page: its ways, what the one chosen takes beside it */
+.w4os-web-address p { margin: 0 0 .5em; display: flex; flex-wrap: wrap; align-items: center; gap: .5em 1em; min-height: 30px; }
+.w4os-web-address label { min-width: 13em; }

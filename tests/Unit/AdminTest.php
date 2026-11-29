@@ -255,7 +255,33 @@ describe('form of the engine', function () {
             ->toMatch('/name="w4os\[provide\]"[^>]* disabled/');
     });
 
-    test('what each choice of a menu means is a list, a choice a line', function () {
+    test('the address of a page is set three ways: a page of the site, the helpers and a path, or another address', function () {
+        Functions\when('get_pages')->justReturn([(object) ['ID' => 7, 'post_title' => 'People'], (object) ['ID' => 9, 'post_title' => 'Search']]);
+        Functions\when('get_permalink')->alias(fn ($page) => 'https://site.test/'.strtolower($page->post_title).'/');
+        Functions\when('get_the_title')->alias(fn ($page) => $page->post_title);
+        Functions\when('get_post_ancestors')->justReturn([]);
+        Functions\when('untrailingslashit')->alias(fn ($text) => rtrim($text, '/'));
+        $form = contract()->settingsOf('search');
+        $field = array_column($form['fields'], null, 'name')['webSearchUrl'];
+        $html = Fields::table(FormView::of($form, ['provide' => true, 'webSearchUrl' => ['way' => 'page', 'url' => 'https://site.test/search', 'path' => 'search', 'base' => 'https://site.test/helpers/']], null, true, 250));
+
+        expect($html)->toContain('name="w4os[webSearchUrl][way]" value="page" checked', 'name="w4os[webSearchUrl][way]" value="helpers"', 'name="w4os[webSearchUrl][way]" value="url"')
+            ->toContain('<option value="https://site.test/search/" selected>Search</option>', '<option value="https://site.test/people/">People</option>')
+            ->toContain('<code>https://site.test/helpers/</code>', 'name="w4os[webSearchUrl][path]"', 'placeholder="'.$field['helpersPath'].'"', 'name="w4os[webSearchUrl][url]"')
+            ->toContain(Texts::t($field['ways']['page']), Texts::t($field['ways']['url']));
+    });
+
+    test('a grid without helpers is not offered their way, an address typed is kept', function () {
+        Functions\when('get_pages')->justReturn([]);
+        Functions\when('untrailingslashit')->alias(fn ($text) => rtrim($text, '/'));
+        $html = Fields::table(FormView::of(contract()->settingsOf('search'), ['provide' => false, 'webSearchUrl' => ['way' => 'url', 'url' => 'https://2do.directory/charm/search', 'path' => '', 'base' => '']], null, true, 250));
+
+        expect($html)->toContain('name="w4os[webSearchUrl][way]" value="url" checked', 'value="https://2do.directory/charm/search"')
+            ->not->toContain('name="w4os[webSearchUrl][way]" value="helpers"', 'name="w4os[webSearchUrl][path]"');
+    });
+
+    test('what each choice of a menu means is a list, a choice a line'
+, function () {
         $form = contract()->settingsOf('models');
         $at = array_search('match', array_column($form['fields'], 'name'), true);
         $options = $form['fields'][$at]['options'];

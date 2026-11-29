@@ -56,6 +56,16 @@
 		}
 	} );
 
+	// The address of a page: what the way chosen takes is shown, the rest hidden
+	document.addEventListener( 'change', function ( event ) {
+		var address = event.target.closest && event.target.closest( '.w4os-web-address' );
+		if ( address && event.target.type === 'radio' ) {
+			address.querySelectorAll( '[data-w4os-way]' ).forEach( function ( part ) {
+				part.hidden = part.dataset.w4osWay !== event.target.value;
+			} );
+		}
+	} );
+
 	document.addEventListener( 'click', function ( event ) {
 		var link = event.target.closest( '[data-w4os-ask]' );
 		link && ! window.confirm( link.dataset.w4osAsk ) && event.preventDefault();

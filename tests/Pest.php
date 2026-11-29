@@ -22,6 +22,8 @@ uses()->beforeEach(function () {
     Monkey\Functions\stubTranslationFunctions();
     Monkey\Functions\stubs([
         'determine_locale' => 'en_US',
+        'get_pages' => fn () => [],
+        'untrailingslashit' => fn ($text) => rtrim((string) $text, '/'),
         'number_format_i18n' => fn ($number) => (string) $number,
         'wp_unslash' => fn ($value) => $value,
         'sanitize_title' => fn ($value) => strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', $value)),
