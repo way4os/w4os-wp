@@ -114,7 +114,7 @@ final class ListTable extends \WP_List_Table {
 	public function prepare_items() {
 		$list = self::described( $this->type );
 		if ( null === $list ) {
-			$this->error = __( 'The engine does not describe this list.', 'w4os' );
+			$this->error = Texts::t( 'list_not_described' );
 
 			return;
 		}
@@ -300,14 +300,14 @@ final class ListTable extends \WP_List_Table {
 		}
 		if ( '' !== $html ) {
 			echo '<div class="alignleft actions">' . $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
-			submit_button( __( 'Filter', 'w4os' ), '', 'filter_action', false );
+			submit_button( Texts::t( 'action_filter' ), '', 'filter_action', false );
 			echo '</div>';
 		}
 	}
 
 	public function no_items() {
 		$empty = (string) ( $this->view->list['texts']['empty'] ?? '' );
-		echo esc_html( '' === $empty ? __( 'Nothing to show.', 'w4os' ) : Texts::t( $empty ) );
+		echo esc_html( Texts::t( '' === $empty ? 'list_empty' : $empty ) );
 	}
 
 	/**

@@ -96,7 +96,7 @@ final class Pages {
 	private static function own( array $page ): string {
 		$part = (array) ( $page['parts'][0] ?? array() );
 		if ( 'list' === ( $part['kind'] ?? '' ) ) {
-			return __( 'List', 'w4os' );
+			return Texts::t( 'admin_menu_list' );
 		}
 		$sections = (array) ( $part['sections'] ?? array() );
 		if ( 'settings' === ( $part['kind'] ?? '' ) && 1 === count( $sections ) && 1 === count( (array) $page['parts'] ) ) {
@@ -189,7 +189,7 @@ final class Pages {
 			$parts = Connection::get()->configured() ? Layout::parts( $slug, self::tab( $slug ) ) : array();
 			'dashboard' === self::kind( $parts ) && print( Dashboard::notices( (array) $parts[0] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Dashboard
 		} elseif ( current_user_can( self::CAPABILITY ) && ! Connection::get()->configured() ) {
-			printf( '<div class="notice notice-warning"><p><strong>w4os</strong>: %s <a href="%s">%s</a></p></div>', esc_html__( 'The site is not connected to a grid yet.', 'w4os' ), esc_url( OwnSettings::url() ), esc_html__( 'Connect it', 'w4os' ) );
+			printf( '<div class="notice notice-warning"><p><strong>w4os</strong>: %s <a href="%s">%s</a></p></div>', esc_html( Texts::t( 'site_not_connected' ) ), esc_url( OwnSettings::url() ), esc_html( Texts::t( 'site_connect' ) ) );
 		}
 	}
 }

@@ -157,7 +157,7 @@ final class OwnSettings {
 			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html__( 'The built-in engine is missing. Install the plugin from its release zip.', 'w4os' ) );
 		}
 		if ( 'bundled' === $settings['engine'] && ! extension_loaded( 'pdo_mysql' ) ) {
-			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html__( 'A database connection requires the PHP extension pdo_mysql, missing on this server.', 'w4os' ) );
+			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( Texts::t( 'site_needs_pdo_mysql' ) ) );
 		}
 		if ( ! $connection->configured() ) {
 			return;
@@ -166,8 +166,7 @@ final class OwnSettings {
 			$engine = $connection->engine();
 			printf(
 				'<div class="notice notice-success inline"><p>%s</p></div>',
-				/* translators: 1: the name of the grid, 2: its login address */
-				esc_html( sprintf( __( 'Connected to %1$s (%2$s).', 'w4os' ), $engine->gridName(), $engine->loginUri() ) )
+				esc_html( Texts::t( 'site_connected', array( $engine->gridName(), $engine->loginUri() ) ) )
 			);
 		} catch ( EngineException $e ) {
 			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( Texts::error( $e ) ) );

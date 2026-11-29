@@ -44,8 +44,7 @@ final class HealthPage {
 		}
 		$time = (int) ( is_numeric( $health['checkedAt'] ) ? $health['checkedAt'] : strtotime( (string) $health['checkedAt'] ) );
 
-		/* translators: %s: a date and time */
-		return sprintf( __( 'Last checked: %s', 'w4os' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time ) );
+		return Texts::t( 'admin_health_checked', array( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $time ) ) );
 	}
 
 	public static function render(): void {
@@ -63,7 +62,7 @@ final class HealthPage {
 			esc_html( HealthReport::summary( $errors, $warnings, Texts::t( ... ) ) ),
 			esc_html( self::checked( $health ) ),
 			esc_url( wp_nonce_url( add_query_arg( 'w4os_refresh', 1 ), 'w4os-health' ) ),
-			esc_html__( 'Check again', 'w4os' )
+			esc_html( Texts::t( 'admin_health_check' ) )
 		);
 		foreach ( (array) ( $health['groups'] ?? array() ) as $group ) {
 			$group = (array) $group;

@@ -117,10 +117,10 @@ final class SettingsPage {
 				if ( 'bundled' === Connection::get()->channel() && $e->answered() ) {
 					// The engine in the plugin has no file of the grid: these settings are read and changed through the API of its engine
 					$mixed || $body .= sprintf(
-						'<div class="notice notice-info inline"><p>%s <a href="%s">%s</a></p></div>',
-						esc_html__( 'Not available with a database connection: these settings are in the grid\'s .ini files. Switch to an Engine API connection to edit them here.', 'w4os' ),
+						'<div class="notice notice-info inline"><p>%s</p><p><a href="%s">%s</a></p></div>',
+						\W4OS\Views\Notice::html( Texts::t( 'settings_need_api' ) ),
 						esc_url( OwnSettings::url() ),
-						esc_html__( 'Connection settings', 'w4os' )
+						esc_html( Texts::t( 'admin_connection_settings' ) )
 					);
 					continue;
 				}
@@ -128,7 +128,7 @@ final class SettingsPage {
 				continue;
 			}
 			if ( null === $form ) {
-				$mixed || $body .= sprintf( '<div class="notice notice-warning inline"><p>%s</p></div>', esc_html__( 'The engine does not describe these settings.', 'w4os' ) );
+				$mixed || $body .= sprintf( '<div class="notice notice-warning inline"><p>%s</p></div>', esc_html( Texts::t( 'settings_not_described' ) ) );
 				continue;
 			}
 			[ 'described' => $described, 'view' => $view, 'meta' => $meta ] = $form;
