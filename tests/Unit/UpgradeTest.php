@@ -45,15 +45,31 @@ describe('services of a 2.x site', function () {
         expect(Upgrade::services(fn ($name) => $options[$name] ?? null))->toBe([
             'search' => ['provide' => true],
             'economy' => ['provide' => true, 'currencyRate' => 4],
-            'guide' => ['provide' => true, 'guideSource' => 'https://site.test/destinations'],
+            'guide' => ['destinationGuide' => ['way' => 'helpers'], 'guideSource' => 'https://site.test/destinations'],
             'models' => ['match' => 'any', 'pattern' => 'Default'],
         ]);
+    });
+
+    test('a service the site provided is an address its helpers serve, one it did not provide is nothing', function () {
+        expect(Upgrade::services(fn ($name) => ['w4os_provide_asset_server' => '1'][$name] ?? null))->toBe(['assets' => ['assetsUrl' => ['way' => 'helpers']]])
+            ->and(Upgrade::services(fn ($name) => ['w4os_provide_asset_server' => '0', 'w4os-guide' => ['provide' => 0]][$name] ?? null))->toBe([]);
+    });
+
+    test('such an address differs when the grid has it elsewhere, a page of the site showing the guide included in the site', function () {
+        $had = ['assets' => ['assetsUrl' => ['way' => 'helpers']], 'guide' => ['destinationGuide' => ['way' => 'helpers']]];
+        $elsewhere = ['way' => 'url', 'url' => 'https://yourgrid.org/assets', 'path' => '', 'base' => ''];
+
+        expect(Upgrade::differences($had, ['assets' => ['assetsUrl' => ['way' => 'helpers', 'path' => 'assets']], 'guide' => ['destinationGuide' => ['way' => 'page', 'url' => 'https://example.org/guide']]]))->toBe([])
+            ->and(Upgrade::differences($had, ['assets' => ['assetsUrl' => $elsewhere], 'guide' => ['destinationGuide' => ['way' => '']]]))->toBe([
+                'assets' => ['assetsUrl' => ['was' => ['way' => 'helpers'], 'is' => $elsewhere]],
+                'guide' => ['destinationGuide' => ['was' => ['way' => 'helpers'], 'is' => ['way' => '']]],
+            ]);
     });
 
     test('what the grid has otherwise is told, field by field', function () use ($options) {
         $had = Upgrade::services(fn ($name) => $options[$name] ?? null);
         $grid = ['search' => ['provide' => false], 'economy' => ['provide' => true, 'currencyRate' => 10],
-            'guide' => ['provide' => true, 'guideSource' => 'https://site.test/destinations'], 'models' => ['match' => 'any', 'pattern' => 'Default', 'list' => []]];
+            'guide' => ['destinationGuide' => ['way' => 'helpers', 'path' => 'guide'], 'guideSource' => 'https://site.test/destinations'], 'models' => ['match' => 'any', 'pattern' => 'Default', 'list' => []]];
 
         expect(Upgrade::differences($had, $grid))->toBe([
             'search' => ['provide' => ['was' => true, 'is' => false]],

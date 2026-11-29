@@ -77,8 +77,19 @@ final class UpgradePanel {
 		exit;
 	}
 
-	/** A value as the panel shows it. */
-	private static function shown( mixed $value ): string {
+	/**
+	 * A value as the panel shows it.
+	 *
+	 * @param array<string,mixed> $field the field it is of, as the contract describes it
+	 */
+	private static function shown( mixed $value, array $field = array() ): string {
+		// An address: the way it is given in, as its field names it, and the address typed
+		if ( is_array( $value ) && array_key_exists( 'way', $value ) ) {
+			$way = (string) $value['way'];
+
+			return 'url' === $way ? (string) ( $value['url'] ?? '' ) : ( isset( $field['ways'][ $way ] ) ? Texts::t( (string) $field['ways'][ $way ] ) : $way );
+		}
+
 		return match ( true ) {
 			is_bool( $value )  => $value ? Texts::t( 'yes' ) : Texts::t( 'no' ),
 			is_array( $value ) => implode( ', ', array_map( 'strval', $value ) ),
@@ -99,14 +110,15 @@ final class UpgradePanel {
 		wp_nonce_field( 'w4os-upgrade' );
 		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Setting', 'w4os' ) . '</th><th>' . esc_html__( 'Previous value', 'w4os' ) . '</th><th>' . esc_html__( 'New value', 'w4os' ) . '</th></tr></thead><tbody>';
 		foreach ( $differences as $group => $fields ) {
-			$labels = array_column( (array) ( $forms[ $group ]['fields'] ?? array() ), 'label', 'name' );
+			$described = array_column( (array) ( $forms[ $group ]['fields'] ?? array() ), null, 'name' );
+			$labels    = array_column( $described, 'label', 'name' );
 			foreach ( $fields as $field => $values ) {
 				printf(
 					'<tr><th scope="row">%1$s: %2$s</th><td><p>%3$s</p><button class="button" name="w4os_upgrade" value="previous:%5$s">%6$s</button></td><td><p>%4$s</p><button class="button" name="w4os_upgrade" value="new:%5$s">%7$s</button></td></tr>',
 					esc_html( Texts::t( (string) ( $forms[ $group ]['menu'] ?? $group ) ) ),
 					esc_html( isset( $labels[ $field ] ) ? Texts::t( (string) $labels[ $field ] ) : $field ),
-					esc_html( self::shown( $values['was'] ) ),
-					esc_html( self::shown( $values['is'] ) ),
+					esc_html( self::shown( $values['was'], (array) ( $described[ $field ] ?? array() ) ) ),
+					esc_html( self::shown( $values['is'], (array) ( $described[ $field ] ?? array() ) ) ),
 					esc_attr( "$group.$field" ),
 					esc_html__( 'Keep previous value', 'w4os' ),
 					esc_html__( 'Apply new value', 'w4os' )

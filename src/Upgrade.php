@@ -83,8 +83,9 @@ final class Upgrade {
 				+ ( $had( 'w4os_currency_rate' ) ? array( 'currencyRate' => (int) $option( 'w4os_currency_rate' ) ) : array() ),
 			'offline' => ( $had( 'w4os_provide_offline_messages' ) ? array( 'provide' => $on( $option( 'w4os_provide_offline_messages' ) ) ) : array() )
 				+ ( $had( 'w4os_offline_sender' ) ? array( 'mailSender' => trim( (string) $option( 'w4os_offline_sender' ) ) ) : array() ),
-			'assets'  => $had( 'w4os_provide_asset_server' ) ? array( 'provide' => $on( $option( 'w4os_provide_asset_server' ) ) ) : array(),
-			'guide'   => ( isset( $guide['provide'] ) ? array( 'provide' => $on( $guide['provide'] ) ) : array() )
+			// A service the site provided is one its helpers serve; 2.x kept no address for one it did not provide
+			'assets'  => $on( $option( 'w4os_provide_asset_server' ) ) ? array( 'assetsUrl' => array( 'way' => 'helpers' ) ) : array(),
+			'guide'   => ( $on( $guide['provide'] ?? null ) ? array( 'destinationGuide' => array( 'way' => 'helpers' ) ) : array() )
 				+ ( '' !== trim( (string) ( $guide['source'] ?? '' ) ) ? array( 'guideSource' => trim( (string) $guide['source'] ) ) : array() ),
 			'models'  => ( isset( $models['match'] ) && in_array( $models['match'], array( 'first', 'last', 'any', 'uuid' ), true ) ? array( 'match' => (string) $models['match'] ) : array() )
 				+ ( '' !== trim( (string) ( $models['name'] ?? '' ) ) ? array( 'pattern' => trim( (string) $models['name'] ) ) : array() )
@@ -93,6 +94,12 @@ final class Upgrade {
 
 		return array_filter( $groups );
 	}
+
+	/** The ways of an address by which the site itself serves it, by field: the grid having one of them is no difference. */
+	private const SERVED = array(
+		'assetsUrl'        => array( 'helpers' ),
+		'destinationGuide' => array( 'helpers', 'page' ),
+	);
 
 	/**
 	 * What 2.x had that the grid has otherwise now, by group: each field with its value in 2.x and in the grid.
@@ -110,6 +117,14 @@ final class Upgrade {
 					continue;
 				}
 				$is   = $current[ $group ][ $field ];
+				// An address the site served: the same while the grid has it by a way of the site
+				if ( is_array( $was ) && isset( $was['way'] ) ) {
+					in_array( (string) ( ( (array) $is )['way'] ?? '' ), self::SERVED[ $field ] ?? array( $was['way'] ), true ) || $differences[ $group ][ $field ] = array(
+						'was' => $was,
+						'is'  => $is,
+					);
+					continue;
+				}
 				$same = is_bool( $was ) ? $was === (bool) $is : ( is_array( $was ) ? array_values( (array) $is ) == $was : (string) $was === (string) ( $is ?? '' ) ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual -- lists compared by value
 				$same || $differences[ $group ][ $field ] = array(
 					'was' => $was,
