@@ -78,8 +78,7 @@
     },
     "autoload": {
         "psr-4": {
-            "W4OS\\WP\\": "src/",
-            "W4OS\\Bridge\\": "src/Bridge/"
+            "W4OS\\WP\\": "src/"
         }
     },
     "scripts": {

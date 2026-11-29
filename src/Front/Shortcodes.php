@@ -2,8 +2,8 @@
 
 namespace W4OS\WP\Front;
 
-use W4OS\Bridge\BlockUnavailable;
-use W4OS\Bridge\Blocks;
+use W4OS\Views\BlockUnavailable;
+use W4OS\Views\Blocks;
 use W4OS\Engine\Client\EngineException;
 use W4OS\Helpers\View\View;
 use W4OS\WP\Access;

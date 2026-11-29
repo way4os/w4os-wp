@@ -11,8 +11,7 @@ table, shortcodes and blocks, users, options.
 | --- | --- |
 | `w4os.php` | Header, requirements, autoload, `Plugin::boot()` |
 | `src/Plugin.php` | Every hook of the plugin |
-| `src/Connection.php` | The engine from the options: its API with a key, or the bundled engine |
-| `src/Bridge/` | Engine client, plain PHP, the same as grav-plugin-w4os' (see its README) |
+| `src/Connection.php` | The engine from the options: its API with a key, or the bundled engine. The client classes are the shared ones (`W4OS\Engine\Client`, `W4OS\Helpers\Embedded`, `W4OS\Views`) |
 | `src/Admin/` | Menu (`Pages`), one form renderer (`Fields`, `SettingsPage`), one list table (`ListTable`), status, connection, shortcodes |
 | `src/Front/` | Shortcodes, editor blocks, profile page and its forms, pictures, helpers under their slug |
 | `src/Users/SignIn.php` | Avatars as WordPress users |

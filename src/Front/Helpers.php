@@ -2,6 +2,7 @@
 
 namespace W4OS\WP\Front;
 
+use W4OS\Helpers\Embedded;
 use W4OS\WP\Connection;
 
 /**
@@ -28,9 +29,9 @@ final class Helpers {
 			return;
 		}
 		$connection = Connection::get();
-		$bundled    = $connection->configured() ? $connection->bundled() : null;
 		try {
-			if ( null === $bundled || ! $bundled->serves( $path, $prefix ) ) {
+			$grid = $connection->configured() ? $connection->bundled()?->grid() : null;
+			if ( null === $grid || ! Embedded::serves( $grid, $path, $prefix ) ) {
 				return;
 			}
 		} catch ( \Throwable ) {
@@ -44,7 +45,7 @@ final class Helpers {
 		$_COOKIE  = wp_unslash( $_COOKIE );
 		$_REQUEST = wp_unslash( $_REQUEST );
 		// phpcs:enable
-		if ( $bundled->serveHelpers() ) {
+		if ( Embedded::serve( static fn ( string $nick ) => $grid ) ) {
 			exit;
 		}
 		// An address the helpers have no route for is the site's: WordPress answers it its own way

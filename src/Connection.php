@@ -2,9 +2,9 @@
 
 namespace W4OS\WP;
 
-use W4OS\Bridge\BlockUnavailable;
-use W4OS\Bridge\Blocks;
-use W4OS\Bridge\Bundled;
+use W4OS\Views\BlockUnavailable;
+use W4OS\Views\Blocks;
+use W4OS\Engine\Client\Bundled;
 use W4OS\Engine\Client\Engine;
 use W4OS\Engine\Client\EngineException;
 use W4OS\Views\Contract;
@@ -119,19 +119,26 @@ final class Connection {
 		);
 	}
 
+	/** Whether the plugin has the engine and the helpers it bundles (its vendor folder: the release zip, or composer install). */
+	public static function bundles(): bool {
+		return class_exists( Bundled::class ) && class_exists( \W4OS\Helpers\Embedded::class );
+	}
+
 	/**
 	 * The engine and the helpers the plugin bundles, used as libraries: the engine of a site without the API of its grid, and the
 	 * helpers of any site that has no others (their blocks). With the API, the grid is the one the engine of its machine describes;
 	 * else the one described from its login address. Null when the plugin has no vendor folder.
 	 */
 	public function bundled(): ?Bundled {
-		if ( null !== $this->bundled || ! Bundled::available() ) {
+		if ( null !== $this->bundled || ! self::bundles() ) {
 			return $this->bundled;
 		}
 		$port     = trim( (string) $this->settings['db_port'] );
 		$settings = array(
 			'login'    => trim( (string) $this->settings['login'] ),
 			'grid'     => trim( (string) $this->settings['grid'] ),
+			// Where the site serves the helpers: the base of the addresses they answer
+			'helpers'  => home_url( '/' . Front\Helpers::slug() ),
 			'database' => array(
 				'host'     => trim( (string) $this->settings['db_host'] ),
 				'name'     => trim( (string) $this->settings['db_name'] ),
@@ -262,8 +269,9 @@ final class Connection {
 		[ $name, $args ] = $asked;
 		$helpers         = rtrim( trim( (string) $this->settings['helpers_url'] ), '/' );
 		$bundled         = '' === $helpers ? $this->bundled() : null;
-		if ( null !== $bundled ) {
-			$made = $bundled->rendered( $name, $args );
+		$grid            = $bundled?->grid();
+		if ( null !== $grid ) {
+			$made = \W4OS\Helpers\Embedded::rendered( $grid, $name, $args );
 		} elseif ( '' !== $helpers ) {
 			$answer = wp_remote_get(
 				Blocks::url( $helpers, $name, $args ),

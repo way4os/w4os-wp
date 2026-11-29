@@ -1,7 +1,7 @@
 <?php
 
 use Brain\Monkey\Functions;
-use W4OS\Bridge\Blocks;
+use W4OS\Views\Blocks;
 use W4OS\WP\Front\AccountForms;
 use W4OS\WP\Front\BlockTypes;
 use W4OS\WP\Front\Pictures;

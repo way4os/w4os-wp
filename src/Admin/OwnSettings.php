@@ -2,7 +2,6 @@
 
 namespace W4OS\WP\Admin;
 
-use W4OS\Bridge\Bundled;
 use W4OS\Engine\Client\EngineException;
 use W4OS\Views\Contract;
 use W4OS\Views\FormView;
@@ -154,7 +153,7 @@ final class OwnSettings {
 	public static function check(): void {
 		$connection = Connection::get();
 		$settings   = $connection->settings();
-		if ( 'bundled' === $settings['engine'] && ! Bundled::available() ) {
+		if ( 'bundled' === $settings['engine'] && ! Connection::bundles() ) {
 			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html__( 'The built-in engine is missing. Install the plugin from its release zip.', 'w4os' ) );
 		}
 		if ( 'bundled' === $settings['engine'] && ! extension_loaded( 'pdo_mysql' ) ) {
