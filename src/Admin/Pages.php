@@ -2,6 +2,7 @@
 
 namespace W4OS\WP\Admin;
 
+use W4OS\WP\Access;
 use W4OS\WP\Connection;
 use W4OS\WP\Notices;
 use W4OS\WP\Routes;
@@ -195,12 +196,40 @@ final class Pages {
 		wp_enqueue_script( 'w4os-admin', plugins_url( 'assets/admin.js', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION, true );
 	}
 
+	/**
+	 * The notices the engine has for every page of the admin (`x-admin.notices`: a restart that is needed...), for who manages
+	 * the grid: each a notice of WordPress under the name of the plugin, in the words of the catalog, a command shown as code.
+	 */
+	public static function engineNotices(): string {
+		$connection = Connection::get();
+		if ( ! $connection->configured() || ! Access::manager() ) {
+			return '';
+		}
+		try {
+			$listed = $connection->contract()->adminOf()['notices'] ?? null;
+			if ( ! is_array( $listed ) || ! isset( $listed['path'] ) ) {
+				return '';
+			}
+			$notices = \W4OS\Views\Notice::listed( $connection->engine()->call( (string) ( $listed['method'] ?? 'GET' ), (string) $listed['path'] ) );
+		} catch ( \W4OS\Engine\Client\EngineException ) {
+			// An engine that cannot tell has no notice; what is wrong with it is told elsewhere
+			return '';
+		}
+		$html = '';
+		foreach ( $notices as $notice ) {
+			$html .= sprintf( '<div class="notice notice-%s w4os-engine-notice"><p><strong>w4os:</strong> %s</p></div>', esc_attr( $notice['level'] ), \W4OS\Views\Notice::html( Texts::notice( $notice ) ) );
+		}
+
+		return $html;
+	}
+
 	/** The notices of the plugin on its pages; everywhere in the admin, that the grid is not connected yet. */
 	public static function notices(): void {
 		$screen = get_current_screen();
 		$ours   = null !== $screen && str_contains( (string) $screen->id, 'w4os' );
 		if ( $ours ) {
 			echo Notices::take(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Notices
+			echo self::engineNotices(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by engineNotices()
 			// The notices the contract gives its dashboard, on that page
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a page is read
 			$slug  = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';

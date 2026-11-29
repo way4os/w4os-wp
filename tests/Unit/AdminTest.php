@@ -9,6 +9,7 @@ use W4OS\WP\Admin\ListTable;
 use Brain\Monkey\Functions;
 use W4OS\WP\Admin\Layout;
 use W4OS\WP\Admin\OwnSettings;
+use W4OS\WP\Admin\Pages;
 use W4OS\WP\Admin\SettingsPage;
 use W4OS\WP\Texts;
 
@@ -215,6 +216,34 @@ describe('health notice', function () {
         expect(Dashboard::health([]))->toContain('notice-warning', '<strong>w4os:</strong> 1 ');
         $reports(['ok']);
         expect(Dashboard::health([]))->toBe('');
+    });
+});
+
+describe('notices of the engine', function () {
+    test('each is a notice of WordPress under the name of the plugin, its command as code, for who manages the grid', function () {
+        site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api'], 'w4os_secrets' => ['api_key' => 'key']]);
+        Functions\when('get_transient')->justReturn(false);
+        Functions\when('set_transient')->justReturn(true);
+        Functions\when('update_option')->justReturn(true);
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('is_user_logged_in')->justReturn(true);
+        Functions\when('current_user_can')->justReturn(true);
+        Functions\when('wp_remote_request')->alias(fn (string $url) => ['body' => json_encode(str_ends_with($url, '/openapi.json') ? W4OS\Engine\Api\Contract::document()
+            : ['data' => [['type' => 'notices', 'id' => 'n', 'attributes' => ['level' => 'warning', 'kind' => 'restart', 'code' => 'grid-info-differs', 'params' => ['settings' => 'welcome', 'restart' => 'opensim restart yourgrid'], 'detail' => 'x']]]])]);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([]);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(fn ($answer) => $answer['body']);
+        W4OS\WP\Connection::reset();
+        $html = Pages::engineNotices();
+
+        expect($html)->toStartWith('<div class="notice notice-warning w4os-engine-notice"><p><strong>w4os:</strong> ')
+            ->toContain('<code class="w4os-command">opensim restart yourgrid</code>', 'welcome')
+            ->and(substr_count($html, '<div class="notice'))->toBe(1);
+
+        Functions\when('current_user_can')->justReturn(false);
+        Functions\when('get_current_user_id')->justReturn(5);
+        Functions\when('get_user_meta')->justReturn('');
+        expect(Pages::engineNotices())->toBe('');
     });
 });
 
