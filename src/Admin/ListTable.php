@@ -165,7 +165,7 @@ final class ListTable extends \WP_List_Table {
 		return array(
 			't'        => static fn ( string $key, array $vars = array() ): string => Texts::t( $key, $vars ),
 			'language' => Texts::language(),
-			'picture'  => static fn ( ?string $picture, ?string $none, string $name ): string => \W4OS\Views\Picture::tag( null === $picture ? null : Routes::picturesUrl() . '/' . rawurlencode( $picture ) . '.jpg', null, 'w4os-picture', 32 ),
+			'picture'  => static fn ( ?string $picture, ?string $none, string $name ): string => \W4OS\Views\Picture::tag( null === $picture ? null : Routes::picturesUrl() . '/' . rawurlencode( $picture ) . '.jpg', Routes::silhouetteUrl( $none ), 'w4os-picture', 32 ),
 		);
 	}
 

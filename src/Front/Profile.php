@@ -115,7 +115,7 @@ final class Profile {
 		$options = array(
 			't'        => Texts::t( ... ),
 			'language' => Texts::language(),
-			'picture'  => static fn ( ?string $picture, ?string $none, string $of ): string => \W4OS\Views\Picture::tag( null === $picture ? null : Routes::picturesUrl() . '/' . rawurlencode( $picture ) . '.jpg', null, 'profile-photo', 256 ),
+			'picture'  => static fn ( ?string $picture, ?string $none, string $of ): string => \W4OS\Views\Picture::tag( null === $picture ? null : Routes::picturesUrl() . '/' . rawurlencode( $picture ) . '.jpg', Routes::silhouetteUrl( $none ), 'profile-photo', 256 ),
 			'profile'  => static fn ( string $other ): ?string => Routes::profileUrl( $other ),
 		);
 		$sections = array_column( (array) ( $page['sections'] ?? array() ), null, 'name' );

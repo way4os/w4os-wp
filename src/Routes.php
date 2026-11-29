@@ -43,4 +43,16 @@ final class Routes {
 	public static function admin( string $page = 'w4os', array $query = array() ): string {
 		return add_query_arg( array( 'page' => $page ) + $query, admin_url( 'admin.php' ) );
 	}
+
+	/**
+	 * The address of the silhouette of a person without a picture: the engine's file, served from the plugin; null without it.
+	 * Shown for a person only (`person`), never for a place.
+	 */
+	public static function silhouetteUrl( ?string $kind = 'person' ): ?string {
+		if ( 'person' !== $kind || ! class_exists( \W4OS\Engine\Assets\WebAssets::class ) ) {
+			return null;
+		}
+
+		return plugins_url( 'vendor/way4os/w4os-engine/' . \W4OS\Engine\Assets\WebAssets::PERSON_FILE, W4OS_PLUGIN_FILE );
+	}
 }
