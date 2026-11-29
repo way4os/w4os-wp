@@ -216,11 +216,11 @@ final class SignIn {
 			return $name;
 		}
 		try {
-			[ $avatars ] = Connection::get()->engine()->items( 'avatars', array( 'search' => (string) $user->user_email ) );
+			// The email of an account of the site is one the site has verified as its owner's
+			[ $own ] = Connection::get()->engine()->items( 'avatars-by-email', array( 'email' => (string) $user->user_email ) );
 		} catch ( EngineException ) {
 			return '';
 		}
-		$own = array_values( array_filter( $avatars, static fn ( array $avatar ): bool => 0 === strcasecmp( (string) ( $avatar['email'] ?? '' ), (string) $user->user_email ) ) );
 		// One avatar and one only has that email: it is theirs
 		if ( 1 !== count( $own ) ) {
 			return '';
