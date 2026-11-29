@@ -4,7 +4,8 @@
 
 	function valueOf( form, name ) {
 		var scoped = name.indexOf( ':' ) > 0 ? name.split( ':' ) : [ '', name ];
-		var posted = 'w4os' + ( scoped[ 0 ] ? '_' + scoped[ 0 ] : '' ) + '[' + scoped[ 1 ] + ']';
+		// A part of a field (`address.way`) is the input of that part
+		var posted = 'w4os' + ( scoped[ 0 ] ? '_' + scoped[ 0 ] : '' ) + '[' + scoped[ 1 ].split( '.' ).join( '][' ) + ']';
 		var inputs = form.querySelectorAll( '[name="' + posted + '"], [name="' + posted + '[]"]' );
 		var values = [];
 		inputs.forEach( function ( input ) {

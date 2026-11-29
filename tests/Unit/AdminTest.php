@@ -345,6 +345,20 @@ describe('form of the engine', function () {
             ->not->toContain('name="w4os[webSearchUrl][way]" value="helpers"', 'name="w4os[webSearchUrl][path]"');
     });
 
+    test('a field shown by the way of an address follows that part, hidden while another way is chosen', function () {
+        Functions\when('get_pages')->justReturn([]);
+        Functions\when('untrailingslashit')->alias(fn ($text) => rtrim($text, '/'));
+        $form = ['fields' => [
+            ['name' => 'page', 'type' => 'web-address', 'label' => 'settings_splash', 'ways' => ['helpers', 'url'], 'group' => '', 'access' => ['level' => 200]],
+            ['name' => 'blocks', 'type' => 'string', 'label' => 'settings_splash', 'condition' => ['page.way' => ['helpers']], 'group' => '', 'access' => ['level' => 200]],
+        ]];
+        $view = FormView::of($form, ['page' => ['way' => 'url', 'url' => 'https://yourgrid.org/splash', 'path' => '', 'base' => 'https://example.org/helpers/'], 'blocks' => ''], null, true, 250);
+
+        expect(Fields::conditions($view)['blocks'])->toBe(['page.way' => ['helpers']])
+            ->and(Fields::table($view))->toContain('name="w4os[page][way]"')->toMatch('/data-w4os-field="blocks" hidden/')
+            ->and(file_get_contents(dirname(__DIR__, 2) . '/assets/admin.js'))->toContain("split( '.' ).join( '][' )");
+    });
+
     test('what each choice of a menu means is a list, a choice a line'
 , function () {
         $form = contract()->settingsOf('models');
