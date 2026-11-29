@@ -11,40 +11,52 @@ use W4OS\WP\Connection;
 use W4OS\WP\Routes;
 
 /**
- * The shortcodes of the plugin, by the names of w4os 2.x (a page written with them keeps working): one shortcode by block of the
- * helpers, its options as attributes ([popular-places max=5]).
+ * The shortcodes the contract of the engine lists (`x-shortcodes`): each registered under its name and its aliases, showing the
+ * block of the helpers it names or the value it names, its attributes read by the rule of the engine ([popular-places max=5]).
+ * Nothing here says which shortcodes there are.
  */
 final class Shortcodes {
 
-	/** Each shortcode and the block of the helpers it shows; the names 2.x also took for some of them. */
-	public const BLOCKS = array(
-		'grid-info'         => 'grid-info',
-		'gridinfo'          => 'grid-info',
-		'grid-status'       => 'grid-status',
-		'gridstatus'        => 'grid-status',
-		'avatar-profile'    => 'profile',
-		'w4os_profile'      => 'profile',
-		'gridprofile'       => 'profile',
-		'popular-places'    => 'popular_places',
-		'web-search'        => 'search',
-		'destination-guide' => 'destination_guide',
-		'new-avatars'       => 'new_users',
-		'directory-info'    => 'directory_info',
-		'motd'              => 'motd',
-		'grid-map'          => 'map',
-	);
-
-	/** The shortcodes shown on the Shortcodes page: the first name of each block. */
-	public const LISTED = array( 'grid-info', 'grid-status', 'avatar-profile', 'popular-places', 'web-search', 'destination-guide', 'new-avatars', 'directory-info', 'motd', 'grid-map' );
+	/**
+	 * The shortcodes of the contract.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function all(): array {
+		try {
+			return Connection::get()->contract()->shortcodesOf();
+		} catch ( \Throwable ) {
+			return array();
+		}
+	}
 
 	public static function register(): void {
-		foreach ( self::BLOCKS as $tag => $block ) {
-			// A profile without a name is the profile page: the visitor's own, or the forms that sign it in or make its avatar
-			add_shortcode( $tag, static fn ( $attributes ) => 'profile' === $block ? Profile::render( Blocks::shortcodeArgs( self::named( (array) $attributes ) ) ) : self::block( $block, Blocks::shortcodeArgs( self::named( (array) $attributes ) ) ) );
+		foreach ( self::all() as $shortcode ) {
+			foreach ( array( (string) $shortcode['name'], ...array_map( 'strval', (array) ( $shortcode['aliases'] ?? array() ) ) ) as $tag ) {
+				add_shortcode( $tag, static fn ( $attributes ): string => self::render( $shortcode, self::named( (array) $attributes ) ) );
+			}
 		}
-		add_shortcode( 'base_url', static fn () => esc_url( home_url() ) );
-		add_shortcode( 'login-uri', array( self::class, 'loginUri' ) );
-		add_shortcode( 'grid-name', static fn () => esc_html( self::asked( static fn () => Connection::get()->engine()->gridName() ) ) );
+	}
+
+	/**
+	 * What a shortcode shows for what is written with it: its block of the helpers, or its value.
+	 *
+	 * @param array<string,mixed> $shortcode a shortcode of the contract
+	 * @param array<string,mixed> $written   its attributes as written
+	 */
+	public static function render( array $shortcode, array $written = array() ): string {
+		$args = \W4OS\Engine\Api\Shortcodes::argumentsOf( $shortcode, $written );
+		if ( isset( $shortcode['block'] ) ) {
+			// A profile without a name is the profile page: the visitor's own, or the forms that sign it in or make its avatar
+			return 'profile' === $shortcode['block'] ? Profile::render( $args ) : self::block( (string) $shortcode['block'], $args );
+		}
+
+		return match ( (string) ( $shortcode['value'] ?? '' ) ) {
+			'loginUri' => self::loginUri( $args ),
+			'gridName' => esc_html( self::asked( static fn () => Connection::get()->engine()->gridName() ) ),
+			'siteUrl'  => esc_url( home_url() ),
+			default    => '',
+		};
 	}
 
 	/**
@@ -72,17 +84,17 @@ final class Shortcodes {
 	}
 
 	/**
-	 * The login URI of the grid; with `add-grid`, the links that add the grid to a viewer.
+	 * The login URI of the grid; with `add_grid`, the link that adds the grid to a viewer.
 	 *
-	 * @param array<int|string,mixed>|string $attributes
+	 * @param array<string,mixed> $args the arguments of the shortcode
 	 */
-	public static function loginUri( $attributes ): string {
+	private static function loginUri( array $args ): string {
 		$uri = self::asked( static fn () => Connection::get()->engine()->loginUri() );
 		if ( '' === $uri ) {
 			return '';
 		}
 		$html = '<code class="w4os-login-uri">' . esc_html( $uri ) . '</code>';
-		if ( isset( self::named( (array) $attributes )['add-grid'] ) ) {
+		if ( ! empty( $args['add_grid'] ) ) {
 			try {
 				$links = Connection::get()->engine()->addGrid();
 			} catch ( EngineException ) {

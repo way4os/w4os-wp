@@ -29,6 +29,14 @@
 					if ( option.type === 'boolean' ) {
 						return el( components.ToggleControl, Object.assign( { checked: !! props.attributes[ option.name ] }, common ) );
 					}
+					if ( option.choices && option.choices.length ) {
+						return el( components.SelectControl, Object.assign( {
+							value: props.attributes[ option.name ] === undefined ? '' : props.attributes[ option.name ],
+							options: [ { label: '', value: '' } ].concat( option.choices.map( function ( choice ) {
+								return { label: choice, value: choice };
+							} ) ),
+						}, common ) );
+					}
 					return el( components.TextControl, Object.assign( {
 						type: option.type === 'number' ? 'number' : 'text',
 						value: props.attributes[ option.name ] === undefined ? '' : props.attributes[ option.name ],

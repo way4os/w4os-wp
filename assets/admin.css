@@ -68,3 +68,5 @@
 .w4os-health-is-error .dashicons { color: #d63638; }
 .w4os-health-is-warning .dashicons, .w4os-health-is-slow .dashicons { color: #dba617; }
 .w4os-health-is-unset .dashicons { color: #a7aaad; }
+.w4os-parameters { margin: .5em 0 0; font-weight: 400; }
+.w4os-parameters li { margin: .2em 0; }

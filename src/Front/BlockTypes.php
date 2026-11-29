@@ -2,75 +2,35 @@
 
 namespace W4OS\WP\Front;
 
-use W4OS\Bridge\Blocks;
 use W4OS\WP\Texts;
 
 /**
- * The blocks of the editor, by the names of w4os 2.x (a page made with them keeps working): each shows a block of the helpers, as
- * its shortcode does, with the same options.
+ * The blocks of the editor: one for each shortcode of the contract that shows a block of the helpers, under the same name, with
+ * the same parameters. Only their icons are the plugin's.
  */
 final class BlockTypes {
 
-	/** Each block of the editor: the block of the helpers it shows, its icon, its options. */
-	public const BLOCKS = array(
-		'grid-info'         => array(
-			'block'   => 'grid-info',
-			'icon'    => 'info-outline',
-			'options' => array( 'title', 'level' ),
-		),
-		'grid-status'       => array(
-			'block'   => 'grid-status',
-			'icon'    => 'chart-bar',
-			'options' => array( 'title', 'level' ),
-		),
-		'avatar-profile'    => array(
-			'block'   => 'profile',
-			'icon'    => 'admin-users',
-			'options' => array( 'title', 'level', 'name' ),
-		),
-		'popular-places'    => array(
-			'block'   => 'popular_places',
-			'icon'    => 'location',
-			'options' => array( 'title', 'level', 'max', 'include_hypergrid', 'include_landsales' ),
-		),
-		'web-search'        => array(
-			'block'   => 'search',
-			'icon'    => 'search',
-			'options' => array( 'title', 'level' ),
-		),
-		'destination-guide' => array(
-			'block'   => 'destination_guide',
-			'icon'    => 'location-alt',
-			'options' => array( 'title', 'level' ),
-		),
-		'new-avatars'       => array(
-			'block'   => 'new_users',
-			'icon'    => 'groups',
-			'options' => array( 'title', 'level' ),
-		),
+	/** The dashicon of the editor block of a shortcode, by its name. */
+	private const ICONS = array(
+		'grid-info'         => 'info-outline',
+		'grid-status'       => 'chart-bar',
+		'avatar-profile'    => 'admin-users',
+		'popular-places'    => 'location',
+		'web-search'        => 'search',
+		'destination-guide' => 'location-alt',
+		'new-avatars'       => 'groups',
+		'grid-map'          => 'admin-site-alt3',
 	);
 
-	/** The options of the blocks: their type in the editor, the catalog key of their label. */
-	private const OPTIONS = array(
-		'title'             => array( 'string', 'shortcode_option_title' ),
-		'level'             => array( 'string', 'shortcode_option_level' ),
-		'name'              => array( 'string', 'shortcode_option_name' ),
-		'max'               => array( 'number', 'shortcode_option_count' ),
-		'include_hypergrid' => array( 'boolean', 'shortcode_option_include_hypergrid' ),
-		'include_landsales' => array( 'boolean', 'shortcode_option_include_landsales' ),
+	/** The type of an attribute of the editor for each type of parameter. */
+	private const TYPES = array(
+		'integer' => 'number',
+		'boolean' => 'boolean',
 	);
 
-	/** The title of each block in the editor. */
-	private static function titles(): array {
-		return array(
-			'grid-info'         => __( 'Grid info', 'w4os' ),
-			'grid-status'       => __( 'Grid status', 'w4os' ),
-			'avatar-profile'    => __( 'Avatar profile', 'w4os' ),
-			'popular-places'    => __( 'Popular places', 'w4os' ),
-			'web-search'        => __( 'Web search', 'w4os' ),
-			'destination-guide' => __( 'Destinations guide', 'w4os' ),
-			'new-avatars'       => __( 'New avatars', 'w4os' ),
-		);
+	/** The name of the attribute of a parameter (`include-hypergrid`: `include_hypergrid`). */
+	private static function attribute( string $parameter ): string {
+		return str_replace( '-', '_', $parameter );
 	}
 
 	public static function register(): void {
@@ -78,39 +38,44 @@ final class BlockTypes {
 			return;
 		}
 		wp_register_script( 'w4os-blocks', plugins_url( 'assets/blocks.js', W4OS_PLUGIN_FILE ), array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render' ), W4OS_VERSION, true );
-		$titles = self::titles();
 		$editor = array();
-		foreach ( self::BLOCKS as $name => $block ) {
+		foreach ( Shortcodes::all() as $shortcode ) {
+			if ( ! isset( $shortcode['block'] ) ) {
+				continue;
+			}
+			$name       = (string) $shortcode['name'];
+			$icon       = self::ICONS[ $name ] ?? 'screenoptions';
 			$attributes = array();
 			$options    = array();
-			foreach ( $block['options'] as $option ) {
-				[ $type, $label ]      = self::OPTIONS[ $option ];
-				$attributes[ $option ] = array( 'type' => $type ) + ( 'boolean' === $type ? array( 'default' => false ) : array() );
-				$options[]             = array(
-					'name'  => $option,
-					'type'  => $type,
-					'label' => Texts::t( $label ),
+			foreach ( (array) ( $shortcode['parameters'] ?? array() ) as $parameter ) {
+				$type                     = self::TYPES[ (string) ( $parameter['type'] ?? '' ) ] ?? 'string';
+				$attribute                = self::attribute( (string) $parameter['name'] );
+				$attributes[ $attribute ] = array( 'type' => $type ) + ( 'boolean' === $type ? array( 'default' => false ) : array() );
+				$options[]                = array(
+					'name'    => $attribute,
+					'type'    => $type,
+					'label'   => Texts::t( (string) ( $parameter['label'] ?? $parameter['name'] ) ),
+					'choices' => array_values( array_map( 'strval', (array) ( $parameter['options'] ?? array() ) ) ),
 				);
 			}
 			register_block_type(
 				"w4os/$name",
 				array(
 					'api_version'     => 3,
-					'title'           => $titles[ $name ],
+					'title'           => Texts::t( (string) $shortcode['title'] ),
 					'category'        => 'widgets',
-					'icon'            => $block['icon'],
+					'icon'            => $icon,
 					'attributes'      => $attributes,
 					'supports'        => array( 'html' => false ),
 					'editor_script'   => 'w4os-blocks',
-					'render_callback' => static fn ( array $given ): string => 'profile' === $block['block'] ? Profile::render( Blocks::shortcodeArgs( self::given( $given ) ) ) : Shortcodes::block( $block['block'], Blocks::shortcodeArgs( self::given( $given ) ) ),
+					'render_callback' => static fn ( array $given ): string => Shortcodes::render( $shortcode, self::given( $given ) ),
 				)
 			);
-			$help     = 'block_' . ( 'new_users' === $block['block'] ? 'new_avatars' : str_replace( '-', '_', $block['block'] ) ) . '_help';
 			$editor[] = array(
 				'name'        => "w4os/$name",
-				'title'       => $titles[ $name ],
-				'description' => Texts::has( $help ) ? Texts::t( $help ) : '',
-				'icon'        => $block['icon'],
+				'title'       => Texts::t( (string) $shortcode['title'] ),
+				'description' => Texts::t( (string) ( $shortcode['description'] ?? '' ) ),
+				'icon'        => $icon,
 				'attributes'  => $attributes,
 				'options'     => $options,
 			);
@@ -119,7 +84,7 @@ final class BlockTypes {
 	}
 
 	/**
-	 * The attributes of a block as the options of its shortcode: a box left unchecked is no option.
+	 * The attributes of a block as the parameters of its shortcode: a box left unchecked is no parameter.
 	 *
 	 * @param array<string,mixed> $attributes
 	 * @return array<string,mixed>

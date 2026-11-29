@@ -20,25 +20,35 @@ function helpers_answer(int $status, string $html, bool $manager = false): void
     Functions\when('current_user_can')->justReturn($manager);
 }
 
+/** The shortcodes of the contract of the engine the plugin bundles. */
+function listed(): array
+{
+    return (new W4OS\Views\Contract(W4OS\Engine\Api\Contract::document()))->shortcodesOf();
+}
+
 describe('shortcodes', function () {
-    test('every shortcode of 2.x is there', function () {
-        expect(array_keys(Shortcodes::BLOCKS))->toContain('grid-info', 'gridinfo', 'grid-status', 'gridstatus', 'avatar-profile', 'w4os_profile',
-            'gridprofile', 'popular-places', 'web-search');
-    });
-
-    test('each shows a block the helpers have', function (string $tag, string $block) {
-        expect(Blocks::asked($block))->not->toBeNull();
-    })->with(fn () => array_map(fn ($tag, $block) => [$tag, $block], array_keys(Shortcodes::BLOCKS), Shortcodes::BLOCKS));
-
-    test('registered once each, with base_url and login-uri', function () {
+    test('they are the ones of the contract: each registered once under its name and its aliases, the names of 2.x among them', function () {
+        site_options(['w4os_connection' => ['engine' => 'bundled', 'login' => 'yourgrid.org:8002']]);
         $added = [];
         Functions\when('add_shortcode')->alias(function (string $tag) use (&$added) {
             $added[] = $tag;
         });
         Shortcodes::register();
+        $expected = array_merge(...array_map(fn ($shortcode) => [$shortcode['name'], ...$shortcode['aliases']], listed()));
 
-        expect($added)->toContain(...array_keys(Shortcodes::BLOCKS))->toContain('base_url', 'login-uri', 'grid-name')
-            ->and($added)->toHaveCount(count(array_unique($added)));
+        expect($added)->toBe($expected)->toHaveCount(count(array_unique($added)))
+            ->toContain('grid-info', 'gridinfo', 'grid-status', 'gridstatus', 'avatar-profile', 'w4os_profile', 'gridprofile', 'popular-places', 'web-search', 'base_url', 'login-uri', 'grid-name');
+    });
+
+    test('each shows a block the helpers have, or a value', function () {
+        foreach (listed() as $shortcode) {
+            isset($shortcode['block']) ? expect(Blocks::asked($shortcode['block']))->not->toBeNull() : expect($shortcode['value'])->toBeIn(['loginUri', 'gridName', 'siteUrl']);
+        }
+    });
+
+    test('the plugin lists no shortcode of its own', function () {
+        expect(file_get_contents(dirname(__DIR__, 2).'/src/Front/Shortcodes.php').file_get_contents(dirname(__DIR__, 2).'/src/Admin/ShortcodesPage.php'))
+            ->not->toContain("'popular-places'", "'grid-info'", "'gridinfo'", 'popular_places');
     });
 
     test('a block is the HTML of the helpers, in the wrapper of its name', function () {
@@ -47,7 +57,7 @@ describe('shortcodes', function () {
         expect(Shortcodes::block('grid-info'))->toBe('<div class="w4os-block w4os-block-grid-info"><p>Speculoos</p></div>');
     });
 
-    test('the options of a shortcode reach the helpers under their names', function () {
+    test('what is written with a shortcode reaches the helpers by the rule of the engine', function () {
         helpers_answer(200, '<ul></ul>');
         $asked = null;
         Functions\when('wp_remote_get')->alias(function (string $url) use (&$asked) {
@@ -55,7 +65,7 @@ describe('shortcodes', function () {
 
             return ['status' => 200, 'body' => '<ul></ul>'];
         });
-        Shortcodes::block('popular_places', Blocks::shortcodeArgs(['max' => '5', 'include-hypergrid' => '']));
+        Shortcodes::render(array_column(listed(), null, 'name')['popular-places'], ['max' => '5', 'include-hypergrid' => '']);
         parse_str((string) parse_url((string) $asked, PHP_URL_QUERY), $query);
 
         expect($asked)->toStartWith('https://grid.test/helpers/blocks/popular_places?')
@@ -76,8 +86,22 @@ describe('shortcodes', function () {
 });
 
 describe('editor blocks', function () {
-    test('every block of 2.x is there, under its name', function () {
-        expect(array_keys(BlockTypes::BLOCKS))->toContain('grid-info', 'grid-status', 'avatar-profile', 'popular-places', 'web-search');
+    test('there is one for each shortcode that shows a block, under its name, with its parameters', function () {
+        site_options(['w4os_connection' => ['engine' => 'bundled', 'login' => 'yourgrid.org:8002']]);
+        $registered = [];
+        Functions\when('wp_register_script')->justReturn(true);
+        Functions\when('wp_add_inline_script')->justReturn(true);
+        Functions\when('register_block_type')->alias(function (string $name, array $args) use (&$registered) {
+            $registered[$name] = $args;
+        });
+        BlockTypes::register();
+        $blocks = array_values(array_filter(listed(), fn ($shortcode) => isset($shortcode['block'])));
+
+        expect(array_keys($registered))->toBe(array_map(fn ($shortcode) => 'w4os/'.$shortcode['name'], $blocks))
+            ->toContain('w4os/grid-info', 'w4os/grid-status', 'w4os/avatar-profile', 'w4os/popular-places', 'w4os/web-search')
+            ->and(array_keys($registered['w4os/popular-places']['attributes']))->toBe(['title', 'level', 'max', 'include_hypergrid', 'include_landsales'])
+            ->and($registered['w4os/popular-places']['attributes']['max']['type'])->toBe('number')
+            ->and($registered['w4os/popular-places']['title'])->toBe(W4OS\WP\Texts::t('block_popular_places'));
     });
 
     test('a box left unchecked is no option', function () {
