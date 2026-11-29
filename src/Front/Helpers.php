@@ -6,7 +6,8 @@ use W4OS\WP\Connection;
 
 /**
  * What the viewers and the simulators of the grid call on the site (search, currency, offline messages, guide): answered by the
- * helpers the plugin bundles, under the slug w4os 2.x served its own (`helpers`), for the addresses the grid sets there only.
+ * helpers the plugin bundles, under the slug w4os 2.x served its own (`helpers`), for the addresses the grid sets there and the
+ * helpers have a route for; any other address stays WordPress's, its 404 too.
  */
 final class Helpers {
 
@@ -36,13 +37,17 @@ final class Helpers {
 			return;
 		}
 		// The helpers read the request as it came, not as WordPress escapes it
+		$escaped = array( $_GET, $_POST, $_COOKIE, $_REQUEST ); // phpcs:ignore WordPress.Security.NonceVerification -- kept to give them back
 		// phpcs:disable WordPress.Security.NonceVerification -- a request of a viewer or a simulator, checked by the helpers
 		$_GET     = wp_unslash( $_GET );
 		$_POST    = wp_unslash( $_POST );
 		$_COOKIE  = wp_unslash( $_COOKIE );
 		$_REQUEST = wp_unslash( $_REQUEST );
 		// phpcs:enable
-		$bundled->serveHelpers();
-		exit;
+		if ( $bundled->serveHelpers() ) {
+			exit;
+		}
+		// An address the helpers have no route for is the site's: WordPress answers it its own way
+		[ $_GET, $_POST, $_COOKIE, $_REQUEST ] = $escaped;
 	}
 }

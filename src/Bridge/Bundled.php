@@ -160,18 +160,14 @@ final class Bundled
         return $path === $api || str_starts_with($path, "$api/");
     }
 
-    /** Answers the request of this process with the helpers of the grid (their Slim application), then does what waits for it. */
-    public function serveHelpers(): void
+    /**
+     * Answers the request of this process with the helpers of the grid when the address is one they have a route for, then does
+     * what waits for the answer (the helpers' Embedded); false, nothing sent, for an address that is not theirs: the site answers
+     * it its own way.
+     */
+    public function serveHelpers(): bool
     {
-        \W4OS\Helpers\App::create(fn (string $nick) => $this->grid())->run();
-        // What waits for the answer, as the helpers' own index.php does it: the answer goes first, then a simulator that registered
-        // is read and the tasks that are due run (the search index fills by itself)
-        if (function_exists('fastcgi_finish_request')) {
-            fastcgi_finish_request();
-        } elseif (function_exists('litespeed_finish_request')) {
-            litespeed_finish_request();
-        }
-        method_exists(\W4OS\Helpers\Http\Action\Engine::class, 'finish') && \W4OS\Helpers\Http\Action\Engine::finish();
+        return \W4OS\Helpers\Embedded::serve(fn (string $nick) => $this->grid());
     }
 
     /**
