@@ -164,25 +164,6 @@ describe('dashboard', function () {
 });
 
 describe('health', function () {
-    $health = ['groups' => [
-        ['file' => 'get_grid_info', 'title' => '', 'rows' => [['level' => 'ok'], ['level' => 'error']]],
-        ['file' => 'Robust.HG.ini', 'title' => '[GridInfoService]', 'rows' => [['level' => 'warning'], ['level' => 'slow'], ['level' => 'unset']]],
-    ]];
-
-    test('errors and warnings are counted', function () use ($health) {
-        expect(HealthPage::counts($health))->toBe([1, 2])
-            ->and(HealthPage::summary(1, 2))->toBe('1 error, 2 warnings')
-            ->and(HealthPage::summary(0, 0))->toBe(Texts::t('admin_health_none'));
-    });
-
-    test('the problems are listed one by one, the errors first', function () {
-        $health = ['groups' => [['rows' => [['level' => 'warning', 'label' => 'slowOne', 'status' => '200'], ['level' => 'ok', 'label' => 'fine'],
-            ['level' => 'error', 'label' => 'GroupsExternalURI', 'status' => 'unreachable']]]]];
-
-        expect(HealthPage::problems($health))->toBe([['name' => 'GroupsExternalURI', 'said' => 'unreachable', 'level' => 'error'],
-            ['name' => 'slowOne', 'said' => '200', 'level' => 'warning']]);
-    });
-
     test('a row says what is checked in plain words, what answered in the words of the catalog, and where to set it when the engine says', function () {
         connected_site();
         $row = ['label' => 'login', 'name' => 'setting_login', 'url' => 'http://yourgrid.org:8002/', 'level' => 'ok', 'status' => 'matches login of get_grid_info',
@@ -194,13 +175,6 @@ describe('health', function () {
             ->and(HealthPage::row($row + ['part' => ['kind' => 'settings', 'group' => 'models']]))->toContain('w4os-health-where', 'tab=models')
             ->and(HealthPage::row($row + ['part' => ['kind' => 'settings', 'group' => 'grid', 'sections' => ['robust']], 'field' => 'gridServerUri']))
             ->toContain('page=w4os-grid', 'tab=connection', '#w4os-field-gridServerUri');
-    });
-
-    test('a group has the title the engine gives it, its file for a report without', function () use ($health) {
-        expect(HealthPage::title(['file' => 'get_grid_info', 'title' => '', 'label' => 'health_group_grid_info']))->toBe(Texts::t('health_group_grid_info'))
-            ->and(HealthPage::title(['file' => 'Robust.HG.ini', 'title' => '[GridInfoService]', 'label' => 'health_group_settings', 'params' => ['file' => 'Robust.HG.ini', 'section' => 'GridInfoService']]))
-            ->toBe(strtr(Texts::t('health_group_settings'), ['{section}' => 'GridInfoService', '{file}' => 'Robust.HG.ini']))
-            ->and(HealthPage::title($health['groups'][1]))->toBe('Robust.HG.ini GridInfoService');
     });
 });
 

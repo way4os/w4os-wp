@@ -4,6 +4,7 @@ namespace W4OS\WP\Admin;
 
 use W4OS\Bridge\BlockUnavailable;
 use W4OS\Bridge\EngineException;
+use W4OS\Views\HealthReport;
 use W4OS\Views\ListHtml;
 use W4OS\WP\Connection;
 use W4OS\WP\Texts;
@@ -43,19 +44,19 @@ final class Dashboard {
 		} catch ( EngineException $e ) {
 			return sprintf( '<div class="notice notice-error inline w4os-health-notice"><p>%s</p><p>%s</p></div>', esc_html( Texts::error( $e ) ), $link );
 		}
-		[ $errors, $warnings ] = HealthPage::counts( $health );
+		[ $errors, $warnings ] = HealthReport::counts( $health );
 		if ( 0 === $errors + $warnings ) {
 			return '';
 		}
-		$problems = HealthPage::problems( $health );
-		$shown    = array_slice( $problems, 0, max( 1, (int) ( $notice['rows'] ?? 5 ) ) );
-		$items    = '';
-		foreach ( $shown as $problem ) {
-			$items .= '<li>' . esc_html( $problem['name'] ) . ( '' === $problem['said'] ? '' : ' <span class="w4os-indicator w4os-tone-' . ( 'error' === $problem['level'] ? 'failed' : 'warning' ) . '">' . esc_html( $problem['said'] ) . '</span>' ) . '</li>';
+		$rows  = max( 1, (int) ( $notice['rows'] ?? 5 ) );
+		$items = '';
+		foreach ( HealthReport::problems( $health, $rows ) as $problem ) {
+			$name   = null !== $problem['name'] && Texts::has( $problem['name'] ) ? Texts::t( $problem['name'] ) : $problem['label'];
+			$items .= '<li>' . esc_html( $name ) . ( '' === $problem['status'] ? '' : ' <span class="w4os-indicator w4os-tone-' . ( 'error' === $problem['level'] ? 'failed' : 'warning' ) . '">' . esc_html( $problem['status'] ) . '</span>' ) . '</li>';
 		}
-		count( $problems ) > count( $shown ) && $items .= '<li>…</li>';
+		$errors + $warnings > $rows && $items .= '<li>…</li>';
 
-		return sprintf( '<div class="notice notice-%s inline w4os-health-notice"><p><strong>%s</strong></p><ul>%s</ul><p>%s</p></div>', $errors > 0 ? 'error' : 'warning', esc_html( HealthPage::summary( $errors, $warnings ) ), $items, $link );
+		return sprintf( '<div class="notice notice-%s inline w4os-health-notice"><p><strong>%s</strong></p><ul>%s</ul><p>%s</p></div>', $errors > 0 ? 'error' : 'warning', esc_html( HealthReport::summary( $errors, $warnings, Texts::t( ... ) ) ), $items, $link );
 	}
 
 	/**
