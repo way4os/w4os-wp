@@ -33,6 +33,7 @@ final class Connection {
 		'db_user'     => '',
 		'admin_level' => 100,
 		'send_mail'   => true,
+		'login_page'  => '',
 	);
 
 	private static ?self $instance = null;

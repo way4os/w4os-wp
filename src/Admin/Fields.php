@@ -139,6 +139,10 @@ final class Fields {
 		$name     = $posted ?? self::POSTED . '[' . $field['name'] . ']';
 		$type     = (string) ( $field['type'] ?? 'string' );
 		$disabled = $editable ? '' : ' disabled';
+		// A page of the site, chosen among its pages: its address; left empty, the default the field names
+		if ( 'page' === $type ) {
+			return self::pages( (string) ( $value ?? '' ), $name, $id, $disabled, isset( $bases[ (string) ( $field['default'] ?? '' ) ] ) ? (string) $bases[ (string) $field['default'] ] : '' );
+		}
 		// The address of a page for people: a page of the site, the helpers and their path, or another address
 		if ( 'web-address' === $type ) {
 			return self::webAddress( $field, is_array( $value ) ? $value : array( 'url' => (string) ( $value ?? '' ) ), $name, $id, $disabled );
@@ -283,17 +287,7 @@ final class Fields {
 		$url   = (string) ( $value['url'] ?? '' );
 		$parts = array();
 		if ( isset( $ways['page'] ) ) {
-			$options = '<option value=""></option>';
-			$found   = false;
-			foreach ( get_pages() as $page ) {
-				$address  = (string) get_permalink( $page );
-				$chosen   = 'page' === ( $value['way'] ?? '' ) && untrailingslashit( $address ) === untrailingslashit( $url );
-				$found    = $found || $chosen;
-				$options .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $address ), $chosen ? ' selected' : '', esc_html( str_repeat( '— ', count( get_post_ancestors( $page ) ) ) . get_the_title( $page ) ) );
-			}
-			// An address of the site that is no page of its list stays what it is
-			'page' === ( $value['way'] ?? '' ) && ! $found && '' !== $url && $options .= sprintf( '<option value="%1$s" selected>%1$s</option>', esc_attr( $url ) );
-			$parts['page'] = sprintf( '<select id="%s-page" name="%s[page]"%s>%s</select>', esc_attr( $id ), esc_attr( $name ), $disabled, $options );
+			$parts['page'] = self::pages( 'page' === ( $value['way'] ?? '' ) ? $url : '', $name . '[page]', $id . '-page', $disabled );
 		}
 		if ( isset( $ways['helpers'] ) ) {
 			$parts['helpers'] = '<code>' . esc_html( $base ) . '</code>' . sprintf( '<input type="text" class="regular-text" id="%s-path" name="%s[path]" value="%s" placeholder="%s"%s>', esc_attr( $id ), esc_attr( $name ), esc_attr( 'helpers' === ( $value['way'] ?? '' ) ? (string) ( $value['path'] ?? '' ) : '' ), esc_attr( (string) ( $field['helpersPath'] ?? '' ) ), $disabled );
@@ -318,6 +312,24 @@ final class Fields {
 		}
 
 		return $html . '</fieldset>';
+	}
+
+	/**
+	 * The pages of the site as a menu, each by its address: the one chosen selected; an address that is no page of the list
+	 * stays what it is; what an empty choice means shown as its text.
+	 */
+	private static function pages( string $chosen, string $name, string $id, string $disabled, string $empty = '' ): string {
+		$options = '<option value="">' . esc_html( $empty ) . '</option>';
+		$found   = false;
+		foreach ( get_pages() as $page ) {
+			$address  = (string) get_permalink( $page );
+			$selected = '' !== $chosen && untrailingslashit( $address ) === untrailingslashit( $chosen );
+			$found    = $found || $selected;
+			$options .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $address ), $selected ? ' selected' : '', esc_html( str_repeat( '— ', count( get_post_ancestors( $page ) ) ) . get_the_title( $page ) ) );
+		}
+		$found || '' === $chosen || $options .= sprintf( '<option value="%1$s" selected>%1$s</option>', esc_attr( $chosen ) );
+
+		return sprintf( '<select id="%s" name="%s"%s>%s</select>', esc_attr( $id ), esc_attr( $name ), $disabled, $options );
 	}
 
 	/**

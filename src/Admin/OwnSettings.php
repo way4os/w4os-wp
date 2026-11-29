@@ -27,6 +27,7 @@ final class OwnSettings {
 		'helpersUrl' => 'helpers_url',
 		'adminLevel' => 'admin_level',
 		'sendMail'   => 'send_mail',
+		'loginPage'  => 'login_page',
 	);
 
 	/** The option each part of the database is kept in. */
@@ -126,7 +127,7 @@ final class OwnSettings {
 				$settings[ self::KEPT[ $name ] ] = match ( (string) ( $field['type'] ?? '' ) ) {
 					'boolean' => '1' === $said,
 					'integer' => max( (int) ( $field['minimum'] ?? PHP_INT_MIN ), min( (int) ( $field['maximum'] ?? PHP_INT_MAX ), (int) ( '' === $said ? ( $field['default'] ?? 0 ) : $said ) ) ),
-					'url'     => esc_url_raw( $said ),
+					'url', 'page' => esc_url_raw( $said ),
 					'select'  => isset( $field['options'][ $said ] ) ? $said : (string) ( Connection::get()->settings()[ self::KEPT[ $name ] ] ?? '' ),
 					default   => sanitize_text_field( $said ),
 				};

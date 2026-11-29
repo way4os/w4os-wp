@@ -124,12 +124,12 @@ describe('settings of the site', function () {
         Functions\when('esc_url_raw')->returnArg();
         [$settings, $secrets] = OwnSettings::taken(OwnSettings::view('connection')->fields, ['engine' => 'remote', 'apiUrl' => ' https://yourgrid.org/api ', 'apiKey' => ' k ',
             'grid' => '<b>nick</b>', 'loginUri' => 'yourgrid.org:8002', 'database' => ['host' => 'db', 'port' => '33o6', 'database' => 'robust', 'user' => 'u', 'password' => 'p w']]);
-        [$avatars] = OwnSettings::taken(OwnSettings::view('avatars')->fields, ['adminLevel' => '900', 'sendMail' => '']);
+        [$avatars] = OwnSettings::taken(OwnSettings::view('avatars')->fields, ['adminLevel' => '900', 'sendMail' => '', 'loginPage' => ' https://site.test/login/ ']);
 
         expect($settings)->toBe(['engine' => 'remote', 'login' => 'yourgrid.org:8002', 'db_host' => 'db', 'db_port' => '336', 'db_name' => 'robust', 'db_user' => 'u',
             'api_url' => 'https://yourgrid.org/api', 'grid' => 'nick'])
             ->and($secrets)->toBe(['db_password' => 'p w', 'api_key' => 'k'])
-            ->and($avatars)->toBe(['admin_level' => 250, 'send_mail' => false]);
+            ->and($avatars)->toEqual(['admin_level' => 250, 'send_mail' => false, 'login_page' => 'https://site.test/login/']);
     });
 });
 

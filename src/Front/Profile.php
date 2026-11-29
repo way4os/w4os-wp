@@ -91,12 +91,14 @@ final class Profile {
 
 			return self::page( $name ) . ( $mine ? '<p class="w4os-account-link"><a href="' . esc_url( add_query_arg( self::EDIT, 1, Routes::profileUrl() ) ) . '">' . esc_html( Texts::t( 'edit_profile' ) ) . '</a></p>' : '' );
 		}
+		// Signed in without an avatar: the form that makes one
 		if ( is_user_logged_in() ) {
 			return AccountForms::render( 'register' );
 		}
 		$form = AccountForms::asked();
-		if ( 'register' === $form ) {
-			return get_option( 'users_can_register' ) ? AccountForms::render( 'register' ) . AccountForms::link( 'signIn' ) : AccountForms::login();
+		// The registration, while the grid takes new avatars; else the login
+		if ( 'register' === $form && ! AccountForms::open() ) {
+			$form = null;
 		}
 
 		return null === $form ? AccountForms::login() : AccountForms::render( $form );
@@ -165,6 +167,14 @@ final class Profile {
 	public static function act(): void {
 		if ( ! Connection::get()->configured() ) {
 			return;
+		}
+		// A visitor on the profile page, when the login or the registration is on a page of its own: sent there
+		if ( 'GET' === ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) && self::is() && ! is_user_logged_in() && '' === self::asked() ) {
+			$form = AccountForms::asked() ?? 'signIn';
+			if ( in_array( $form, array( 'signIn', 'register' ), true ) && AccountForms::elsewhere( $form ) ) {
+				wp_safe_redirect( AccountForms::pageOf( $form ) );
+				exit;
+			}
 		}
 		// The form of one's own avatar posted: saved through the engine, then the profile again with what it said
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_item'] ) && is_user_logged_in() && null !== Access::uuid() && self::is() ) {

@@ -105,7 +105,7 @@ final class SettingsPage {
 				$view = OwnSettings::view( (string) $part['section'] );
 				if ( null !== $view ) {
 					'connection' === $part['section'] && OwnSettings::check();
-					$body       .= Fields::table( $view, array(), array(), 'site' );
+					$body       .= Fields::table( $view, array(), array( 'profile' => \W4OS\WP\Routes::profileUrl() ), 'site' );
 					$conditions += Fields::conditions( $view, 'site' );
 					$changeable  = $changeable || $view->changeable;
 				}

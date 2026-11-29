@@ -206,7 +206,22 @@ describe('account forms', function () {
             ->not->toContain('loginform');
     });
 
+    test('the links of a form lead to the pages the site and the grid are set with', function () use ($visitor) {
+        $visitor();
+        site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api', 'login_page' => 'https://site.test/login/'], 'w4os_secrets' => ['api_key' => 'key'], 'users_can_register' => 0]);
+        W4OS\WP\Connection::reset();
+        $_GET = ['w4os_register' => '1'];
+        $html = Profile::render();
+        $_GET = [];
+
+        expect(AccountForms::pageOf('signIn'))->toBe('https://site.test/login/')
+            ->and(AccountForms::elsewhere('signIn'))->toBeTrue()
+            ->and(AccountForms::elsewhere('forgot'))->toBeFalse()
+            ->and($html)->toContain('w4os-account-register', '<a href="https://site.test/login/">'.W4OS\WP\Texts::t('log_in').'</a>');
+    });
+
     test('the plugin writes no field of these forms itself'
+
 , function () {
         expect(file_get_contents(dirname(__DIR__, 2).'/src/Front/AccountForms.php'))->not->toContain('firstName', 'lastName', 'passwordConfirm', 'first_name');
     });

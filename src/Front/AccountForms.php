@@ -137,7 +137,7 @@ final class AccountForms {
 		$missing = AccountForm::missing( $form, $given );
 		// A page opened without what its link gives says so, and shows no form
 		if ( null !== $missing ) {
-			return '<div class="w4os-account w4os-account-' . esc_attr( $name ) . '"><h2>' . esc_html( Texts::t( (string) $form['title'] ) ) . '</h2><p>' . esc_html( Texts::t( $missing ) ) . '</p></div>';
+			return '<div class="w4os-account w4os-account-' . esc_attr( $name ) . '"><h2>' . esc_html( Texts::t( (string) $form['title'] ) ) . '</h2><p>' . esc_html( Texts::t( $missing ) ) . '</p>' . self::links( $form ) . '</div>';
 		}
 		$text = '';
 		foreach ( (array) ( $form['description'] ?? array() ) as $key ) {
@@ -145,7 +145,7 @@ final class AccountForms {
 		}
 
 		return sprintf(
-			'<form method="post" action="%s" class="w4os-account w4os-account-%s"><h2>%s</h2>%s%s<input type="hidden" name="w4os_account" value="%s">%s<p><button type="submit" class="wp-element-button">%s</button></p></form>',
+			'<form method="post" action="%s" class="w4os-account w4os-account-%s"><h2>%s</h2>%s%s<input type="hidden" name="w4os_account" value="%s">%s<p><button type="submit" class="wp-element-button">%s</button></p></form>' . self::links( $form ),
 			esc_url( self::url() ),
 			esc_attr( $name ),
 			esc_html( Texts::t( (string) $form['title'] ) ),
@@ -162,7 +162,6 @@ final class AccountForms {
 		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
 		$form   = (array) ( self::described( 'signIn' ) ?? array() );
 		$labels = array_column( (array) ( $form['fields'] ?? array() ), 'label', 'name' );
-		$forgot = self::described( 'forgot' );
 
 		return '<div class="w4os-account w4os-account-login"><h2>' . esc_html( Texts::t( (string) ( $form['title'] ?? 'login_title' ) ) ) . '</h2>'
 			. wp_login_form(
@@ -174,18 +173,77 @@ final class AccountForms {
 					'label_log_in'   => Texts::t( (string) ( $form['submit'] ?? 'log_in' ) ),
 				)
 			)
-			. ( null === $forgot ? '' : '<p><a href="' . esc_url( self::url( array( self::PAGES['forgot'] => 1 ) ) ) . '">' . esc_html( Texts::t( (string) $forgot['title'] ) ) . '</a></p>' )
-			. ( get_option( 'users_can_register' ) ? self::link( 'register' ) : '' ) . '</div>';
+			. self::links( $form ) . '</div>';
+	}
+
+	/** Whether the grid takes new avatars, as its settings say (open without an answer). */
+	public static function open(): bool {
+		return 'closed' !== ( self::avatars()['registration'] ?? 'open' );
 	}
 
 	/**
-	 * A link to another form of the page, named by the title of that form: the registration from the login, the login (the page
-	 * itself) from the registration. Empty for a form the contract does not have.
+	 * The settings of the avatars of the grid, read once a page: whether the registration is open, the page it is on.
+	 *
+	 * @return array<string,mixed>
 	 */
-	public static function link( string $name ): string {
-		$form = self::described( $name );
+	private static function avatars(): array {
+		static $settings = null;
+		if ( null === $settings ) {
+			try {
+				$settings = Connection::get()->engine()->settings( 'avatars' );
+			} catch ( EngineException ) {
+				$settings = array();
+			}
+		}
 
-		return null === $form ? '' : '<p class="w4os-account-link"><a href="' . esc_url( 'signIn' === $name ? self::url() : self::url( array( self::PAGES[ $name ] => 1 ) ) ) . '">' . esc_html( Texts::t( (string) $form['title'] ) ) . '</a></p>';
+		return $settings;
+	}
+
+	/**
+	 * The address of the page that shows a form: the login page the site is set with and the registration page the grid is
+	 * set with, when they are; else the profile page, which shows one form at a time.
+	 */
+	public static function pageOf( string $name ): string {
+		if ( 'signIn' === $name ) {
+			$set = trim( (string) ( Connection::get()->settings()['login_page'] ?? '' ) );
+
+			return '' === $set ? self::url() : $set;
+		}
+		if ( 'register' === $name ) {
+			$set = self::avatars()['registerPage'] ?? null;
+			$url = is_array( $set ) && '' !== (string) ( $set['way'] ?? '' ) ? trim( (string) ( $set['url'] ?? '' ) ) : '';
+			if ( '' !== $url ) {
+				return $url;
+			}
+		}
+
+		return self::url( array( self::PAGES[ $name ] ?? $name => 1 ) );
+	}
+
+	/** Whether a form is shown on another address than the profile page (a page the admin chose, another site). */
+	public static function elsewhere( string $name ): bool {
+		return untrailingslashit( strtok( self::pageOf( $name ), '?' ) ) !== untrailingslashit( strtok( self::url(), '?' ) );
+	}
+
+	/**
+	 * The other forms the page of a form leads to, as the contract says them: each a link to the page that shows it, with what
+	 * is said before it.
+	 *
+	 * @param array<string,mixed> $form
+	 */
+	private static function links( array $form ): string {
+		$html = '';
+		foreach ( AccountForm::links(
+			$form,
+			array(
+				'guest' => ! is_user_logged_in(),
+				'open'  => self::open(),
+			)
+		) as $link ) {
+			$html .= sprintf( '<p class="w4os-account-link">%s<a href="%s">%s</a></p>', null === $link['intro'] ? '' : esc_html( Texts::t( $link['intro'] ) ) . ' ', esc_url( self::pageOf( $link['form'] ) ), esc_html( Texts::t( $link['label'] ) ) );
+		}
+
+		return $html;
 	}
 
 	/** The form the address of the profile page asks, when it asks one: the one a mail links to, or a link of the page opens. */
@@ -248,7 +306,7 @@ final class AccountForms {
 	 */
 	private static function sent( string $name, array $form, array $posted ): array {
 		$user = wp_get_current_user();
-		if ( 'register' === $name && ( $user->exists() ? null !== Access::uuid() : ! get_option( 'users_can_register' ) ) ) {
+		if ( 'register' === $name && ! AccountForm::shows( $form, $user->exists() && null !== Access::uuid() ) ) {
 			throw new \InvalidArgumentException( esc_html( Texts::t( 'error_invalid_request' ) ) );
 		}
 		$types = array_column( (array) $form['fields'], 'type', 'name' );
@@ -277,15 +335,23 @@ final class AccountForms {
 			$terms = self::terms();
 			throw new \InvalidArgumentException( esc_html( Texts::t( (string) $sent['refused']['key'], isset( $sent['refused']['site'] ) && null !== $terms ? array( get_the_title( $terms ) ) : array() ) ) );
 		}
-		$request  = AccountForm::request( $form );
-		$document = Connection::get()->engine()->call(
-			(string) $request['method'],
-			(string) $request['path'],
-			array(
-				'type'       => (string) $request['type'],
-				'attributes' => $sent['attributes'] + ( $own ? array( 'email' => (string) $user->user_email ) : array() ),
-			)
-		);
+		$request = AccountForm::request( $form );
+		try {
+			$document = Connection::get()->engine()->call(
+				(string) $request['method'],
+				(string) $request['path'],
+				array(
+					'type'       => (string) $request['type'],
+					'attributes' => $sent['attributes'] + ( $own ? array( 'email' => (string) $user->user_email ) : array() ),
+				)
+			);
+		} catch ( EngineException $e ) {
+			// A problem the visitor is never told (a name nobody has): the same answer as when it is done
+			if ( ! AccountForm::quiet( $form, (string) $e->problemCode ) ) {
+				throw $e;
+			}
+			$document = array();
+		}
 		$said     = AccountForm::outcome( $form, $document, $sends );
 		$own && SignIn::link( (int) $user->ID, (array) $said['avatar'] );
 		if ( null !== $said['notice'] ) {
