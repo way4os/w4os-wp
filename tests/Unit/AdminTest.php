@@ -201,17 +201,29 @@ describe('health notice', function () {
 });
 
 describe('health', function () {
-    test('a row says what is checked in plain words, what answered in the words of the catalog, and where to set it when the engine says', function () {
-        connected_site();
-        $row = ['label' => 'login', 'name' => 'setting_login', 'url' => 'http://yourgrid.org:8002/', 'level' => 'ok', 'status' => 'matches login of get_grid_info',
-            'texts' => ['status' => ['key' => 'health_matches_grid_info', 'params' => ['login']]]];
-        $html = HealthPage::row($row);
+    $columns = [['name' => 'what', 'label' => 'admin_health_setting'], ['name' => 'value', 'label' => 'admin_health_value'],
+        ['name' => 'expected', 'label' => 'admin_health_expected'], ['name' => 'answer', 'label' => 'admin_health_answer']];
 
-        expect($html)->toContain('<th scope="row">'.Texts::t('setting_login'), 'href="http://yourgrid.org:8002/"', Texts::t('health_matches_grid_info', ['login']))
-            ->not->toContain('w4os-health-where')
-            ->and(HealthPage::row($row + ['part' => ['kind' => 'settings', 'group' => 'models']]))->toContain('w4os-health-where', 'tab=models')
-            ->and(HealthPage::row($row + ['part' => ['kind' => 'settings', 'group' => 'grid', 'sections' => ['robust']], 'field' => 'gridServerUri']))
-            ->toContain('page=w4os-grid', 'tab=connection', '#w4os-field-gridServerUri');
+    test('a row shows the cells the engine gives it, column by column, and nothing else of it', function () use ($columns) {
+        connected_site();
+        $row = ['level' => 'error', 'label' => 'NEVER SHOWN', 'status' => 'NEVER SHOWN EITHER', 'url' => 'https://never.shown/', 'ms' => 12, 'cells' => [
+            'what' => [['text' => 'login', 'code' => true], ['key' => 'setting_login', 'text' => 'Login URI', 'secondary' => true]],
+            'value' => [['text' => 'http://yourgrid.org:8002/', 'url' => 'http://yourgrid.org:8002/']],
+            'answer' => [['key' => 'health_matches_grid_info', 'params' => ['login'], 'text' => 'matches login of get_grid_info']],
+        ]];
+        $html = HealthPage::row($row, $columns);
+        $said = fn (array $lines) => W4OS\Views\HealthReport::cellHtml($lines, Texts::t(...));
+
+        expect($html)->toContain('<td class="w4os-health-what">'.$said($row['cells']['what']).'</td>', '<td class="w4os-health-value">'.$said($row['cells']['value']).'</td>',
+            '<td class="w4os-health-expected"></td>', '<td class="w4os-health-answer">'.$said($row['cells']['answer']).'</td>', 'dashicons-dismiss', '12 ms')
+            ->not->toContain('NEVER SHOWN', 'never.shown', 'w4os-health-where');
+    });
+
+    test('only the link to where its setting is changed is the site\'s', function () use ($columns) {
+        connected_site();
+        $html = HealthPage::row(['level' => 'ok', 'cells' => ['what' => [['text' => 'gridServerUri']]], 'part' => ['kind' => 'settings', 'group' => 'grid', 'sections' => ['robust']], 'field' => 'gridServerUri'], $columns);
+
+        expect($html)->toContain('class="w4os-health-where" href="https://site.test/wp-admin/admin.php?page=w4os-grid&tab=connection#w4os-field-gridServerUri"');
     });
 });
 

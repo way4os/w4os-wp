@@ -14,11 +14,6 @@
 .w4os-cards { column-width: 20em; column-gap: 1em; margin-top: 1em; }
 .w4os-cards .w4os-card { break-inside: avoid; margin: 0 0 1em; min-width: 0; }
 .w4os-health { table-layout: fixed; margin: 0 0 .5em; }
-.w4os-health th { width: 30%; font-weight: 600; }
-.w4os-health-value { overflow-wrap: anywhere; }
-.w4os-health-level { width: 24%; text-align: right; }
-.w4os-health-where { font-weight: 400; margin-left: .5em; }
-.w4os-health-level .w4os-indicator { margin-right: 0; border-radius: 1em; }
 .w4os-health-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75em; }
 .w4os-more { text-align: right; margin-bottom: 0; }
 .w4os-more a::before { content: "›"; margin-right: .3em; }
@@ -27,7 +22,6 @@
 .w4os-upgrade td p { margin: 0 0 .5em; }
 .w4os-form fieldset p { margin: 0 0 .75em; }
 .w4os-admin .nav-tab-wrapper { margin-bottom: 1em; }
-.w4os-health th .description { font-weight: 400; }
 .w4os-shortcodes th { width: 30%; }
 .w4os-upgrade { max-width: 70em; margin-top: 1em; }
 .w4os-admin .wp-list-table td.column-email { white-space: normal; overflow-wrap: anywhere; }
@@ -61,3 +55,16 @@
 .w4os-options { list-style: disc; margin: .5em 0 0 1.2em; max-width: 46em; color: #646970; }
 .w4os-options li { margin: .2em 0; }
 .w4os-example-help { list-style: disc; margin: 0 0 .8em 1.2em; max-width: 60em; }
+/* A row of the report: its level, the cells of the engine, its time */
+.w4os-health td, .w4os-health th { vertical-align: top; overflow-wrap: anywhere; }
+.w4os-health-level { width: 2em; }
+.w4os-health-time { width: 6em; text-align: right; white-space: nowrap; color: #646970; }
+.w4os-health-what { width: 26%; }
+.w4os-health-line { margin: 0 0 .15em; }
+.w4os-health-secondary { color: #646970; font-size: 12px; }
+.w4os-health-tag { display: inline-block; padding: 0 .5em; border-radius: 1em; background: #f0f0f1; font-size: 12px; }
+.w4os-health-code { margin: 0; white-space: pre-wrap; }
+.w4os-health-is-ok .dashicons { color: #00a32a; }
+.w4os-health-is-error .dashicons { color: #d63638; }
+.w4os-health-is-warning .dashicons, .w4os-health-is-slow .dashicons { color: #dba617; }
+.w4os-health-is-unset .dashicons { color: #a7aaad; }
