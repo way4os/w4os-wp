@@ -325,22 +325,25 @@ final class Fields {
 			$example      = self::placeholder( $field );
 			$parts['url'] = sprintf( '<input type="url" class="regular-text code" id="%s-url" name="%s[url]" value="%s"%s%s>', esc_attr( $id ), esc_attr( $name ), esc_attr( 'url' === ( $value['way'] ?? '' ) ? $url : '' ), null === $example ? '' : ' placeholder="' . esc_attr( $example ) . '"', $disabled );
 		}
-		$html = '<fieldset class="w4os-web-address">';
+		// One line: the ways as a group of buttons, then what the way chosen takes
+		$html = '<span class="w4os-web-address"><span class="button-group w4os-ways">';
 		foreach ( $ways as $key => $label ) {
 			$html .= sprintf(
-				'<p><label><input type="radio" name="%s[way]" value="%s"%s%s> %s</label><span class="w4os-way" data-w4os-way="%s"%s>%s</span></p>',
+				'<label class="button%s"><input type="radio" class="screen-reader-text" name="%s[way]" value="%s"%s%s>%s</label>',
+				$key === $way ? ' active' : '',
 				esc_attr( $name ),
 				esc_attr( (string) $key ),
-				$disabled,
 				$key === $way ? ' checked' : '',
-				esc_html( Texts::t( (string) $label ) ),
-				esc_attr( (string) $key ),
-				$key === $way ? '' : ' hidden',
-				$parts[ $key ] ?? ''
+				$disabled,
+				esc_html( Texts::t( (string) $label ) )
 			);
 		}
+		$html .= '</span>';
+		foreach ( $ways as $key => $label ) {
+			$html .= sprintf( ' <span class="w4os-way" data-w4os-way="%s"%s>%s</span>', esc_attr( (string) $key ), $key === $way ? '' : ' hidden', $parts[ $key ] ?? '' );
+		}
 
-		return $html . '</fieldset>';
+		return $html . '</span>';
 	}
 
 	/**

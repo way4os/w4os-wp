@@ -88,6 +88,13 @@
 			address.querySelectorAll( '[data-w4os-way]' ).forEach( function ( part ) {
 				part.hidden = part.dataset.w4osWay !== event.target.value;
 			} );
+			address.querySelectorAll( '.w4os-ways .button' ).forEach( function ( button ) {
+				button.classList.toggle( 'active', button.contains( event.target ) );
+			} );
+		}
+	} );
+		}
+	} );
 		}
 	} );
 

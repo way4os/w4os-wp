@@ -247,7 +247,7 @@ describe('notices of the engine', function () {
         Functions\when('is_user_logged_in')->justReturn(true);
         Functions\when('current_user_can')->justReturn(true);
         Functions\when('wp_remote_request')->alias(fn (string $url) => ['body' => json_encode(str_ends_with($url, '/openapi.json') ? W4OS\Engine\Api\Contract::document()
-            : ['data' => [['type' => 'notices', 'id' => 'n', 'attributes' => ['level' => 'warning', 'kind' => 'restart', 'code' => 'grid-info-differs', 'params' => ['settings' => 'welcome', 'restart' => 'opensim restart yourgrid'], 'detail' => 'x']]]])]);
+            : ['data' => [['type' => 'notices', 'id' => 'n', 'attributes' => ['level' => 'warning', 'kind' => 'restart', 'code' => 'restart-robust', 'params' => ['settings' => 'welcome', 'restart' => 'opensim restart yourgrid --robust'], 'detail' => 'x']]]])]);
         Functions\when('wp_remote_retrieve_headers')->justReturn([]);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('wp_remote_retrieve_body')->alias(fn ($answer) => $answer['body']);
@@ -255,7 +255,7 @@ describe('notices of the engine', function () {
         $html = Pages::engineNotices();
 
         expect($html)->toStartWith('<div class="notice notice-warning w4os-engine-notice"><p><strong>w4os:</strong> ')
-            ->toContain('<code class="w4os-command">opensim restart yourgrid</code>', 'welcome')
+            ->toContain('<code class="w4os-command">opensim restart yourgrid --robust</code>', '(welcome)')
             ->and(substr_count($html, '<div class="notice'))->toBe(1);
 
         Functions\when('current_user_can')->justReturn(false);
@@ -330,7 +330,7 @@ describe('form of the engine', function () {
         $field = array_column($form['fields'], null, 'name')['webSearchUrl'];
         $html = Fields::table(FormView::of($form, ['provide' => true, 'webSearchUrl' => ['way' => 'page', 'url' => 'https://site.test/search', 'path' => 'search', 'base' => 'https://site.test/helpers/']], null, true, 250));
 
-        expect($html)->toContain('name="w4os[webSearchUrl][way]" value="page" checked', 'name="w4os[webSearchUrl][way]" value="helpers"', 'name="w4os[webSearchUrl][way]" value="url"')
+        expect($html)->toContain('<span class="button-group w4os-ways">', 'name="w4os[webSearchUrl][way]" value="page" checked', 'name="w4os[webSearchUrl][way]" value="helpers"', 'name="w4os[webSearchUrl][way]" value="url"')
             ->toContain('<option value="https://site.test/search/" selected>Search</option>', '<option value="https://site.test/people/">People</option>')
             ->toContain('<code>https://site.test/helpers/</code>', 'name="w4os[webSearchUrl][path]"', 'placeholder="'.$field['helpersPath'].'"', 'name="w4os[webSearchUrl][url]"')
             ->toContain(Texts::t($field['ways']['page']), Texts::t($field['ways']['url']));

@@ -84,7 +84,7 @@ final class SignIn {
 					'display_name' => $name,
 					'first_name'   => (string) ( $avatar['firstName'] ?? '' ),
 					'last_name'    => (string) ( $avatar['lastName'] ?? '' ),
-					'role'         => null !== get_role( 'grid_user' ) ? 'grid_user' : get_option( 'default_role', 'subscriber' ),
+					'role'         => get_option( 'default_role', 'subscriber' ),
 				)
 			);
 			if ( is_wp_error( $id ) ) {
@@ -117,15 +117,50 @@ final class SignIn {
 		if ( ! $user instanceof \WP_User || ( is_multisite() && is_super_admin( $id ) ) ) {
 			return;
 		}
+		// Who has an avatar on the grid has the role that tells so, beside its own
+		self::role();
+		$user->add_role( self::ROLE );
 		$manages = $level >= Connection::get()->adminLevel();
 		$granted = (string) get_user_meta( $id, self::GRANTED, true );
 		if ( $manages && ! in_array( 'administrator', $user->roles, true ) ) {
 			update_user_meta( $id, self::GRANTED, implode( ',', $user->roles ) ?: 'subscriber' );
 			$user->set_role( 'administrator' );
+			$user->add_role( self::ROLE );
 		} elseif ( ! $manages && '' !== $granted ) {
 			delete_user_meta( $id, self::GRANTED );
 			$user->set_role( explode( ',', $granted )[0] );
+			$user->add_role( self::ROLE );
 		}
+	}
+
+	/** The role of the users who have an avatar on the grid (the one of w4os 2.x): it only tells them apart in the list of users. */
+	public const ROLE = 'grid_user';
+
+	/** Makes the role on a site that has not got it. */
+	private static function role(): void {
+		null !== get_role( self::ROLE ) || add_role( self::ROLE, __( 'Grid user', 'w4os' ), array( 'read' => true ) );
+	}
+
+	/**
+	 * A user that has no avatar on the grid any more: what the site kept of it is forgotten, and the role that told so taken
+	 * back; the role it was given to manage the grid too.
+	 */
+	public static function unlink( int $id ): void {
+		foreach ( array( Access::UUID, 'w4os_firstname', 'w4os_lastname', 'w4os_avatarname', Access::LEVEL ) as $key ) {
+			delete_user_meta( $id, $key );
+		}
+		$user = get_user_by( 'id', $id );
+		if ( ! $user instanceof \WP_User ) {
+			return;
+		}
+		$granted = (string) get_user_meta( $id, self::GRANTED, true );
+		if ( '' !== $granted ) {
+			delete_user_meta( $id, self::GRANTED );
+			$user->set_role( explode( ',', $granted )[0] );
+		}
+		$user->remove_role( self::ROLE );
+		// A user never left without a role
+		array() !== $user->roles || $user->set_role( (string) get_option( 'default_role', 'subscriber' ) );
 	}
 
 	/**

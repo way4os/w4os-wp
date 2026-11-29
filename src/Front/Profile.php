@@ -135,6 +135,10 @@ final class Profile {
 			// The engine takes a name as First.Last
 			$document = Connection::get()->engine()->call( 'GET', '/avatars/' . rawurlencode( str_replace( ' ', '.', trim( $name ) ) ) . '/profile' );
 		} catch ( EngineException $e ) {
+			// The avatar of who is signed in is gone from the grid: its account has none any more
+			if ( 404 === $e->status && is_user_logged_in() && 0 === strcasecmp( (string) get_user_meta( get_current_user_id(), 'w4os_avatarname', true ), trim( $name ) ) ) {
+				SignIn::unlink( get_current_user_id() );
+			}
 			// An avatar that has no page; any other failure says what it is
 			return '<div class="w4os-block w4os-block-profile">' . ( 404 === $e->status ? \W4OS\Views\ProfileHtml::missing( $options ) : '<p class="profile-none">' . esc_html( Texts::error( $e ) ) . '</p>' ) . '</div>';
 		}
