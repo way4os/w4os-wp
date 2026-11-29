@@ -59,8 +59,7 @@ final class Dashboard {
 		if ( 0 === $errors + $warnings ) {
 			return '';
 		}
-		$items  = $errors > 0 ? '<li>' . esc_html( HealthReport::summary( $errors, 0, Texts::t( ... ) ) ) . '</li>' : '';
-		$items .= $warnings > 0 ? '<li>' . esc_html( HealthReport::summary( 0, $warnings, Texts::t( ... ) ) ) . '</li>' : '';
+		$items = implode( '', array_map( static fn ( string $line ): string => '<li>' . esc_html( $line ) . '</li>', HealthReport::byType( $errors, $warnings, Texts::t( ... ) ) ) );
 
 		return sprintf( '<div class="notice notice-%s w4os-health-notice"><p><strong>w4os</strong></p><ul>%s</ul><p>%s</p></div>', $errors > 0 ? 'error' : 'warning', $items, $link );
 	}

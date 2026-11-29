@@ -153,7 +153,9 @@ final class SettingsPage {
 			$mixed || $submit = Texts::t( (string) $described['submit'] );
 			if ( ! isset( $part['sections'] ) ) {
 				foreach ( (array) ( $meta['examples'] ?? array() ) as $example ) {
-					$after .= sprintf( '<h2>%s</h2><pre class="w4os-example">%s</pre>', esc_html( Texts::t( (string) ( $example['label'] ?? '' ) ) ), esc_html( (string) ( $example['text'] ?? '' ) ) );
+					// What the example shows, a point a line, then the example
+					$said = implode( '', array_map( static fn ( $key ): string => '<li>' . esc_html( Texts::t( (string) $key ) ) . '</li>', (array) ( $example['description'] ?? array() ) ) );
+					$after .= sprintf( '<h2>%s</h2>%s<pre class="w4os-example">%s</pre>', esc_html( Texts::t( (string) ( $example['label'] ?? '' ) ) ), '' === $said ? '' : '<ul class="w4os-example-help">' . $said . '</ul>', esc_html( (string) ( $example['text'] ?? '' ) ) );
 				}
 				foreach ( (array) ( $meta['snippets'] ?? array() ) as $snippet ) {
 					$after .= Fields::snippet( (string) ( $snippet['file'] ?? '' ), (string) ( $snippet['text'] ?? '' ) );
