@@ -168,8 +168,8 @@ final class HealthPage {
 		$said   = trim( $said . ( isset( $row['expectedStatus'] ) && 'ok' !== $level ? ' ≠ ' . $row['expectedStatus'] : '' ) );
 		$url    = (string) ( $row['url'] ?? '' );
 		$tone   = 'ok' === $level ? 'ok' : ( in_array( $level, array( 'warning', 'slow' ), true ) ? 'warning' : ( 'error' === $level ? 'failed' : 'none' ) );
-		// Where the engine says the setting is changed: the page of the admin that shows that part
-		$where = is_array( $row['part'] ?? null ) ? Layout::url( $row['part'] ) : '';
+		// Where the engine says the setting is changed: the page of the admin that shows that part, at its field when it names one
+		$where = is_array( $row['part'] ?? null ) ? Layout::url( $row['part'] ) . ( isset( $row['field'] ) ? '#w4os-field-' . rawurlencode( (string) $row['field'] ) : '' ) : '';
 
 		return sprintf(
 			'<tr><th scope="row">%s%s%s</th><td class="w4os-health-value">%s%s</td><td class="w4os-health-level">%s</td></tr>',

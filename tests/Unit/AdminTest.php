@@ -191,7 +191,9 @@ describe('health', function () {
 
         expect($html)->toContain('<th scope="row">'.Texts::t('setting_login'), 'href="http://yourgrid.org:8002/"', Texts::t('health_matches_grid_info', ['login']))
             ->not->toContain('w4os-health-where')
-            ->and(HealthPage::row($row + ['part' => ['kind' => 'settings', 'group' => 'models']]))->toContain('w4os-health-where', 'tab=models');
+            ->and(HealthPage::row($row + ['part' => ['kind' => 'settings', 'group' => 'models']]))->toContain('w4os-health-where', 'tab=models')
+            ->and(HealthPage::row($row + ['part' => ['kind' => 'settings', 'group' => 'grid', 'sections' => ['robust']], 'field' => 'gridServerUri']))
+            ->toContain('page=w4os-grid', 'tab=connection', '#w4os-field-gridServerUri');
     });
 
     test('a group has the title the engine gives it, its file for a report without', function () use ($health) {
