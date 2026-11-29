@@ -49,22 +49,16 @@ final class Dashboard {
 	 * @param array<string,mixed> $notice
 	 */
 	public static function health( array $notice ): string {
-		$link = sprintf( '<a href="%s">%s</a>', esc_url( Layout::url( array( 'kind' => 'health' ) ) ), esc_html( Texts::t( (string) ( $notice['link'] ?? 'admin_health_link' ) ) ) );
+		$url = Layout::url( array( 'kind' => 'health' ) );
 		try {
 			$health = Connection::get()->engine()->health();
 		} catch ( EngineException $e ) {
-			return sprintf( '<div class="notice notice-error w4os-health-notice"><p><strong>w4os:</strong> %s %s</p></div>', esc_html( Texts::error( $e ) ), $link );
+			return sprintf( '<div class="notice notice-error w4os-health-notice"><p><strong>w4os:</strong> %s <a href="%s">%s</a></p></div>', esc_html( Texts::error( $e ) ), esc_url( $url ), esc_html( Texts::t( 'admin_health_link' ) ) );
 		}
 		[ $errors, $warnings ] = HealthReport::counts( $health );
-		$issues                = $errors + $warnings;
-		if ( 0 === $issues ) {
-			return '';
-		}
-		$key = 1 === $issues ? 'admin_health_issues_one' : 'admin_health_issues_other';
-		/* translators: 1: a number of issues, 2: a link to the diagnostics page */
-		$text = Texts::has( $key ) ? Texts::t( $key ) : _n( '%1$d configuration issue detected, see %2$s.', '%1$d configuration issues detected, see %2$s.', $issues, 'w4os' );
+		$said                  = HealthReport::issuesHtml( $errors, $warnings, Texts::t( ... ), $url );
 
-		return sprintf( '<div class="notice notice-%s w4os-health-notice"><p><strong>w4os:</strong> %s</p></div>', $errors > 0 ? 'error' : 'warning', sprintf( esc_html( $text ), (int) $issues, $link ) );
+		return '' === $said ? '' : sprintf( '<div class="notice notice-%s w4os-health-notice"><p><strong>w4os:</strong> %s</p></div>', $errors > 0 ? 'error' : 'warning', $said );
 	}
 
 	/**
