@@ -21,16 +21,16 @@ final class SettingsPage {
 	 * The form of a group for the visitor, some of its sections only when asked, and what the engine says of it (its meta); null
 	 * when the engine describes none.
 	 *
-	 * @param ?list<string> $only the sections of the form kept
+	 * @param array<string,mixed> $part the part of the page that shows it: its sections, the name the page gives its section
 	 * @return ?array{described: array<string,mixed>, view: FormView, meta: array<string,mixed>}
 	 * @throws EngineException when the settings cannot be read
 	 */
-	private static function form( string $group, ?array $only = null ): ?array {
+	private static function form( string $group, array $part = array() ): ?array {
 		$described = Connection::get()->contract()->settingsOf( $group );
 		if ( null === $described || ! Access::allows( $described['read'] ) ) {
 			return null;
 		}
-		$described = \W4OS\Views\Contract::sections( $described, $only ?? array() );
+		$described = \W4OS\Views\Contract::partForm( $described, $part );
 		$page      = Connection::get()->engine()->settingsPage( $group );
 
 		return array(
@@ -59,7 +59,7 @@ final class SettingsPage {
 				continue;
 			}
 			try {
-				$form = self::form( (string) $part['group'], $part['sections'] ?? null );
+				$form = self::form( (string) $part['group'], $part );
 				if ( null === $form ) {
 					continue;
 				}
@@ -105,6 +105,7 @@ final class SettingsPage {
 				$view = OwnSettings::view( (string) $part['section'] );
 				if ( null !== $view ) {
 					'connection' === $part['section'] && OwnSettings::check();
+					isset( $part['label'] ) && $body .= '<h2 class="title">' . esc_html( Texts::t( (string) $part['label'] ) ) . '</h2>';
 					$body       .= Fields::table( $view, array(), array( 'profile' => \W4OS\WP\Routes::profileUrl() ), 'site' );
 					$conditions += Fields::conditions( $view, 'site' );
 					$changeable  = $changeable || $view->changeable;
@@ -112,7 +113,7 @@ final class SettingsPage {
 				continue;
 			}
 			try {
-				$form = self::form( (string) $part['group'], $part['sections'] ?? null );
+				$form = self::form( (string) $part['group'], $part );
 			} catch ( EngineException $e ) {
 				if ( 'bundled' === Connection::get()->channel() && $e->answered() ) {
 					// The engine in the plugin has no file of the grid: these settings are read and changed through the API of its engine
@@ -144,9 +145,9 @@ final class SettingsPage {
 				'site'    => home_url( '/' ),
 				'helpers' => (string) ( $service['prefix'] ?? home_url( '/helpers/' ) ),
 			);
-			// A section shown after other parts has its title, unless the page says it already
-			$heading = 1 === count( (array) ( $part['sections'] ?? array() ) ) && '' !== $body ? Texts::t( (string) ( $described['groups'][0]['label'] ?? '' ) ) : '';
-			'' === $heading || $heading === $title || $body .= '<h2 class="title">' . esc_html( $heading ) . '</h2>';
+			// A part the page names, or a section shown after other parts, has its title
+			$heading = isset( $part['label'] ) || ( 1 === count( (array) ( $part['sections'] ?? array() ) ) && '' !== $body ) ? Texts::t( (string) ( $described['groups'][0]['label'] ?? '' ) ) : '';
+			'' === $heading || ( $heading === $title && ! isset( $part['label'] ) ) || $body .= '<h2 class="title">' . esc_html( $heading ) . '</h2>';
 			$body       .= Fields::table( $view, (array) ( $meta['fixed'] ?? array() ), $bases );
 			$conditions += Fields::conditions( $view );
 			$changeable  = $changeable || $view->changeable;
