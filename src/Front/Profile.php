@@ -105,19 +105,24 @@ final class Profile {
 	 * the engine opens on).
 	 */
 	public static function page( string $name ): string {
-		try {
-			// The engine takes a name as First.Last
-			$document = Connection::get()->engine()->call( 'GET', '/avatars/' . rawurlencode( str_replace( ' ', '.', trim( $name ) ) ) . '/profile' );
-		} catch ( EngineException $e ) {
-			return '<div class="w4os-block w4os-block-profile"><p class="profile-none">' . esc_html( Texts::error( $e ) ) . '</p></div>';
-		}
-		$page    = (array) ( $document['data']['attributes'] ?? array() );
 		$options = array(
 			't'        => Texts::t( ... ),
 			'language' => Texts::language(),
 			'picture'  => static fn ( ?string $picture, ?string $none, string $of ): string => \W4OS\Views\Picture::tag( null === $picture ? null : Routes::picturesUrl() . '/' . rawurlencode( $picture ) . '.jpg', Routes::silhouetteUrl( $none ), 'profile-photo', 256 ),
 			'profile'  => static fn ( string $other ): ?string => Routes::profileUrl( $other ),
 		);
+		Shortcodes::enqueue( 'profile', false );
+		try {
+			// The engine takes a name as First.Last
+			$document = Connection::get()->engine()->call( 'GET', '/avatars/' . rawurlencode( str_replace( ' ', '.', trim( $name ) ) ) . '/profile' );
+		} catch ( EngineException $e ) {
+			// An avatar that has no page; any other failure says what it is
+			return '<div class="w4os-block w4os-block-profile">' . ( 404 === $e->status ? \W4OS\Views\ProfileHtml::missing( $options ) : '<p class="profile-none">' . esc_html( Texts::error( $e ) ) . '</p>' ) . '</div>';
+		}
+		$page = (array) ( $document['data']['attributes'] ?? array() );
+		if ( empty( $page['published'] ) ) {
+			return '<div class="w4os-block w4os-block-profile">' . \W4OS\Views\ProfileHtml::banner( $page, $options ) . \W4OS\Views\ProfileHtml::unpublished( $options ) . '</div>';
+		}
 		$sections = array_column( (array) ( $page['sections'] ?? array() ), null, 'name' );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a section is read
 		$asked = isset( $_GET[ self::SECTION ] ) ? sanitize_key( wp_unslash( $_GET[ self::SECTION ] ) ) : '';
@@ -136,8 +141,6 @@ final class Profile {
 			$html .= '</ul></nav>';
 			$html .= isset( $sections[ $open ] ) ? '<section class="profile-section profile-section-' . esc_attr( $open ) . '">' . \W4OS\Views\ProfileHtml::section( (array) $sections[ $open ], $options ) . '</section>' : '';
 		}
-		Shortcodes::enqueue( 'profile', false );
-
 		return '<div class="w4os-block w4os-block-profile">' . $html . '</div>';
 	}
 

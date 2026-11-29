@@ -119,6 +119,13 @@ describe('profile page', function () {
             ->not->toContain('section=posts', 'https://example.org/ada', '<script');
     });
 
+    test('a profile that is not public says so, in the words of the engine, and shows no section', function () use ($gives) {
+        $gives(['name' => 'Mona Hidden', 'published' => false, 'open' => null, 'banner' => ['picture' => null, 'title' => '', 'fields' => []], 'sections' => []]);
+        $html = Profile::page('Mona Hidden');
+
+        expect($html)->toContain('Mona Hidden', W4OS\WP\Texts::t('profile_private'))->not->toContain('w4os-profile-tabs', 'profile-section');
+    });
+
     test('the section the address asks is the one shown', function () use ($gives, $page) {
         $gives($page);
         $_GET = ['section' => 'web'];
