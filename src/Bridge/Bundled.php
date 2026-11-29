@@ -2,6 +2,8 @@
 
 namespace W4OS\Bridge;
 
+use W4OS\Engine\Client\EngineException;
+
 use W4OS\Engine\Api\Api;
 use W4OS\Engine\Api\Router;
 use W4OS\Engine\Config\ConnectionString;

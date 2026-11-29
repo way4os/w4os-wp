@@ -2,6 +2,8 @@
 
 namespace W4OS\Bridge;
 
+use W4OS\Engine\Client\EngineException;
+
 /**
  * What a failure of a call says on the pages of the site, one way for all of them: its status code and its standard reason phrase
  * (`500 Internal Server Error`, never translated), or the transport's own short reason when no HTTP answer came (`Connection

@@ -2,8 +2,8 @@
 
 namespace W4OS\WP\Admin;
 
-use W4OS\Bridge\EngineException;
-use W4OS\Bridge\Lists;
+use W4OS\Engine\Client\EngineException;
+use W4OS\Views\Lists;
 use W4OS\Views\ListHtml;
 use W4OS\Views\ListView;
 use W4OS\Views\Rows;

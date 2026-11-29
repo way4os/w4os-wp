@@ -2,7 +2,7 @@
 
 namespace W4OS\WP\Admin;
 
-use W4OS\Bridge\EngineException;
+use W4OS\Engine\Client\EngineException;
 use W4OS\Views\FormView;
 use W4OS\WP\Access;
 use W4OS\WP\Connection;

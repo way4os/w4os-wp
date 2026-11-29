@@ -77,7 +77,7 @@ final class Texts {
 	 * What a refusal of the engine says in the language of the page: the text of its code; its own words (in English) for a code
 	 * that tells nothing of its own, or when it did not answer.
 	 */
-	public static function error( \W4OS\Bridge\EngineException $e ): string {
+	public static function error( \W4OS\Engine\Client\EngineException $e ): string {
 		$key = Catalog::errorKey( $e->problemCode, isset( $e->problem['resource'] ) ? (string) $e->problem['resource'] : null );
 
 		return $e->answered() && self::has( $key ) && ! in_array( $e->problemCode, array( 'invalid-request', 'internal-error' ), true ) ? self::t( $key ) : $e->getMessage();

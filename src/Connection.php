@@ -5,8 +5,8 @@ namespace W4OS\WP;
 use W4OS\Bridge\BlockUnavailable;
 use W4OS\Bridge\Blocks;
 use W4OS\Bridge\Bundled;
-use W4OS\Bridge\Engine;
-use W4OS\Bridge\EngineException;
+use W4OS\Engine\Client\Engine;
+use W4OS\Engine\Client\EngineException;
 use W4OS\Views\Contract;
 
 /**

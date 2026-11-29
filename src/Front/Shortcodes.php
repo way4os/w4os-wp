@@ -4,7 +4,7 @@ namespace W4OS\WP\Front;
 
 use W4OS\Bridge\BlockUnavailable;
 use W4OS\Bridge\Blocks;
-use W4OS\Bridge\EngineException;
+use W4OS\Engine\Client\EngineException;
 use W4OS\Helpers\View\View;
 use W4OS\WP\Access;
 use W4OS\WP\Connection;
