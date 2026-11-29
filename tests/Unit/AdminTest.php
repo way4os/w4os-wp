@@ -183,6 +183,17 @@ describe('health', function () {
             ['name' => 'slowOne', 'said' => '200', 'level' => 'warning']]);
     });
 
+    test('a row says what is checked in plain words, what answered in the words of the catalog, and where to set it when the engine says', function () {
+        connected_site();
+        $row = ['label' => 'login', 'name' => 'setting_login', 'url' => 'http://yourgrid.org:8002/', 'level' => 'ok', 'status' => 'matches login of get_grid_info',
+            'texts' => ['status' => ['key' => 'health_matches_grid_info', 'params' => ['login']]]];
+        $html = HealthPage::row($row);
+
+        expect($html)->toContain('<th scope="row">'.Texts::t('setting_login'), 'href="http://yourgrid.org:8002/"', Texts::t('health_matches_grid_info', ['login']))
+            ->not->toContain('w4os-health-where')
+            ->and(HealthPage::row($row + ['part' => ['kind' => 'settings', 'group' => 'models']]))->toContain('w4os-health-where', 'tab=models');
+    });
+
     test('a group has the title the engine gives it, its file for a report without', function () use ($health) {
         expect(HealthPage::title(['file' => 'get_grid_info', 'title' => '', 'label' => 'health_group_grid_info']))->toBe(Texts::t('health_group_grid_info'))
             ->and(HealthPage::title(['file' => 'Robust.HG.ini', 'title' => '[GridInfoService]', 'label' => 'health_group_settings', 'params' => ['file' => 'Robust.HG.ini', 'section' => 'GridInfoService']]))

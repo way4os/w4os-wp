@@ -8,8 +8,9 @@ use W4OS\WP\Notices;
 use W4OS\WP\Texts;
 
 /**
- * The health of the grid as the engine checks it: each address and requirement, what was expected and what answered, by group
- * (a file of the grid and its section, what the grid says of itself, the pages, PHP).
+ * The report of the health of the grid as the engine checks it: its sections one under the other (a file of the grid and its
+ * section, what the grid says of itself, the pages, PHP), each folded under its title, which says how many errors and warnings
+ * it has, and holding a table of its rows: what was checked, its address or value, what answered.
  */
 final class HealthPage {
 
@@ -134,27 +135,51 @@ final class HealthPage {
 			esc_url( wp_nonce_url( add_query_arg( 'w4os_refresh', 1 ), 'w4os-health' ) ),
 			esc_html__( 'Check again', 'w4os' )
 		);
-		echo '<div class="w4os-health-groups">';
 		foreach ( (array) ( $health['groups'] ?? array() ) as $group ) {
-			echo '<div class="postbox w4os-card"><div class="inside"><h2>' . esc_html( self::title( (array) $group ) ) . '</h2><table class="widefat striped w4os-health"><tbody>';
-			foreach ( (array) ( $group['rows'] ?? array() ) as $row ) {
-				$name   = isset( $row['name'] ) && Texts::has( (string) $row['name'] ) ? Texts::t( (string) $row['name'] ) : (string) ( $row['label'] ?? '' );
-				$detail = isset( $row['description'] ) && Texts::has( (string) $row['description'] ) ? Texts::t( (string) $row['description'] ) : '';
-				$level  = (string) ( $row['level'] ?? '' );
-				$said   = trim( (string) ( $row['status'] ?? '' ) . ( isset( $row['expectedStatus'] ) && 'ok' !== $level ? ' ≠ ' . $row['expectedStatus'] : '' ) );
-				$url    = (string) ( $row['url'] ?? '' );
-				printf(
-					'<tr><th scope="row">%s%s</th><td class="w4os-health-value">%s%s</td><td class="w4os-health-level">%s</td></tr>',
-					esc_html( $name ),
-					'' === $detail ? '' : '<p class="description">' . esc_html( $detail ) . '</p>',
-					'' === $url ? esc_html( (string) ( $row['value'] ?? $row['text'] ?? '' ) ) : sprintf( '<a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( $url ), esc_html( (string) ( $row['display'] ?? $url ) ) ),
-					isset( $row['message'] ) ? '<p class="description">' . esc_html( (string) $row['message'] ) . '</p>' : '',
-					// A plain value has no level to tell
-					'' === $said && in_array( $level, array( '', 'none' ), true ) ? '' : sprintf( '<span class="w4os-indicator w4os-tone-%s">%s</span>', esc_attr( 'ok' === $level ? 'ok' : ( in_array( $level, array( 'warning', 'slow' ), true ) ? 'warning' : ( 'error' === $level ? 'failed' : 'none' ) ) ), esc_html( '' === $said ? $level : $said ) ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped parts
-				);
+			$group = (array) $group;
+			if ( array() === (array) ( $group['rows'] ?? array() ) ) {
+				continue;
 			}
-			echo '</tbody></table></div></div>';
+			[ $wrong, $unsure ] = self::counts( array( 'groups' => array( $group ) ) );
+			printf(
+				'<details class="w4os-report"><summary><span class="w4os-report-title">%s</span>%s</summary><table class="widefat striped w4os-health"><tbody>',
+				esc_html( self::title( $group ) ),
+				0 === $wrong + $unsure ? '' : sprintf( ' <span class="w4os-indicator w4os-tone-%s">%s</span>', $wrong > 0 ? 'failed' : 'warning', esc_html( self::summary( $wrong, $unsure ) ) )
+			);
+			foreach ( (array) $group['rows'] as $row ) {
+				echo self::row( (array) $row ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by row()
+			}
+			echo '</tbody></table></details>';
 		}
-		echo '</div>';
+	}
+
+	/**
+	 * A row of the report: what is checked (its name in plain words, what it is for), its address or its value, what answered;
+	 * a link to where it is set when the engine says where.
+	 *
+	 * @param array<string,mixed> $row
+	 */
+	public static function row( array $row ): string {
+		$name   = isset( $row['name'] ) && Texts::has( (string) $row['name'] ) ? Texts::t( (string) $row['name'] ) : (string) ( $row['label'] ?? '' );
+		$detail = isset( $row['description'] ) && Texts::has( (string) $row['description'] ) ? Texts::t( (string) $row['description'] ) : '';
+		$level  = (string) ( $row['level'] ?? '' );
+		$status = (array) ( $row['texts']['status'] ?? array() );
+		$said   = isset( $status['key'] ) && Texts::has( (string) $status['key'] ) ? Texts::t( (string) $status['key'], array_values( (array) ( $status['params'] ?? array() ) ) ) : (string) ( $row['status'] ?? '' );
+		$said   = trim( $said . ( isset( $row['expectedStatus'] ) && 'ok' !== $level ? ' ≠ ' . $row['expectedStatus'] : '' ) );
+		$url    = (string) ( $row['url'] ?? '' );
+		$tone   = 'ok' === $level ? 'ok' : ( in_array( $level, array( 'warning', 'slow' ), true ) ? 'warning' : ( 'error' === $level ? 'failed' : 'none' ) );
+		// Where the engine says the setting is changed: the page of the admin that shows that part
+		$where = is_array( $row['part'] ?? null ) ? Layout::url( $row['part'] ) : '';
+
+		return sprintf(
+			'<tr><th scope="row">%s%s%s</th><td class="w4os-health-value">%s%s</td><td class="w4os-health-level">%s</td></tr>',
+			esc_html( $name ),
+			'' === $where ? '' : sprintf( ' <a class="w4os-health-where" href="%s">%s</a>', esc_url( $where ), esc_html( Texts::t( 'action_edit' ) ) ),
+			'' === $detail ? '' : '<p class="description">' . esc_html( $detail ) . '</p>',
+			'' === $url ? esc_html( (string) ( $row['value'] ?? $row['text'] ?? '' ) ) : sprintf( '<a href="%s" target="_blank" rel="noopener">%s</a>', esc_url( $url ), esc_html( (string) ( $row['display'] ?? $url ) ) ),
+			isset( $row['message'] ) ? '<p class="description">' . esc_html( (string) $row['message'] ) . '</p>' : '',
+			// A plain value has no level to tell
+			'' === $said && in_array( $level, array( '', 'none' ), true ) ? '' : sprintf( '<span class="w4os-indicator w4os-tone-%s">%s</span>', esc_attr( $tone ), esc_html( '' === $said ? $level : $said ) )
+		);
 	}
 }

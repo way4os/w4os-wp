@@ -13,12 +13,12 @@
 .w4os-who { display: inline-flex; align-items: center; }
 .w4os-cards { column-width: 20em; column-gap: 1em; margin-top: 1em; }
 .w4os-cards .w4os-card { break-inside: avoid; margin: 0 0 1em; min-width: 0; }
-.w4os-health { border: 0; box-shadow: none; table-layout: fixed; }
+.w4os-health { table-layout: fixed; margin: 0 0 .5em; }
 .w4os-health th { width: 30%; font-weight: 600; }
 .w4os-health-value { overflow-wrap: anywhere; }
-.w4os-health-level { width: 26%; text-align: right; }
+.w4os-health-level { width: 24%; text-align: right; }
+.w4os-health-where { font-weight: 400; margin-left: .5em; }
 .w4os-health-level .w4os-indicator { margin-right: 0; border-radius: 1em; }
-.w4os-health-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(48em, 1fr)); gap: 1em; align-items: start; }
 .w4os-health-summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75em; }
 .w4os-more { text-align: right; margin-bottom: 0; }
 .w4os-more a::before { content: "›"; margin-right: .3em; }
@@ -49,3 +49,7 @@
 .w4os-card-block tr:last-child th, .w4os-card-block tr:last-child td { border-bottom: 0; }
 .w4os-card-block th { font-weight: 400; color: #646970; }
 .w4os-card-block th { white-space: nowrap; }
+/* The report of the diagnostics: its sections one under the other, folded under their title */
+.w4os-report { margin: 0 0 .5em; }
+.w4os-report > summary { cursor: pointer; padding: .6em .2em; font-size: 14px; }
+.w4os-report-title { font-weight: 600; }
