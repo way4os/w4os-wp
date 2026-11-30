@@ -55,6 +55,14 @@ It makes avatars on the grid of the test site (disabled at the end) and removes 
 WP="wp --path=/var/www/site" URL=https://site.test dev/check-accounts.py [separate] [linked] [closed]
 ```
 
+The public pages have their check too: each must load every stylesheet and script what it shows is drawn with (the files the
+views say every page has, and the ones the helpers say for each block of the page). It reads only.
+
+```bash
+WP="wp --path=/var/www/site" URL=https://site.test dev/check-pages.py [PATH...]
+```
+
+
 `dev/sync.sh host:path/to/plugins/w4os` copies the working files to a test site that has the zip installed.
 
 ## Build
