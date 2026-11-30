@@ -156,6 +156,11 @@ final class Fields {
 			$more .= '' === trim( (string) ( $line['text'] ?? '' ) ) ? '' : self::snippet( (string) ( $line['file'] ?? '' ), (string) $line['text'] );
 		}
 
+		// A value shown here and set on another page (its `place`): the link to its field there
+		if ( is_array( $field['place']['part'] ?? null ) ) {
+			$more .= sprintf( '<p class="description w4os-place"><a href="%s">%s</a></p>', esc_url( Layout::url( (array) $field['place']['part'] ) . ( isset( $field['place']['field'] ) ? '#w4os-field-' . rawurlencode( (string) $field['place']['field'] ) : '' ) ), esc_html( Texts::t( 'setting_set_on_page' ) ) );
+		}
+
 		return sprintf(
 			'<tr class="w4os-row" data-w4os-field="%s"%s><th scope="row"><label for="%s">%s</label>%s</th><td>%s%s</td></tr>',
 			esc_attr( $key ),

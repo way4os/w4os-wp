@@ -154,6 +154,19 @@ describe('settings of the site', function () {
     });
 });
 
+describe('address shown on a page and set on another', function () {
+    test('it links to its field on the page where it is set, in the words of the engine', function () {
+        connected_site();
+        Functions\when('admin_url')->alias(fn ($path = '') => 'https://site.test/wp-admin/'.$path);
+        $form = ['fields' => [['name' => 'webSearchUrl', 'type' => 'url', 'label' => 'setting_web_search_url', 'readOnly' => true, 'group' => '', 'access' => ['level' => 200],
+            'place' => ['part' => ['kind' => 'settings', 'group' => 'search'], 'field' => 'webSearchUrl']]]];
+        $html = Fields::table(FormView::of($form, ['webSearchUrl' => 'https://site.test/search/'], null, true, 250));
+
+        expect($html)->toContain('class="description w4os-place"', '#w4os-field-webSearchUrl', '>'.Texts::t('setting_set_on_page').'</a>')
+            ->toMatch('/href="[^"]*page=w4os-services[^"]*tab=search[^"]*#w4os-field-webSearchUrl"/');
+    });
+});
+
 describe('pages of the grid the site serves', function () {
     test('one is declared to the engine when its address is not the one declared last', function () {
         $served = ['register' => 'https://site.test/profile/?w4os_register=1'];
