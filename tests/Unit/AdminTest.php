@@ -119,6 +119,12 @@ describe('settings of the site', function () {
         expect(Fields::table(OwnSettings::view('helpers'), [], [], 'site'))->toContain('placeholder="https://site.test/helpers/"')->not->toContain('yourgrid.org');
     });
 
+    test('a choice among numbers shows the one the site has', function () {
+        connected_site();
+
+        expect(Fields::table(OwnSettings::view('avatars'), [], [], 'site'))->toContain('<option value="'.W4OS\WP\Connection::get()->adminLevel().'" selected>');
+    });
+
     test('what is posted is kept by option, cleaned by the type of its field', function () {
         connected_site();
         Functions\when('sanitize_text_field')->alias(fn ($value) => trim(strip_tags((string) $value)));

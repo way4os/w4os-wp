@@ -248,7 +248,7 @@ final class Fields {
 					$html = '<fieldset>';
 					foreach ( $options as $option => $text ) {
 						$more  = isset( $field['optionDescriptions'][ $option ] ) ? '<br><span class="description">' . esc_html( Texts::t( (string) $field['optionDescriptions'][ $option ] ) ) . '</span>' : '';
-						$html .= sprintf( '<p><label><input type="radio" name="%s" value="%s"%s%s> %s</label>%s</p>', esc_attr( $name ), esc_attr( $option ), $disabled, $option === $chosen ? ' checked' : '', esc_html( $text ), $more );
+						$html .= sprintf( '<p><label><input type="radio" name="%s" value="%s"%s%s> %s</label>%s</p>', esc_attr( $name ), esc_attr( $option ), $disabled, (string) $option === (string) $chosen ? ' checked' : '', esc_html( $text ), $more );
 					}
 
 					return $html . '</fieldset>';
@@ -256,7 +256,7 @@ final class Fields {
 				$html = '<select' . $common . '>';
 				$said = '';
 				foreach ( $options as $option => $text ) {
-					$html .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $option ), $option === $chosen ? ' selected' : '', esc_html( $text ) );
+					$html .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $option ), (string) $option === (string) $chosen ? ' selected' : '', esc_html( $text ) );
 					// What each choice means, a choice a line
 					isset( $field['optionDescriptions'][ $option ] ) && $said .= '<li><strong>' . esc_html( $text ) . '</strong>: ' . esc_html( Texts::t( (string) $field['optionDescriptions'][ $option ] ) ) . '</li>';
 				}
