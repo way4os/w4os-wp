@@ -59,6 +59,11 @@ final class AccountForms {
 		return add_query_arg( $query, Routes::profileUrl() );
 	}
 
+	/** The address of the page of the site itself that shows a form (its profile page with the parameter of the form). */
+	public static function own( string $name ): string {
+		return self::url( array( self::PAGES[ $name ] ?? $name => 1 ) );
+	}
+
 	/** The address a mail of the engine links to, `{token}` where it puts its token. */
 	public static function tokenLink( string $form ): string {
 		return self::url() . ( str_contains( self::url(), '?' ) ? '&' : '?' ) . self::PAGES[ $form ] . '={token}';

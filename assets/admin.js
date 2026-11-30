@@ -95,6 +95,54 @@
 		}
 	} );
 
+	// The whole address a web address gives, under its field, as its way, its page, its path or its address is chosen
+	document.querySelectorAll( '.w4os-web-address' ).forEach( function ( address ) {
+		var shown = address.querySelector( '.w4os-final-url' );
+		if ( ! shown ) {
+			return;
+		}
+		function update() {
+			var way = ( address.querySelector( 'input[type=radio][name$="[way]"]:checked' ) || {} ).value || '';
+			var page = address.querySelector( 'select[name$="[page]"]' );
+			var path = address.querySelector( 'input[name$="[path]"]' );
+			var url = address.querySelector( 'input[name$="[url]"]' );
+			var whole = '';
+			if ( way === 'helpers' && path ) {
+				var base = path.dataset.w4osBase || '';
+				whole = base === '' ? '' : base.replace( /\/+$/, '' ) + '/' + ( path.value.trim() || path.dataset.w4osDefault || '' ).replace( /^\/+/, '' );
+			} else if ( way === 'page' && page ) {
+				whole = page.value;
+			} else if ( way === 'url' && url ) {
+				whole = url.value.trim();
+			}
+			shown.textContent = whole;
+			shown.hidden = whole === '';
+		}
+		address.addEventListener( 'change', update );
+		address.addEventListener( 'input', update );
+		update();
+	} );
+
+	// A page of the site chosen by typing a part of its name, each shown with its address
+	document.querySelectorAll( 'select[data-w4os-searchable]' ).forEach( function ( select ) {
+		if ( typeof window.TomSelect === 'undefined' || select.tomselect || select.disabled ) {
+			return;
+		}
+		new window.TomSelect( select, {
+			maxOptions: null,
+			allowEmptyOption: true,
+			searchField: [ 'text', 'value' ],
+			render: {
+				option: function ( data, escape ) {
+					return data.value === '' ? '<div>&nbsp;</div>' : '<div><div>' + escape( data.text ) + '</div><div class="w4os-option-address">' + escape( data.value ) + '</div></div>';
+				},
+				item: function ( data, escape ) {
+					return '<div>' + escape( data.text ) + '</div>';
+				}
+			}
+		} );
+	} );
+
 	document.addEventListener( 'click', function ( event ) {
 		var link = event.target.closest( '[data-w4os-ask]' );
 		link && ! window.confirm( link.dataset.w4osAsk ) && event.preventDefault();

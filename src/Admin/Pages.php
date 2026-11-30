@@ -72,6 +72,8 @@ final class Pages {
 		$parts = Layout::parts( $slug, $tab );
 		Notices::restore();
 		self::noticeAct();
+		// The pages of the grid the site serves, declared to the engine when their address changed
+		Access::manager() && DeclaredPages::sync();
 		switch ( self::kind( $parts ) ) {
 			case 'list':
 				$type = (string) $parts[0]['type'];
@@ -224,7 +226,10 @@ final class Pages {
 			return;
 		}
 		wp_enqueue_style( 'w4os-admin', plugins_url( 'assets/admin.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/admin.css' ) );
-		wp_enqueue_script( 'w4os-admin', plugins_url( 'assets/admin.js', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/admin.js' ), true );
+		// The chooser of a page of the site, filtered as one types (Tom Select, as the Grav plugin)
+		wp_enqueue_style( 'w4os-tom-select', plugins_url( 'vendor/npm-asset/tom-select/dist/css/tom-select.min.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
+		wp_enqueue_script( 'w4os-tom-select', plugins_url( 'vendor/npm-asset/tom-select/dist/js/tom-select.complete.min.js', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION, true );
+		wp_enqueue_script( 'w4os-admin', plugins_url( 'assets/admin.js', W4OS_PLUGIN_FILE ), array( 'w4os-tom-select' ), Routes::version( 'assets/admin.js' ), true );
 	}
 
 	/**

@@ -79,3 +79,7 @@
 .w4os-row-shown td { padding-top: 20px; }
 .w4os-admin .w4os-ways .button.active, .w4os-admin .w4os-ways .button.active:hover { background: #2271b1; border-color: #2271b1; color: #fff; box-shadow: none; }
 .w4os-ways .button:focus-within { box-shadow: 0 0 0 1px #2271b1; }
+/* The whole address of a web address under its field; the address of a page under its name in its chooser */
+.w4os-final-url { display: block; margin-top: .35em; font-family: monospace; }
+.w4os-option-address { font-size: .85em; opacity: .7; }
+.w4os-web-address .ts-wrapper { display: inline-block; min-width: 25em; vertical-align: middle; }

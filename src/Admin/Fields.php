@@ -348,7 +348,8 @@ final class Fields {
 			$parts['page'] = self::pages( 'page' === ( $value['way'] ?? '' ) ? $url : '', $name . '[page]', $id . '-page', $disabled );
 		}
 		if ( isset( $ways['helpers'] ) ) {
-			$parts['helpers'] = '<code>' . esc_html( $base ) . '</code>' . sprintf( '<input type="text" class="regular-text" id="%s-path" name="%s[path]" value="%s" placeholder="%s"%s>', esc_attr( $id ), esc_attr( $name ), esc_attr( 'helpers' === ( $value['way'] ?? '' ) ? (string) ( $value['path'] ?? '' ) : '' ), esc_attr( (string) ( $field['helpersPath'] ?? '' ) ), $disabled );
+			// The path under the helpers; the whole address shows under the field
+			$parts['helpers'] = sprintf( '<input type="text" class="regular-text" id="%s-path" name="%s[path]" value="%s" placeholder="%s" data-w4os-base="%s" data-w4os-default="%s"%s>', esc_attr( $id ), esc_attr( $name ), esc_attr( 'helpers' === ( $value['way'] ?? '' ) ? (string) ( $value['path'] ?? '' ) : '' ), esc_attr( (string) ( $field['helpersPath'] ?? '' ) ), esc_attr( $base ), esc_attr( (string) ( $field['helpersPath'] ?? '' ) ), $disabled );
 		}
 		if ( isset( $ways['url'] ) ) {
 			$example      = self::placeholder( $field );
@@ -371,15 +372,17 @@ final class Fields {
 		foreach ( $ways as $key => $label ) {
 			$html .= sprintf( ' <span class="w4os-way" data-w4os-way="%s"%s>%s</span>', esc_attr( (string) $key ), $key === $way ? '' : ' hidden', $parts[ $key ] ?? '' );
 		}
+		// The whole address the way chosen gives, as the views work it out; the script of the forms keeps it as it is chosen
+		$final = FormView::finalUrl( $field, array( 'way' => $way ) + $value );
 
-		return $html . '</span>';
+		return $html . sprintf( '<span class="description w4os-final-url"%s>%s</span>', '' === $final ? ' hidden' : '', esc_html( $final ) ) . '</span>';
 	}
 
 	/**
 	 * The pages of the site as a menu, each by its address: the one chosen selected; an address that is no page of the list
 	 * stays what it is; what an empty choice means shown as its text.
 	 */
-	private static function pages( string $chosen, string $name, string $id, string $disabled, string $empty = '' ): string {
+	private static function pages( string $chosen, string $name, string $id, string $disabled, string $empty = '', bool $searchable = true ): string {
 		$options = '<option value="">' . esc_html( $empty ) . '</option>';
 		$found   = false;
 		foreach ( get_pages() as $page ) {
@@ -390,7 +393,8 @@ final class Fields {
 		}
 		$found || '' === $chosen || $options .= sprintf( '<option value="%1$s" selected>%1$s</option>', esc_attr( $chosen ) );
 
-		return sprintf( '<select id="%s" name="%s"%s>%s</select>', esc_attr( $id ), esc_attr( $name ), $disabled, $options );
+		// Chosen by typing a part of its name, each shown with its address by the script of the forms (two pages may have one name)
+		return sprintf( '<select id="%s" name="%s"%s%s>%s</select>', esc_attr( $id ), esc_attr( $name ), $searchable ? ' data-w4os-searchable' : '', $disabled, $options );
 	}
 
 	/**

@@ -154,6 +154,30 @@ describe('settings of the site', function () {
     });
 });
 
+describe('pages of the grid the site serves', function () {
+    test('one is declared to the engine when its address is not the one declared last', function () {
+        $served = ['register' => 'https://site.test/profile/?w4os_register=1'];
+
+        expect(W4OS\WP\Admin\DeclaredPages::pending($served, []))->toBe($served)
+            ->and(W4OS\WP\Admin\DeclaredPages::pending($served, $served))->toBe([])
+            ->and(W4OS\WP\Admin\DeclaredPages::pending($served, ['register' => 'https://site.test/old/']))->toBe($served)
+            ->and(W4OS\WP\Admin\DeclaredPages::pending(['register' => ''], []))->toBe([]);
+    });
+});
+
+describe('address of a page for people', function () {
+    test('the whole address shows under its field, the path of the helpers with no prefix before it, the pages chosen by typing', function () {
+        Functions\when('get_pages')->justReturn([]);
+        $form = ['fields' => [['name' => 'page', 'type' => 'web-address', 'label' => 'settings_splash', 'ways' => ['helpers' => 'web_address_helpers', 'page' => 'web_address_page', 'url' => 'web_address_url'], 'helpersPath' => 'splash', 'group' => '', 'access' => ['level' => 200]]]];
+        $html = Fields::table(FormView::of($form, ['page' => ['way' => 'helpers', 'path' => 'welcome', 'url' => '', 'base' => 'https://example.org/helpers/']], null, true, 250));
+
+        expect($html)->toContain('<span class="description w4os-final-url">https://example.org/helpers/welcome</span>', 'data-w4os-base="https://example.org/helpers/"', 'data-w4os-default="splash"', 'data-w4os-searchable')
+            ->not->toContain('<code>https://example.org/helpers/</code>')
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/admin.js'))->toContain('w4os-final-url', 'data-w4os-searchable', 'TomSelect')
+            ->and(dirname(__DIR__, 2).'/vendor/npm-asset/tom-select/dist/js/tom-select.complete.min.js')->toBeFile();
+    });
+});
+
 describe('settings WordPress has of its own', function () {
     test('they are a part of the page of the site, described as a form of the engine: one section, three fields', function () {
         $site = array_values(array_filter(contract()->adminOf()['pages'], fn ($page) => $page['name'] === 'site'))[0];
@@ -440,7 +464,7 @@ describe('form of the engine', function () {
 
         expect($html)->toContain('<span class="button-group w4os-ways">', 'name="w4os[webSearchUrl][way]" value="page" checked', 'name="w4os[webSearchUrl][way]" value="helpers"', 'name="w4os[webSearchUrl][way]" value="url"')
             ->toContain('<option value="https://site.test/search/" selected>Search</option>', '<option value="https://site.test/people/">People</option>')
-            ->toContain('<code>https://site.test/helpers/</code>', 'name="w4os[webSearchUrl][path]"', 'placeholder="'.$field['helpersPath'].'"', 'name="w4os[webSearchUrl][url]"')
+            ->toContain('data-w4os-base="https://site.test/helpers/"', '<span class="description w4os-final-url">https://site.test/search</span>', 'name="w4os[webSearchUrl][path]"', 'placeholder="'.$field['helpersPath'].'"', 'name="w4os[webSearchUrl][url]"')
             ->toContain(Texts::t($field['ways']['page']), Texts::t($field['ways']['url']));
     });
 
