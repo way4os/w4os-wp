@@ -70,6 +70,9 @@ final class Shortcodes {
 		'button'  => 'wp-element-button is-style-outline',
 	);
 
+	/** The parameter of the address that says the page of the results of a search. */
+	public const RESULTS = 'results';
+
 	/** The parts of the site (`part` of a shortcode) the plugin draws. */
 	public const PARTS = array( 'start', 'teleport', 'hypergrid' );
 
@@ -243,6 +246,10 @@ final class Shortcodes {
 			$args += array_intersect_key( wp_unslash( $_GET ), array_flip( Blocks::searchParameters() ) );
 			// The block links to the page it is on, the kind of search in its query: WordPress routes no path under a page
 			$args += array( 'search_url' => self::here( 'topic', '{topic}' ) );
+			// The pages of its results under a name of its own: WordPress keeps `page` for the pages of a post
+			$args['page_parameter'] = self::RESULTS;
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a page of results is read
+			isset( $_GET[ self::RESULTS ] ) && $args[ self::RESULTS ] = absint( wp_unslash( $_GET[ self::RESULTS ] ) );
 		}
 		try {
 			$html = Connection::get()->block( $name, $args );

@@ -13,6 +13,7 @@ final class Plugin {
 		add_action( 'init', array( Front\Shortcodes::class, 'register' ) );
 		add_action( 'init', array( Front\BlockTypes::class, 'register' ) );
 		Front\Shortcodes::everywhere();
+		add_action( 'shutdown', array( Connection::class, 'finish' ), 100 );
 		Front\Helpers::register();
 		Front\Pictures::register();
 		Front\Profile::register();

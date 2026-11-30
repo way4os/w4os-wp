@@ -58,6 +58,23 @@ final class Connection {
 		return self::$instance ??= new self( (array) get_option( self::OPTION, array() ), (array) get_option( self::SECRETS, array() ) );
 	}
 
+	/**
+	 * What the engine the plugin bundles leaves for after its answer (the health of the grid checked again after a change of its
+	 * config): done once the page is sent and its visitor freed, when that engine was used at all.
+	 */
+	public static function finish(): void {
+		$bundled = self::$instance?->bundled;
+		if ( null === $bundled ) {
+			return;
+		}
+		function_exists( 'fastcgi_finish_request' ) && fastcgi_finish_request();
+		try {
+			$bundled->finish();
+		} catch ( \Throwable $e ) {
+			error_log( 'w4os: what the engine left to do after the page was not done: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		}
+	}
+
 	/** Forgets the connection read (its settings changed). */
 	public static function reset(): void {
 		self::$instance = null;
