@@ -171,6 +171,18 @@ describe('account forms', function () {
             ->not->toContain('name="w4os[terms]"');
     });
 
+    test('another avatar is the form of the contract, its email never asked, and is not offered to who has no avatar', function () use ($visitor) {
+        $visitor();
+        $form = W4OS\Views\AccountForm::of(new W4OS\Views\Contract(W4OS\Engine\Api\Contract::document()), 'another');
+        $html = AccountForms::render('another');
+
+        expect($form['for'])->toBe('avatar')
+            ->and($html)->toContain('class="w4os-account w4os-account-another"', '<h2>'.W4OS\WP\Texts::t($form['title']).'</h2>', 'name="w4os[firstName]"', 'name="w4os[password]"', W4OS\WP\Texts::t($form['submit']))
+            ->not->toContain('type="email"', 'type="text" name="w4os[email]"')
+            ->and(AccountForms::offers('another'))->toBeFalse()
+            ->and(AccountForms::offers('register'))->toBeFalse();
+    });
+
     test('a page opened without the token of its link says so, and shows no form', function () use ($visitor) {
         $visitor();
         $_GET = [];

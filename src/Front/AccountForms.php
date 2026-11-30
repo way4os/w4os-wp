@@ -30,7 +30,22 @@ final class AccountForms {
 		'forgot'   => 'w4os_forgot',
 		'register' => 'w4os_register',
 		'resend'   => 'w4os_resend',
+		'another'  => 'w4os_another',
 	);
+
+	/** Whether the visitor is offered a form made for who has an avatar (another avatar), as the contract and the grid say. */
+	public static function offers( string $name ): bool {
+		$form = self::described( $name );
+
+		return null !== $form && 'avatar' === ( $form['for'] ?? '' ) && AccountForm::shows( $form, null !== Access::uuid(), self::avatars() );
+	}
+
+	/** The email the site answers for as the visitor's own: the one of its account, else the one of its avatar. */
+	private static function email(): string {
+		$user = wp_get_current_user();
+
+		return $user->exists() ? (string) $user->user_email : (string) ( \W4OS\WP\Users\Viewer::avatar()['email'] ?? '' );
+	}
 
 	/** The address of the profile page with more in its query. */
 	private static function url( array $query = array() ): string {
@@ -306,7 +321,7 @@ final class AccountForms {
 	 */
 	private static function sent( string $name, array $form, array $posted ): array {
 		$user = wp_get_current_user();
-		if ( 'register' === $name && ! AccountForm::shows( $form, null !== Access::uuid() ) ) {
+		if ( ( 'register' === $name && ! AccountForm::shows( $form, null !== Access::uuid() ) ) || ( 'avatar' === ( $form['for'] ?? '' ) && ! self::offers( $name ) ) ) {
 			throw new \InvalidArgumentException( esc_html( Texts::t( 'error_invalid_request' ) ) );
 		}
 		$types = array_column( (array) $form['fields'], 'type', 'name' );
@@ -328,7 +343,8 @@ final class AccountForms {
 			array(
 				'link'    => static fn ( string $page ): string => self::tokenLink( $page ),
 				'sends'   => $sends,
-				'confirm' => ! $own,
+				'confirm' => ! $own && 'avatar' !== ( $form['for'] ?? '' ),
+				'account' => array( 'email' => self::email() ),
 			)
 		);
 		if ( null !== $sent['refused'] ) {
@@ -353,7 +369,8 @@ final class AccountForms {
 			$document = array();
 		}
 		$said     = AccountForm::outcome( $form, $document, $sends );
-		$own && SignIn::link( (int) $user->ID, (array) $said['avatar'] );
+		// The avatar a user of the site makes is its own from then on
+		( $own || ( 'avatar' === ( $form['for'] ?? '' ) && $user->exists() ) ) && is_array( $said['avatar'] ?? null ) && SignIn::link( (int) $user->ID, (array) $said['avatar'] );
 		if ( null !== $said['notice'] ) {
 			return array( (string) $said['level'], Texts::notice( $said['notice'] ), false );
 		}

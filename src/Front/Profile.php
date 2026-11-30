@@ -9,6 +9,7 @@ use W4OS\WP\Connection;
 use W4OS\WP\Notices;
 use W4OS\WP\Routes;
 use W4OS\WP\Texts;
+use W4OS\WP\Users\Links;
 use W4OS\WP\Users\Viewer;
 
 /**
@@ -85,6 +86,11 @@ final class Profile {
 		if ( '' === $name && '' !== $own && isset( $_GET[ self::EDIT ] ) && null !== Access::uuid() && ItemPage::changeable( 'avatars', null, ItemPage::MINE ) ) {
 			return self::edit( (string) Access::uuid() );
 		}
+		// A form made for who has an avatar (another avatar), when the address asks it
+		$asked = AccountForms::asked();
+		if ( '' === $name && '' !== $own && null !== $asked && AccountForms::offers( $asked ) ) {
+			return AccountForms::render( $asked );
+		}
 		$name = '' === $name ? $own : $name;
 		if ( '' !== $name ) {
 			$mine = '' !== $own && 0 === strcasecmp( $own, $name ) && ItemPage::changeable( 'avatars', null, ItemPage::MINE ) && ItemPage::changeable( 'avatars', (string) Access::uuid() );
@@ -95,7 +101,9 @@ final class Profile {
 				$links .= ( '' === $links ? '' : ' · ' ) . '<a href="' . esc_url( add_query_arg( self::LEAVE, wp_create_nonce( self::LEAVE ), Routes::profileUrl() ) ) . '">' . esc_html__( 'Log out' ) . '</a>'; // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- the words of WordPress
 			}
 
-			return self::page( $name ) . ( '' === $links ? '' : '<p class="w4os-account-link">' . $links . '</p>' );
+			$mine = '' !== $own && 0 === strcasecmp( $own, $name );
+
+			return self::page( $name ) . ( '' === $links ? '' : '<p class="w4os-account-link">' . $links . '</p>' ) . ( $mine ? self::owned() : '' );
 		}
 		// Signed in without an avatar: the form that makes one
 		if ( is_user_logged_in() ) {
@@ -108,6 +116,35 @@ final class Profile {
 		}
 
 		return null === $form ? AccountForms::login() : AccountForms::render( $form );
+	}
+
+	/** The parameter of the profile page that makes an avatar of the user its default. */
+	public const PREFER = 'w4os_default';
+
+	/**
+	 * What a user of the site sees of its avatars under its own profile: their list when it owns several, its default marked,
+	 * the others with the link that makes them so; and the link to the form of another avatar, when the grid offers it.
+	 */
+	private static function owned(): string {
+		$html  = '';
+		$uuids = is_user_logged_in() ? Links::of( get_current_user_id() ) : array();
+		if ( count( $uuids ) > 1 ) {
+			$html .= '<h3>' . esc_html__( 'Your avatars', 'w4os' ) . '</h3><ul class="w4os-own-avatars">';
+			foreach ( $uuids as $at => $uuid ) {
+				$avatar = Viewer::read( $uuid );
+				if ( null === $avatar ) {
+					continue;
+				}
+				$html .= '<li><a href="' . esc_url( Routes::profileUrl( (string) $avatar['name'] ) ) . '">' . esc_html( (string) $avatar['name'] ) . '</a> '
+					. ( 0 === $at ? '<em>' . esc_html__( 'Default', 'w4os' ) . '</em>' : '<a href="' . esc_url( wp_nonce_url( add_query_arg( self::PREFER, $uuid, Routes::profileUrl() ), self::PREFER ) ) . '">' . esc_html__( 'Make default', 'w4os' ) . '</a>' ) . '</li>';
+			}
+			$html .= '</ul>';
+		}
+		if ( AccountForms::offers( 'another' ) ) {
+			$html .= '<p class="w4os-account-link"><a href="' . esc_url( AccountForms::pageOf( 'another' ) ) . '">' . esc_html( Texts::t( (string) AccountForms::described( 'another' )['title'] ) ) . '</a></p>';
+		}
+
+		return $html;
 	}
 
 	/** The parameter of the profile page that closes the session of an avatar signed in alone. */
@@ -184,6 +221,13 @@ final class Profile {
 				wp_safe_redirect( AccountForms::pageOf( $form ) );
 				exit;
 			}
+		}
+		// A user makes another of its avatars its default (asked with its nonce), then its profile
+		if ( isset( $_GET[ self::PREFER ] ) && is_user_logged_in() && false !== wp_verify_nonce( sanitize_key( wp_unslash( $_GET['_wpnonce'] ?? '' ) ), self::PREFER ) ) {
+			Links::prefer( get_current_user_id(), sanitize_text_field( wp_unslash( $_GET[ self::PREFER ] ) ) );
+			Viewer::reset();
+			wp_safe_redirect( Routes::profileUrl() );
+			exit;
 		}
 		// An avatar signed in alone leaves: its session closed (asked with its nonce), then the page again
 		if ( isset( $_GET[ self::LEAVE ] ) && Viewer::alone() && false !== wp_verify_nonce( sanitize_key( wp_unslash( $_GET[ self::LEAVE ] ) ), self::LEAVE ) ) {
