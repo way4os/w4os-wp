@@ -81,12 +81,13 @@ final class Fields {
 	 * @param array<string,string> $labels by key
 	 */
 	public static function tabs( array $labels ): string {
-		$links = array();
+		$links = '';
 		foreach ( $labels as $key => $label ) {
-			$links[] = sprintf( '<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ) );
+			$links .= sprintf( '<a class="nav-tab" href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ) );
 		}
 
-		return '<ul class="subsubsub w4os-groups">' . implode( ' |</li>', $links ) . '</li></ul><div class="clear"></div>';
+		// The look of the tabs of WordPress, a size under the tabs of the page
+		return '<h2 class="nav-tab-wrapper w4os-groups">' . $links . '</h2>';
 	}
 
 	/**

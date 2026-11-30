@@ -239,7 +239,7 @@ describe('settings WordPress has of its own', function () {
         [, $sections] = Fields::sections(OwnSettings::view('avatars'), [], [], 'site');
 
         expect($sections)->not->toBe([])
-            ->and(Fields::tabs(['s0-avatars' => 'Avatars', 's1-wordpress' => 'WordPress']))->toContain('data-w4os-group-link="s0-avatars"', '>Avatars</a>', 'href="#w4os-group-s1-wordpress"');
+            ->and(Fields::tabs(['s0-avatars' => 'Avatars', 's1-wordpress' => 'WordPress']))->toContain('class="nav-tab-wrapper w4os-groups"', 'data-w4os-group-link="s0-avatars"', '>Avatars</a>', 'href="#w4os-group-s1-wordpress"');
     });
 });
 
@@ -328,7 +328,7 @@ describe('item of a list', function () {
         $form = contract()->itemOf('avatars');
         $html = Fields::table(FormView::of($form, ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace'], null, true, 250), [], [], '', true);
 
-        expect($html)->toContain('<ul class="subsubsub w4os-groups">', 'data-w4os-group-link="account"', 'id="w4os-group-account" data-w4os-group="account"')
+        expect($html)->toContain('<h2 class="nav-tab-wrapper w4os-groups">', 'data-w4os-group-link="account"', 'id="w4os-group-account" data-w4os-group="account"')
             ->and(substr_count($html, 'data-w4os-group="'))->toBe(count($form['groups']));
     });
 

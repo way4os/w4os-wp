@@ -74,7 +74,9 @@
 .w4os-web-address { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5em; }
 .w4os-web-address .w4os-way[hidden] { display: none; }
 /* The form of an item: its groups as sub-tabs, a title needless once they are */
-.w4os-item .w4os-groups { float: none; margin: 0 0 1em; }
+/* The sections of a page as tabs, a size under the tabs of the page */
+.w4os-admin .w4os-groups { margin: 1em 0 .5em; padding-top: 0; font-size: 13px; }
+.w4os-admin .w4os-groups .nav-tab { font-size: 13px; padding: 4px 10px; margin-left: 0; margin-right: .4em; }
 .w4os-tabbed .w4os-group > h2.title { display: none; }
 .w4os-row-shown td { padding-top: 20px; }
 .w4os-admin .w4os-ways .button.active, .w4os-admin .w4os-ways .button.active:hover { background: #2271b1; border-color: #2271b1; color: #fff; box-shadow: none; }

@@ -68,7 +68,7 @@
 				group.hidden = group.dataset.w4osGroup !== found;
 			} );
 			nav.querySelectorAll( '[data-w4os-group-link]' ).forEach( function ( link ) {
-				link.classList.toggle( 'current', link.dataset.w4osGroupLink === found );
+				link.classList.toggle( 'nav-tab-active', link.dataset.w4osGroupLink === found );
 			} );
 		}
 		nav.addEventListener( 'click', function ( event ) {

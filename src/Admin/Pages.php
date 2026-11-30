@@ -124,6 +124,10 @@ final class Pages {
 	 * @param array<string,mixed> $page
 	 */
 	private static function own( array $page ): string {
+		// The name the layout gives the page's own entry among its children
+		if ( isset( $page['own'] ) ) {
+			return Texts::t( (string) $page['own'] );
+		}
 		$part = (array) ( $page['parts'][0] ?? array() );
 		if ( 'list' === ( $part['kind'] ?? '' ) ) {
 			return Texts::t( 'admin_menu_list' );
