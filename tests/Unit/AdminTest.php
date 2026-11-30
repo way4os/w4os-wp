@@ -234,12 +234,12 @@ describe('settings WordPress has of its own', function () {
             ->and(W4OS\WP\Admin\BridgeSettings::taken(['pagesPriority' => '123456'])['pagesPriority'])->toBe(9999);
     });
 
-    test('the sections of a form are its groups, each with its title, for a page to show as tabs', function () {
+    test('the sections of a form are its groups, each with its title, for a page to show under titles, or as links where its layout asks', function () {
         connected_site();
         [, $sections] = Fields::sections(OwnSettings::view('avatars'), [], [], 'site');
 
         expect($sections)->not->toBe([])
-            ->and(Fields::tabs(['s0-avatars' => 'Avatars', 's1-wordpress' => 'WordPress']))->toContain('class="nav-tab-wrapper w4os-groups"', 'data-w4os-group-link="s0-avatars"', '>Avatars</a>', 'href="#w4os-group-s1-wordpress"');
+            ->and(Fields::tabs(['s0-avatars' => 'Avatars', 's1-wordpress' => 'WordPress']))->toContain('<ul class="subsubsub w4os-groups">', 'data-w4os-group-link="s0-avatars"', '>Avatars</a>', 'href="#w4os-group-s1-wordpress"');
     });
 });
 
@@ -328,7 +328,7 @@ describe('item of a list', function () {
         $form = contract()->itemOf('avatars');
         $html = Fields::table(FormView::of($form, ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace'], null, true, 250), [], [], '', true);
 
-        expect($html)->toContain('<h2 class="nav-tab-wrapper w4os-groups">', 'data-w4os-group-link="account"', 'id="w4os-group-account" data-w4os-group="account"')
+        expect($html)->toContain('<ul class="subsubsub w4os-groups">', 'data-w4os-group-link="account"', 'id="w4os-group-account" data-w4os-group="account"')
             ->and(substr_count($html, 'data-w4os-group="'))->toBe(count($form['groups']));
     });
 
@@ -805,5 +805,18 @@ describe('address not set, in its form', function () {
             ->and($final('registerPage'))->toBe('https://site.test/profile/?w4os_register=1')
             ->and($final('webSearchUrl'))->toBe('https://site.test/helpers/search')
             ->and(file_get_contents(dirname(__DIR__, 2).'/assets/admin.js'))->not->toMatch("/addEventListener\( 'input', update \);\s*update\(\);/");
+    });
+});
+
+describe('sections of a settings page', function () {
+    test('are titles in the one form, whatever an engine of before says; links only where the layout asks; one alone has neither', function () {
+        $panels = ['s0-connection' => ['label' => 'Connection', 'html' => '<table id="a"></table>'], 's1-robust' => ['label' => 'Robust', 'html' => '<table id="b"></table>']];
+        $titled = '<h2 class="title">Connection</h2><table id="a"></table><h2 class="title">Robust</h2><table id="b"></table>';
+
+        expect(W4OS\WP\Admin\SettingsPage::body($panels, ''))->toBe($titled)
+            ->and(W4OS\WP\Admin\SettingsPage::body($panels, 'tabs'))->toBe($titled)
+            ->and(W4OS\WP\Admin\SettingsPage::body($panels, 'links'))->toContain('<ul class="subsubsub w4os-groups">', 'data-w4os-group-link="s1-robust"', '<div class="w4os-group" id="w4os-group-s1-robust" data-w4os-group="s1-robust"><table id="b">')->not->toContain('<h2', 'nav-tab')
+            ->and(W4OS\WP\Admin\SettingsPage::body(array_slice($panels, 0, 1, true), 'links'))->toBe('<table id="a"></table>')
+            ->and(file_get_contents(dirname(__DIR__, 2).'/src/Admin/Fields.php').file_get_contents(dirname(__DIR__, 2).'/assets/admin.css'))->not->toContain('nav-tab-wrapper w4os-groups', '.w4os-groups .nav-tab');
     });
 });

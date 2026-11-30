@@ -198,14 +198,7 @@ final class SettingsPage {
 				}
 			}
 		}
-		// Several sections: tabs where the layout of the engine says so, else each under its title; one alone has neither
-		$tabbed = count( $panels ) > 1 && 'tabs' === Layout::sections();
-		$body   = $tabbed ? Fields::tabs( array_map( static fn ( array $panel ): string => $panel['label'], $panels ) ) : '';
-		foreach ( $panels as $key => $panel ) {
-			$body .= $tabbed ? '<div class="w4os-group" id="w4os-group-' . esc_attr( $key ) . '" data-w4os-group="' . esc_attr( $key ) . '">' : '';
-			count( $panels ) > 1 && ! $tabbed && '' !== $panel['label'] && $body .= '<h2 class="title">' . esc_html( $panel['label'] ) . '</h2>';
-			$body .= $panel['html'] . ( $tabbed ? '</div>' : '' );
-		}
+		$body = self::body( $panels, Layout::sections() );
 		echo '<div class="w4os-columns"><div class="w4os-main">';
 		echo $top; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
 		printf( '<form method="post" class="w4os-settings" data-w4os-conditions="%s">', esc_attr( (string) wp_json_encode( $conditions ) ) );
@@ -216,5 +209,25 @@ final class SettingsPage {
 		echo '</form>' . $after . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields
 		'' === $side || print( '<aside class="postbox w4os-side"><ul>' . $side . '</ul></aside>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
 		echo '</div>';
+	}
+
+	/**
+	 * The sections of a page in its one form: each under its title; as links under the tabs of the page, one section shown at
+	 * a time, only where the layout of the engine asks for them (`links`); one alone has neither.
+	 *
+	 * @param array<string,array{label: string, html: string}> $panels by key
+	 * @param string                                           $layout how the engine says sections show
+	 */
+	public static function body( array $panels, string $layout ): string {
+		$several = count( $panels ) > 1;
+		$linked  = $several && 'links' === $layout;
+		$body    = $linked ? Fields::tabs( array_map( static fn ( array $panel ): string => $panel['label'], $panels ) ) : '';
+		foreach ( $panels as $key => $panel ) {
+			$body .= $linked ? '<div class="w4os-group" id="w4os-group-' . esc_attr( $key ) . '" data-w4os-group="' . esc_attr( $key ) . '">' : '';
+			$several && ! $linked && '' !== $panel['label'] && $body .= '<h2 class="title">' . esc_html( $panel['label'] ) . '</h2>';
+			$body .= $panel['html'] . ( $linked ? '</div>' : '' );
+		}
+
+		return $body;
 	}
 }

@@ -68,7 +68,8 @@
 				group.hidden = group.dataset.w4osGroup !== found;
 			} );
 			nav.querySelectorAll( '[data-w4os-group-link]' ).forEach( function ( link ) {
-				link.classList.toggle( 'nav-tab-active', link.dataset.w4osGroupLink === found );
+				link.classList.toggle( 'current', link.dataset.w4osGroupLink === found );
+				link.dataset.w4osGroupLink === found ? link.setAttribute( 'aria-current', 'true' ) : link.removeAttribute( 'aria-current' );
 			} );
 		}
 		nav.addEventListener( 'click', function ( event ) {

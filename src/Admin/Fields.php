@@ -77,18 +77,18 @@ final class Fields {
 	}
 
 	/**
-	 * The sub-tabs of the sections of a form, each by its key: one section shown at a time by the script of the forms.
+	 * The sections of a form as links, each by its key, in the look WordPress gives the views of a list: one section shown at
+	 * a time by the script of the forms.
 	 *
 	 * @param array<string,string> $labels by key
 	 */
 	public static function tabs( array $labels ): string {
 		$links = '';
 		foreach ( $labels as $key => $label ) {
-			$links .= sprintf( '<a class="nav-tab" href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ) );
+			$links .= sprintf( '%3$s<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ), '' === $links ? '' : ' |</li>' );
 		}
 
-		// The look of the tabs of WordPress, a size under the tabs of the page
-		return '<h2 class="nav-tab-wrapper w4os-groups">' . $links . '</h2>';
+		return '<ul class="subsubsub w4os-groups">' . $links . '</li></ul><div class="clear"></div>';
 	}
 
 	/**
