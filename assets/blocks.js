@@ -16,6 +16,56 @@
 			}
 			return settings;
 		} );
+		// A link placed in the menu may be shown on conditions: kept with the link, the choices are the contract's
+		wp.hooks.addFilter( 'blocks.registerBlockType', 'w4os/user-menu-conditions', function ( settings, name ) {
+			if ( name === 'core/navigation-link' ) {
+				var attributes = {};
+				attributes[ menu.when ] = { type: 'object' };
+				settings = Object.assign( {}, settings, { attributes: Object.assign( {}, settings.attributes, attributes ) } );
+			}
+			return settings;
+		} );
+		wp.hooks.addFilter( 'editor.BlockEdit', 'w4os/user-menu-conditions', wp.compose.createHigherOrderComponent( function ( BlockEdit ) {
+			return function ( props ) {
+				var inMenu = wp.data.useSelect( function ( select ) {
+					return props.name === 'core/navigation-link' && select( 'core/block-editor' ).getBlockParentsByBlockName( props.clientId, menu.name ).length > 0;
+				}, [ props.clientId, props.name ] );
+				if ( ! inMenu || ! menu.conditions.length ) {
+					return el( BlockEdit, props );
+				}
+				var when = props.attributes[ menu.when ] || {};
+				return el(
+					wp.element.Fragment,
+					null,
+					el( BlockEdit, props ),
+					el( editor.InspectorControls, null, el( components.PanelBody, { title: menu.title }, menu.conditions.map( function ( condition ) {
+						// The values keep their type (yes or no, a level): chosen by their place in the list
+						var chosen = condition.values.findIndex( function ( value ) {
+							return value.value === when[ condition.name ];
+						} );
+						return el( components.SelectControl, {
+							key: condition.name,
+							label: condition.label,
+							value: chosen < 0 ? '' : String( chosen ),
+							options: [ { label: '', value: '' } ].concat( condition.values.map( function ( value, index ) {
+								return { label: value.label, value: String( index ) };
+							} ) ),
+							onChange: function ( index ) {
+								var next = Object.assign( {}, when );
+								if ( index === '' ) {
+									delete next[ condition.name ];
+								} else {
+									next[ condition.name ] = condition.values[ parseInt( index, 10 ) ].value;
+								}
+								var change = {};
+								change[ menu.when ] = Object.keys( next ).length ? next : undefined;
+								props.setAttributes( change );
+							},
+						} );
+					} ) ) )
+				);
+			};
+		}, 'w4osUserMenuConditions' ) );
 		wp.blocks.registerBlockType( menu.name, {
 			apiVersion: 3,
 			title: menu.title,
@@ -24,14 +74,16 @@
 			parent: [ 'core/navigation' ],
 			supports: { html: false, reusable: false },
 			edit: function () {
+				// The entry the one editing would see, then the links the site adds under it
 				return el(
 					'div',
 					editor.useBlockProps( { className: 'wp-block-navigation-item' } ),
-					el( 'span', { className: 'wp-block-navigation-item__content' }, el( 'span', { className: 'wp-block-navigation-item__label' }, menu.label ) )
+					el( 'span', { className: 'wp-block-navigation-item__content' }, el( 'span', { className: 'wp-block-navigation-item__label' }, menu.label ) ),
+					el( editor.InnerBlocks, { allowedBlocks: [ 'core/navigation-link' ], renderAppender: editor.InnerBlocks.ButtonBlockAppender } )
 				);
 			},
 			save: function () {
-				return null;
+				return el( editor.InnerBlocks.Content );
 			},
 		} );
 	}

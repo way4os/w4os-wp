@@ -37,7 +37,7 @@ final class BlockTypes {
 		if ( ! function_exists( 'register_block_type' ) ) {
 			return;
 		}
-		wp_register_script( 'w4os-blocks', plugins_url( 'assets/blocks.js', W4OS_PLUGIN_FILE ), array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render', 'wp-hooks' ), \W4OS\WP\Routes::version( 'assets/blocks.js' ), true );
+		wp_register_script( 'w4os-blocks', plugins_url( 'assets/blocks.js', W4OS_PLUGIN_FILE ), array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render', 'wp-hooks', 'wp-compose', 'wp-data' ), \W4OS\WP\Routes::version( 'assets/blocks.js' ), true );
 		$editor = array();
 		foreach ( Shortcodes::all() as $shortcode ) {
 			if ( ! isset( $shortcode['block'] ) ) {
@@ -95,8 +95,10 @@ final class BlockTypes {
 			'window.w4osUserMenu = ' . wp_json_encode(
 				array(
 					'name'  => UserMenu::BLOCK,
-					'title' => Texts::t( 'user_menu' ),
-					'label' => (string) ( UserMenu::items()[0]['label'] ?? Texts::t( 'user_menu' ) ),
+					'title'      => UserMenu::title(),
+					'label'      => (string) ( UserMenu::items()[0]['label'] ?? UserMenu::title() ),
+					'when'       => UserMenu::WHEN,
+					'conditions' => UserMenu::conditions(),
 				)
 			) . ';',
 			'before'

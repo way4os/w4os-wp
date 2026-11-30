@@ -21,8 +21,12 @@ final class UserMenu {
 	/** The address of the entry that stands for the menu in a classic menu. */
 	public const PLACE = '#w4os-user-menu';
 
+	/** The attribute a link of the navigation keeps its conditions in, when it is placed in the menu. */
+	public const WHEN = 'w4osWhen';
+
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'block' ) );
+		add_filter( 'block_type_metadata', array( self::class, 'conditional' ) );
 		add_filter( 'wp_nav_menu_objects', array( self::class, 'classic' ), 10 );
 		add_action( 'admin_head-nav-menus.php', array( self::class, 'offered' ) );
 	}
@@ -82,17 +86,101 @@ final class UserMenu {
 	 *
 	 * @return list<array{name: string, label: string, url: ?string, children: list<array<string,mixed>>}>
 	 */
-	public static function items(): array {
+	public static function items( array $own = array() ): array {
 		if ( ! Connection::get()->configured() ) {
 			return array();
 		}
 		try {
-			$menu = Connection::get()->contract()->menuOf();
+			$menu  = Connection::get()->contract()->menuOf();
+			$items = $menu['items'];
+			// The site's own go under each item of the engine, before the ones it has (the way out stays last); their
+			// conditions say to whom
+			foreach ( array() === $own ? array() : array_keys( $items ) as $position ) {
+				$items[ $position ]['children'] = array( ...$own, ...(array) ( $items[ $position ]['children'] ?? array() ) );
+			}
 
-			return \W4OS\Views\UserMenu::of( $menu['items'], self::visitor(), self::pages( array_keys( $menu['pages'] ) ), static fn ( string $key ): string => Texts::t( $key ) );
+			return \W4OS\Views\UserMenu::of( $items, self::visitor(), self::pages( array_keys( $menu['pages'] ) ), static fn ( string $key ): string => Texts::t( $key ) );
 		} catch ( \Throwable ) {
 			return array();
 		}
+	}
+
+	/** The name of the menu, as the contract says it. */
+	public static function title(): string {
+		try {
+			return Texts::t( Connection::get()->contract()->menuOf()['title'] );
+		} catch ( \Throwable ) {
+			return '';
+		}
+	}
+
+	/**
+	 * The conditions an item of a site may have, as the contract lists them, in the language of the site: each its name, its
+	 * label and its values.
+	 *
+	 * @return list<array{name: string, label: string, values: list<array{value: mixed, label: string}>}>
+	 */
+	public static function conditions(): array {
+		try {
+			$said = Connection::get()->contract()->menuOf()['conditions'];
+		} catch ( \Throwable ) {
+			return array();
+		}
+
+		return array_map(
+			static fn ( array $condition ): array => array(
+				'name'   => (string) $condition['name'],
+				'label'  => Texts::t( (string) $condition['label'] ),
+				'values' => array_map(
+					static fn ( array $value ): array => array(
+						'value' => $value['value'],
+						'label' => Texts::t( (string) $value['label'] ),
+					),
+					array_values( (array) ( $condition['values'] ?? array() ) )
+				),
+			),
+			$said
+		);
+	}
+
+	/**
+	 * A link of the navigation of WordPress may keep conditions (when it is placed in the menu).
+	 *
+	 * @param array<string,mixed> $metadata the definition of a block type
+	 * @return array<string,mixed>
+	 */
+	public static function conditional( $metadata ) {
+		if ( 'core/navigation-link' === ( $metadata['name'] ?? '' ) ) {
+			$metadata['attributes'][ self::WHEN ] = array( 'type' => 'object' );
+		}
+
+		return $metadata;
+	}
+
+	/**
+	 * The links a site placed in the menu, as items of its own: their text as typed, their address, their conditions (the ones
+	 * the contract knows only).
+	 *
+	 * @param list<array<string,mixed>> $blocks the blocks placed in the menu
+	 * @return list<array{name: string, text: string, url: string, when: array<string,mixed>}>
+	 */
+	public static function own( array $blocks ): array {
+		$known = array_column( self::conditions(), 'name' );
+		$own   = array();
+		foreach ( $blocks as $position => $block ) {
+			$text = trim( wp_strip_all_tags( (string) ( $block['attrs']['label'] ?? '' ) ) );
+			if ( 'core/navigation-link' !== ( $block['blockName'] ?? '' ) || '' === $text ) {
+				continue;
+			}
+			$own[] = array(
+				'name' => 'own-' . ( $position + 1 ),
+				'text' => $text,
+				'url'  => (string) ( $block['attrs']['url'] ?? '' ),
+				'when' => array_intersect_key( (array) ( $block['attrs'][ self::WHEN ] ?? array() ), array_flip( $known ) ),
+			);
+		}
+
+		return $own;
 	}
 
 	/** The block of the navigation: drawn by the site, its place in the editor by the script of the blocks. */
@@ -101,7 +189,7 @@ final class UserMenu {
 			self::BLOCK,
 			array(
 				'api_version'     => 3,
-				'title'           => Texts::t( 'user_menu' ),
+				'title'           => self::title(),
 				'category'        => 'theme',
 				'icon'            => 'admin-users',
 				'parent'          => array( 'core/navigation' ),
@@ -124,7 +212,7 @@ final class UserMenu {
 	 */
 	public static function render( array $attributes, string $content, \WP_Block $block ): string {
 		$html = '';
-		foreach ( self::items() as $item ) {
+		foreach ( self::items( self::own( (array) ( $block->parsed_block['innerBlocks'] ?? array() ) ) ) as $item ) {
 			$html .= ( new \WP_Block( self::parsed( $item ), $block->context ) )->render();
 		}
 
@@ -162,14 +250,21 @@ final class UserMenu {
 	 */
 	public static function classic( $entries ) {
 		$shown = array();
+		$under = array();
 		foreach ( (array) $entries as $entry ) {
 			if ( self::PLACE !== ( $entry->url ?? '' ) ) {
 				$shown[] = $entry;
 				continue;
 			}
 			foreach ( self::items() as $position => $item ) {
-				$shown = array( ...$shown, ...self::entries( $item, $entry, (int) $entry->menu_item_parent, (int) $entry->ID * 1000 + $position * 100 ) );
+				$made  = self::entries( $item, $entry, (int) $entry->menu_item_parent, (int) $entry->ID * 1000 + $position * 100 );
+				$shown = array( ...$shown, ...$made );
+				// The entries a site placed under it follow the item shown
+				$under[ (string) $entry->ID ] ??= (string) $made[0]->ID;
 			}
+		}
+		foreach ( $shown as $entry ) {
+			isset( $under[ (string) ( $entry->menu_item_parent ?? '' ) ] ) && $entry->menu_item_parent = $under[ (string) $entry->menu_item_parent ];
 		}
 		// Their place in the menu, in order
 		foreach ( $shown as $position => $entry ) {
@@ -209,7 +304,7 @@ final class UserMenu {
 
 	/** The box: one entry to tick and add, in the markup the menu editor of WordPress reads. */
 	public static function offer(): void {
-		$title = Texts::t( 'user_menu' );
+		$title = self::title();
 		printf(
 			'<div id="posttype-w4os-user-menu" class="posttypediv"><div id="tabs-panel-w4os-user-menu" class="tabs-panel tabs-panel-active"><ul id="w4os-user-menu-checklist" class="categorychecklist form-no-clear"><li><label class="menu-item-title"><input type="checkbox" class="menu-item-checkbox" name="menu-item[-1][menu-item-object-id]" value="-1"> %1$s</label><input type="hidden" class="menu-item-type" name="menu-item[-1][menu-item-type]" value="custom"><input type="hidden" class="menu-item-title" name="menu-item[-1][menu-item-title]" value="%1$s"><input type="hidden" class="menu-item-url" name="menu-item[-1][menu-item-url]" value="%2$s"><input type="hidden" class="menu-item-classes" name="menu-item[-1][menu-item-classes]" value="w4os-user-menu"></li></ul></div><p class="button-controls"><span class="add-to-menu"><button type="submit" class="button-secondary submit-add-to-menu right" value="%3$s" name="add-post-type-menu-item" id="submit-posttype-w4os-user-menu">%3$s</button><span class="spinner"></span></span></p></div>',
 			esc_attr( $title ),

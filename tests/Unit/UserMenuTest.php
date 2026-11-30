@@ -72,7 +72,45 @@ describe('menu of the visitor', function () {
             ->and(array_column($shown, 'menu_order'))->toBe([1, 2, 3, 4]);
     });
 
+    test('its name and the conditions a site may put on its own links are the ones of the contract, in the language of the site', function () {
+        menu_site();
+        $conditions = UserMenu::conditions();
+
+        expect(UserMenu::title())->toBe(Texts::t('account_menu'))
+            ->and(array_column($conditions, 'name'))->toBe(['signedIn', 'avatar', 'level'])
+            ->and($conditions[0]['values'])->toBe([['value' => true, 'label' => Texts::t('menu_signed_in')], ['value' => false, 'label' => Texts::t('menu_signed_out')]])
+            ->and($conditions[2]['values'][0]['value'])->toBe(0);
+    });
+
+    test('the links a site places in it go under the item shown, before its own, each to whom its conditions say', function () {
+        Functions\when('wp_strip_all_tags')->alias('strip_tags');
+        $link = fn (string $label, string $url, ?array $when = null) => ['blockName' => 'core/navigation-link', 'attrs' => ['label' => $label, 'url' => $url] + (null === $when ? [] : [UserMenu::WHEN => $when])];
+        $placed = [$link('<strong>My land</strong>', 'https://site.test/land/', ['signedIn' => true, 'avatar' => true, 'unknown' => 1]), $link('Why join?', 'https://site.test/why/', ['signedIn' => false]),
+            $link('Help', 'https://site.test/help/'), ['blockName' => 'core/search', 'attrs' => []], $link('', 'https://site.test/nothing/')];
+
+        menu_site();
+        $own = UserMenu::own($placed);
+        expect(array_column($own, 'text'))->toBe(['My land', 'Why join?', 'Help'])
+            ->and($own[0]['when'])->toBe(['signedIn' => true, 'avatar' => true])
+            ->and(array_column(UserMenu::items($own)[0]['children'], 'label'))->toBe(['Why join?', 'Help', Texts::t('register'), Texts::t('forgot_title')]);
+
+        // An account without an avatar: not the link for who has one, nor the one for who is signed out
+        menu_site((object) ['ID' => 7, 'display_name' => 'Ada Site']);
+        expect(array_column(UserMenu::items(UserMenu::own($placed))[0]['children'], 'label'))->toBe(['Help', Texts::t('register_title'), Texts::t('logout')]);
+    });
+
+    test('in a classic menu the entries a site placed under it follow the item shown', function () {
+        menu_site();
+        $entry = fn (int $id, string $url, string $title, int $parent = 0) => (object) ['ID' => $id, 'db_id' => $id, 'menu_item_parent' => (string) $parent, 'url' => $url, 'title' => $title, 'classes' => ['menu-item'], 'menu_order' => $id];
+        $shown = UserMenu::classic([$entry(4, UserMenu::PLACE, 'Account menu'), $entry(5, 'https://site.test/help/', 'Help', 4)]);
+
+        expect($shown[0]->title)->toBe(Texts::t('log_in'))
+            ->and(end($shown)->title)->toBe('Help')
+            ->and(end($shown)->menu_item_parent)->toBe((string) $shown[0]->ID);
+    });
+
     test('the script of the blocks lets the menu into the Navigation block of WordPress', function () {
-        expect(file_get_contents(dirname(__DIR__, 2).'/assets/blocks.js'))->toContain("'blocks.registerBlockType'", "name === 'core/navigation'", 'allowedBlocks.concat( [ menu.name ] )');
+        expect(file_get_contents(dirname(__DIR__, 2).'/assets/blocks.js'))->toContain("'blocks.registerBlockType'", "name === 'core/navigation'", 'allowedBlocks.concat( [ menu.name ] )')
+            ->toContain("'editor.BlockEdit'", "allowedBlocks: [ 'core/navigation-link' ]", 'editor.InnerBlocks.Content', 'menu.conditions.map');
     });
 });
