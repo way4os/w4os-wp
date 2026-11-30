@@ -12,6 +12,7 @@ final class Plugin {
 		add_action( 'init', array( Upgrade::class, 'run' ), 2 );
 		add_action( 'init', array( Front\Shortcodes::class, 'register' ) );
 		add_action( 'init', array( Front\BlockTypes::class, 'register' ) );
+		add_action( 'wp_enqueue_scripts', array( Front\Shortcodes::class, 'teleportLinks' ) );
 		Front\Helpers::register();
 		Front\Pictures::register();
 		Front\Profile::register();

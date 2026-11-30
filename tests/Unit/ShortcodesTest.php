@@ -74,7 +74,7 @@ describe('shortcodes', function () {
             ->and($query)->toMatchArray(['count' => '5', 'include_hypergrid' => '1', 'client' => 'browser', 'assets' => 'https://site.test/assets']);
     });
 
-    test('a page that shows a block has the style and the script of its teleport links', function () {
+    test('every page of the site has the style and the script of the teleport links, the ones the views declare', function () {
         helpers_answer(200, '<span class="w4os-tp" data-w4os-tp><a href="hop://yourgrid.org:8002/">yourgrid.org:8002</a></span>');
         $queued = ['css' => [], 'js' => []];
         Functions\when('wp_enqueue_style')->alias(function ($handle, $src = '') use (&$queued) {
@@ -83,9 +83,10 @@ describe('shortcodes', function () {
         Functions\when('wp_enqueue_script')->alias(function ($handle, $src = '', $deps = [], $ver = false, $footer = false) use (&$queued) {
             $queued['js'][] = $src;
         });
-        Shortcodes::block('grid-info');
+        Shortcodes::teleportLinks();
 
-        expect($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/css/tp-link.css')
+        expect(count($queued['css']) + count($queued['js']))->toBe(count(W4OS\Views\TeleportLink::ASSETS['css']) + count(W4OS\Views\TeleportLink::ASSETS['js']))
+            ->and($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/css/tp-link.css')
             ->and($queued['js'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/js/tp-link.js')
             ->and(dirname(__DIR__, 2).'/vendor/way4os/w4os-views/assets/js/tp-link.js')->toBeFile();
     });

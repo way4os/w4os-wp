@@ -150,12 +150,13 @@ final class Shortcodes {
 		foreach ( $scripts ? $files['js'] : array() as $file ) {
 			wp_enqueue_script( 'w4os-' . sanitize_title( $file ), self::asset( $file ), array(), W4OS_VERSION, true );
 		}
-		// A block may show teleport links: their own style and script, which the views declare for the pages of a site
-		self::teleportLinks();
 		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
 	}
 
-	/** Queues the style and the script of the teleport links (TeleportLink::ASSETS of the views): the menu of a link needs them. */
+	/**
+	 * Queues the style and the script of the teleport links (TeleportLink::ASSETS of the views): common to the site, on each of
+	 * its pages, since a link shows wherever a block, a shortcode or a text kept in a cache puts one.
+	 */
 	public static function teleportLinks(): void {
 		foreach ( \W4OS\Views\TeleportLink::ASSETS['css'] as $file ) {
 			wp_enqueue_style( 'w4os-views-' . sanitize_title( $file ), self::asset( View::VIEWS . $file ), array(), W4OS_VERSION );
