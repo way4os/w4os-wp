@@ -4,7 +4,7 @@ Donate link: https://w4os.org/donate/
 Tags: OpenSimulator, Second Life, web interface, hypergrid, standalone
 Requires at least: 6.5
 Requires PHP: 8.2
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 2.9.4
 
 WordPress interface for OpenSimulator (w4os).
