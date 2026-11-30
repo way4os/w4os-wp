@@ -16,12 +16,6 @@
 .w4os-model input:focus-visible + figure { outline: 2px solid currentColor; outline-offset: 2px; }
 .w4os-model-picture { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: .35em; display: block; }
 @media (max-width: 36em) { .w4os-account .w4os-field, .w4os-account .login-username, .w4os-account .login-password { grid-template-columns: 1fr; } }
-/* The tabs of a profile: its sections as links of the page */
-.w4os-profile-tabs ul { list-style: none; display: flex; flex-wrap: wrap; gap: .25em 1.25em; padding: 0; margin: 1.5em 0 1em; border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
-.w4os-profile-tabs a { display: block; padding: .4em 0; text-decoration: none; border-bottom: 2px solid transparent; margin-bottom: -1px; }
-.w4os-profile-tabs a[aria-current="page"] { border-bottom-color: currentColor; font-weight: 600; }
-.w4os-block-profile .profile-banner { display: flex; gap: 1.5em; align-items: flex-start; }
-.w4os-block-profile .profile-photo img { max-width: 12em; height: auto; border-radius: .5em; display: block; }
 .w4os-account input[type="text"], .w4os-account input[type="email"], .w4os-account input[type="password"] { font: inherit; padding: .45em .6em; }
 .w4os-account .login-submit .button { font: inherit; padding: .5em 1.2em; cursor: pointer; }
 /* The forms of an account, drawn as any form of the engine: the label beside its field, under it when the page is narrow */

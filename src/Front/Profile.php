@@ -191,22 +191,11 @@ final class Profile {
 		}
 		$sections = array_column( (array) ( $page['sections'] ?? array() ), null, 'name' );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a section is read
-		$asked = isset( $_GET[ self::SECTION ] ) ? sanitize_key( wp_unslash( $_GET[ self::SECTION ] ) ) : '';
-		$open  = isset( $sections[ $asked ] ) ? $asked : (string) ( $page['open'] ?? '' );
-		$html  = \W4OS\Views\ProfileHtml::banner( $page, $options );
-		if ( array() !== $sections ) {
-			$here  = Routes::profileUrl( (string) ( $page['name'] ?? $name ) );
-			$html .= '<nav class="w4os-profile-tabs"><ul>';
-			foreach ( $sections as $key => $section ) {
-				// A section with nothing in it is no tab
-				if ( ! empty( $section['empty'] ) && $key !== $open ) {
-					continue;
-				}
-				$html .= sprintf( '<li><a href="%s"%s>%s</a></li>', esc_url( add_query_arg( self::SECTION, $key, $here ) ), $key === $open ? ' aria-current="page"' : '', esc_html( Texts::t( (string) $section['label'] ) ) );
-			}
-			$html .= '</ul></nav>';
-			$html .= isset( $sections[ $open ] ) ? '<section class="profile-section profile-section-' . esc_attr( $open ) . '">' . \W4OS\Views\ProfileHtml::section( (array) $sections[ $open ], $options ) . '</section>' : '';
-		}
+		$open = \W4OS\Views\ProfileHtml::opened( $page, isset( $_GET[ self::SECTION ] ) ? sanitize_key( wp_unslash( $_GET[ self::SECTION ] ) ) : '' );
+		// Its sections as tabs and the one open, drawn by the views as on every site
+		$html = \W4OS\Views\ProfileHtml::banner( $page, $options ) . \W4OS\Views\ProfileHtml::tabs( $page, $open, Routes::profileUrl( (string) ( $page['name'] ?? $name ) ), $options );
+		$html .= isset( $sections[ $open ] ) ? '<section class="profile-section profile-section-' . esc_attr( $open ) . '">' . \W4OS\Views\ProfileHtml::section( (array) $sections[ $open ], $options ) . '</section>' : '';
+
 		return '<div class="w4os-block w4os-block-profile">' . $html . '</div>';
 	}
 
