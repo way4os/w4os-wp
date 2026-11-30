@@ -47,6 +47,14 @@ On a test WordPress (never a live site), the admin pages are walked for PHP noti
 WP="wp --path=/var/www/site" URL=https://site.test dev/check-admin.sh --zip dist/w4os-<version>.zip
 ```
 
+The registration of an avatar is played there too, with and without an account of WordPress of that name or email, where
+avatars and accounts are apart and where they are linked, then with the registration closed; each case says what it expects.
+It makes avatars on the grid of the test site (they stay) and removes the accounts it makes:
+
+```bash
+WP="wp --path=/var/www/site" URL=https://site.test dev/check-accounts.py [separate] [linked] [closed]
+```
+
 `dev/sync.sh host:path/to/plugins/w4os` copies the working files to a test site that has the zip installed.
 
 ## Build
