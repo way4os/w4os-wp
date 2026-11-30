@@ -63,3 +63,32 @@ describe('links of the users to the avatars', function () {
             ->and((int) $wpdb->get_var("SELECT COUNT(*) FROM wp_usermeta WHERE meta_key = 'w4os_uuid'"))->toBe(5);
     });
 });
+
+describe('check of the links against the grid', function () {
+    $avatars = [
+        ['uuid' => ADA, 'name' => 'Ada Lovelace', 'email' => 'ada@example.org'],
+        ['uuid' => BOB, 'name' => 'Bob Builder', 'email' => 'Shared@Example.org', 'accessLevel' => 200],
+        ['uuid' => CAT, 'name' => 'Cat Second', 'email' => 'shared@example.org'],
+        ['uuid' => 'dddddddd-0000-4000-8000-000000000004', 'name' => 'Grid Service', 'email' => 'shared@example.org', 'type' => 'service'],
+        ['uuid' => 'eeeeeeee-0000-4000-8000-000000000005', 'name' => 'No Mail', 'email' => ''],
+    ];
+
+    test('an avatar nobody owns is proposed to the user that has its email, several to the same user, never a service', function () use ($avatars) {
+        $found = W4OS\WP\Users\Scan::compare($avatars, [ADA => ['user' => 7, 'origin' => Links::IMPORTED, 'default' => true]], [], ['shared@example.org' => 9, 'ada@example.org' => 3]);
+
+        expect($found['proposed'])->toBe([
+            ['uuid' => BOB, 'name' => 'Bob Builder', 'email' => 'shared@example.org', 'user' => 9, 'accessLevel' => 200],
+            ['uuid' => CAT, 'name' => 'Cat Second', 'email' => 'shared@example.org', 'user' => 9, 'accessLevel' => 0],
+        ])->and([$found['avatars'], $found['owned'], $found['free']])->toBe([5, 1, 4]);
+    });
+
+    test('a link to an avatar the grid has not got is missing, an avatar w4os 2.x gave two users is told', function () use ($avatars) {
+        $gone = 'ffffffff-0000-4000-8000-000000000006';
+        $links = [ADA => ['user' => 7, 'origin' => Links::IMPORTED, 'default' => true], $gone => ['user' => 8, 'origin' => Links::MANUAL, 'default' => true]];
+        $found = W4OS\WP\Users\Scan::compare($avatars, $links, [7 => ADA, 9 => strtoupper(ADA), 10 => 'not-a-uuid'], []);
+
+        expect($found['missing'])->toBe([['uuid' => $gone, 'user' => 8]])
+            ->and($found['claimed'])->toBe([['uuid' => ADA, 'user' => 9, 'owner' => 7]])
+            ->and($found['proposed'])->toBe([]);
+    });
+});

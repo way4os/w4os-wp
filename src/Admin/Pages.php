@@ -93,12 +93,14 @@ final class Pages {
 				self::$tables[ $slug ]->prepare_items();
 				break;
 			case 'form':
+				self::avatars( $parts ) && AccountsPanel::act();
 				SettingsPage::save( "$slug-$tab", $parts );
 				break;
 			case 'dashboard':
 				UpgradePanel::act();
 				break;
 			case 'health':
+				AccountsPanel::act();
 				HealthPage::load();
 				break;
 		}
@@ -160,17 +162,28 @@ final class Pages {
 				break;
 			case 'form':
 				SettingsPage::render( "$slug-$tab", $parts, Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );
+				self::avatars( $parts ) && AccountsPanel::settings();
 				break;
 			case 'shortcodes':
 				ShortcodesPage::render();
 				break;
 			case 'health':
 				HealthPage::render();
+				AccountsPanel::report();
 				break;
 			default:
 				StatusPage::render( (array) ( $parts[0] ?? array() ) );
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * Whether a page shows the settings of the avatars: what WordPress has of its own about them goes with it.
+	 *
+	 * @param list<array<string,mixed>> $parts
+	 */
+	private static function avatars( array $parts ): bool {
+		return in_array( 'avatars', array_column( $parts, 'group' ), true ) && Access::manager();
 	}
 
 	/** A list page: its views, search, table. */
