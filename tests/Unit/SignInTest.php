@@ -23,7 +23,7 @@ beforeEach(function () {
             $this->roles[] = $role;
         }
     };
-    class_exists('WP_User') || eval('class WP_User {}');
+    class_exists('WP_User') || eval('class WP_User { public $ID = 0; public $roles = []; public function add_role($role) { $this->roles[] = $role; } public function set_role($role) { $this->roles = [$role]; } }');
 });
 
 /** The options of a site and the users it has by email; the users it makes are numbered from 50. */
@@ -94,5 +94,54 @@ describe('user of the site an avatar comes in as', function () {
         Functions\expect('wp_insert_user')->never();
 
         expect(SignIn::account(['accessLevel' => 250] + $avatar))->toBe(0)->and(Links::owner(EVE))->toBeNull();
+    });
+});
+
+describe('avatar whose email was confirmed by its link', function () {
+    $avatar = ['uuid' => EVE, 'name' => 'Eve Example', 'email' => 'charm-tests+eve@speculoos.world', 'accessLevel' => 0];
+    $holder = function (int $id) {
+        $user = new WP_User;
+        $user->ID = $id;
+        $user->roles = ['subscriber'];
+
+        return $user;
+    };
+
+    test('it is given to the user of the site that has that email, where each avatar has a user: no second account', function () use ($avatar, $holder) {
+        accounts(Viewer::LINKED, [$avatar['email'] => $holder(31)]);
+        Functions\expect('wp_insert_user')->never();
+
+        expect(SignIn::confirmed($avatar))->toBe(31)
+            ->and(Links::all()[EVE])->toBe(['user' => 31, 'origin' => Links::BY_EMAIL, 'default' => true])
+            // Signing in afterwards, it comes in as that user
+            ->and(SignIn::account($avatar))->toBe(31);
+    });
+
+    test('a second avatar with the same email goes to the same user', function () use ($avatar, $holder) {
+        accounts(Viewer::LINKED, [$avatar['email'] => $holder(31)]);
+        SignIn::confirmed($avatar);
+
+        expect(SignIn::confirmed(['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Eve Second'] + $avatar))->toBe(31)
+            ->and(Links::of(31))->toBe([EVE, 'aaaaaaaa-0000-4000-8000-000000000001']);
+    });
+
+    test('nothing where no user has its email: its user is made when it signs in', function () use ($avatar) {
+        accounts(Viewer::LINKED);
+
+        expect(SignIn::confirmed($avatar))->toBe(0)->and(Links::owner(EVE))->toBeNull()
+            ->and(SignIn::account($avatar))->toBe(50);
+    });
+
+    test('nothing where avatars and users are apart, whoever has its email', function () use ($avatar, $holder) {
+        accounts(Viewer::SEPARATE, [$avatar['email'] => $holder(31)]);
+
+        expect(SignIn::confirmed($avatar))->toBe(0)->and(Links::owner(EVE))->toBeNull();
+    });
+
+    test('an avatar that has an owner keeps it', function () use ($avatar, $holder) {
+        accounts(Viewer::LINKED, [$avatar['email'] => $holder(31)]);
+        Links::add(7, EVE, Links::MANUAL);
+
+        expect(SignIn::confirmed($avatar))->toBe(0)->and(Links::owner(EVE))->toBe(7);
     });
 });

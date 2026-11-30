@@ -121,6 +121,24 @@ final class SignIn {
 	}
 
 	/**
+	 * An avatar whose email was just confirmed by the link mailed to it, where each avatar has a user of the site: it is given
+	 * to the user that has that email, since who followed the link reads that mailbox; left alone when it has an owner, or when
+	 * no user has its email (its user is made when it signs in). The id of the user it was given to, else 0.
+	 *
+	 * @param array<string,mixed> $avatar the avatar as the engine gives it
+	 */
+	public static function confirmed( array $avatar ): int {
+		$uuid  = (string) ( $avatar['uuid'] ?? '' );
+		$email = (string) ( $avatar['email'] ?? '' );
+		if ( Viewer::LINKED !== Viewer::mode() || '' === $uuid || '' === $email || null !== Links::owner( $uuid ) ) {
+			return 0;
+		}
+		$user = get_user_by( 'email', $email );
+
+		return false !== $user && isset( $user->ID ) && self::link( (int) $user->ID, $avatar, Links::BY_EMAIL ) ? (int) $user->ID : 0;
+	}
+
+	/**
 	 * Gives an avatar to a user of the site, and the roles it brings. False when the avatar has an owner already.
 	 *
 	 * @param array<string,mixed> $avatar

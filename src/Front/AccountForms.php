@@ -376,6 +376,8 @@ final class AccountForms {
 			$document = array();
 		}
 		$said     = AccountForm::outcome( $form, $document, $sends );
+		// An email confirmed by its link: the avatar goes to the user of the site that has that email, where each avatar has one
+		'confirm' === $name && is_array( $said['avatar'] ?? null ) && SignIn::confirmed( (array) $said['avatar'] );
 		// The avatar a user of the site makes is its own from then on
 		( $own || ( 'avatar' === ( $form['for'] ?? '' ) && $user->exists() ) ) && is_array( $said['avatar'] ?? null ) && SignIn::link( (int) $user->ID, (array) $said['avatar'] );
 		if ( null !== $said['notice'] ) {
