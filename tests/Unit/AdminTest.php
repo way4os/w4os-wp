@@ -167,6 +167,20 @@ describe('address shown on a page and set on another', function () {
     });
 });
 
+describe('address chosen on a page whose service has more settings', function () {
+    test('its empty choice is named as the field says, and the page of its service is a link under its label, named by its title', function () {
+        connected_site();
+        Functions\when('get_pages')->justReturn([]);
+        Functions\when('admin_url')->alias(fn ($path = '') => 'https://site.test/wp-admin/'.$path);
+        $form = ['fields' => [['name' => 'welcomePage', 'type' => 'web-address', 'label' => 'settings_splash', 'ways' => ['page' => 'web_address_page', 'url' => 'web_address_url'], 'empty' => 'admin_health_none',
+            'settings' => ['part' => ['kind' => 'settings', 'group' => 'splash'], 'title' => 'settings_splash'], 'group' => '', 'access' => ['level' => 200]]]];
+        $html = Fields::table(FormView::of($form, ['welcomePage' => ['way' => 'page', 'url' => '', 'path' => '', 'base' => '']], null, true, 250));
+
+        expect($html)->toContain('data-w4os-placeholder="'.Texts::t('admin_health_none').'"')
+            ->toMatch('/<th scope="row">.*<p class="description w4os-place"><a href="[^"]*page=w4os-services[^"]*tab=splash[^"]*">'.preg_quote(Texts::t('settings_splash'), '/').'<\/a><\/p><\/th>/s');
+    });
+});
+
 describe('pages of the grid the site serves', function () {
     test('one is declared to the engine when its address is not the one declared last', function () {
         $served = ['register' => 'https://site.test/profile/?w4os_register=1'];

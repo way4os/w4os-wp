@@ -156,9 +156,14 @@ final class Fields {
 			$more .= '' === trim( (string) ( $line['text'] ?? '' ) ) ? '' : self::snippet( (string) ( $line['file'] ?? '' ), (string) $line['text'] );
 		}
 
-		// A value shown here and set on another page (its `place`): the link to its field there, under its label
-		if ( is_array( $field['place']['part'] ?? null ) ) {
-			$tip .= sprintf( '<p class="description w4os-place"><a href="%s">%s</a></p>', esc_url( Layout::url( (array) $field['place']['part'] ) . ( isset( $field['place']['field'] ) ? '#w4os-field-' . rawurlencode( (string) $field['place']['field'] ) : '' ) ), esc_html( Texts::t( 'setting_set_on_page' ) ) );
+		// Under its label: the link to where a value shown here is set (its `place`, named as it says, else in the words of the
+		// engine), and the link to the page that holds the other settings of its service (`settings`, named by its title)
+		foreach ( array( 'place', 'settings' ) as $linked ) {
+			$to = $field[ $linked ] ?? null;
+			if ( is_array( $to ) && is_array( $to['part'] ?? null ) ) {
+				$text = isset( $to['title'] ) ? Texts::t( (string) $to['title'] ) : Texts::t( 'setting_set_on_page' );
+				$tip .= sprintf( '<p class="description w4os-place"><a href="%s">%s</a></p>', esc_url( Layout::url( (array) $to['part'] ) . ( isset( $to['field'] ) ? '#w4os-field-' . rawurlencode( (string) $to['field'] ) : '' ) ), esc_html( $text ) );
+			}
 		}
 
 		return sprintf(
@@ -350,7 +355,7 @@ final class Fields {
 		$url   = (string) ( $value['url'] ?? '' );
 		$parts = array();
 		if ( isset( $ways['page'] ) ) {
-			$parts['page'] = self::pages( 'page' === ( $value['way'] ?? '' ) ? $url : '', $name . '[page]', $id . '-page', $disabled, '', true, Texts::t( (string) $ways['page'] ) );
+			$parts['page'] = self::pages( 'page' === ( $value['way'] ?? '' ) ? $url : '', $name . '[page]', $id . '-page', $disabled, '', true, Texts::t( (string) ( $field['empty'] ?? $ways['page'] ) ) );
 		}
 		if ( isset( $ways['helpers'] ) ) {
 			// The path under the helpers; the whole address shows under the field
