@@ -50,6 +50,16 @@ describe('session of an avatar signed in alone', function () {
     });
 });
 
+describe('password of an avatar on the login form of WordPress', function () {
+    test('it is tried as typed, without the slashes WordPress adds to a quote or a backslash, then as given', function () {
+        Functions\when('wp_unslash')->alias(fn ($value) => stripslashes($value));
+
+        expect(SignIn::passwords("Expec\\'ted"))->toBe(["Expec'ted", "Expec\\'ted"])
+            ->and(SignIn::passwords('Expec\\"ted'))->toBe(['Expec"ted', 'Expec\\"ted'])
+            ->and(SignIn::passwords('plain-one'))->toBe(['plain-one']);
+    });
+});
+
 describe('user of the site an avatar comes in as', function () {
     $avatar = ['uuid' => EVE, 'name' => 'Eve Example', 'email' => 'charm-tests+eve@speculoos.world', 'accessLevel' => 0];
 

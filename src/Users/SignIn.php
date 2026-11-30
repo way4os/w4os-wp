@@ -40,13 +40,20 @@ final class SignIn {
 		if ( $user instanceof \WP_User || '' === trim( (string) $login ) || '' === (string) $password || ! Connection::get()->configured() ) {
 			return $user;
 		}
-		try {
-			$avatar = Connection::get()->engine()->signIn( (string) $login, (string) $password );
-		} catch ( EngineException $e ) {
-			// Refused for a reason the person can act on (disabled, banned, email not confirmed): said; else WordPress's own answer
-			return $e->answered() && 'sign-in-refused' !== $e->problemCode
-				? new \WP_Error( 'w4os_' . str_replace( '-', '_', $e->problemCode ), '<strong>' . esc_html( Texts::t( 'sign_in_failed' ) ) . '</strong>: ' . esc_html( Texts::error( $e ) ) )
-				: $user;
+		$avatar = null;
+		foreach ( self::passwords( (string) $password ) as $typed ) {
+			try {
+				$avatar = Connection::get()->engine()->signIn( (string) $login, $typed );
+				break;
+			} catch ( EngineException $e ) {
+				// Refused for a reason the person can act on (disabled, banned, email not confirmed): said; else WordPress's own answer
+				if ( $e->answered() && 'sign-in-refused' !== $e->problemCode ) {
+					return new \WP_Error( 'w4os_' . str_replace( '-', '_', $e->problemCode ), '<strong>' . esc_html( Texts::t( 'sign_in_failed' ) ) . '</strong>: ' . esc_html( Texts::error( $e ) ) );
+				}
+			}
+		}
+		if ( null === $avatar ) {
+			return $user;
 		}
 		$id = self::account( $avatar );
 		if ( is_wp_error( $id ) ) {
@@ -61,6 +68,17 @@ final class SignIn {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated as a redirect
 		wp_safe_redirect( wp_validate_redirect( isset( $_POST['redirect_to'] ) ? (string) wp_unslash( $_POST['redirect_to'] ) : '', \W4OS\WP\Routes::profileUrl() ) );
 		exit;
+	}
+
+	/**
+	 * A password as the grid has it, from what WordPress hands over: its login form gives it with the slashes it adds to what is
+	 * posted (a quote, a backslash), which the grid never had; as typed first, then as given when that differs (a caller that
+	 * gives it plain).
+	 *
+	 * @return list<string>
+	 */
+	public static function passwords( string $password ): array {
+		return array_values( array_unique( array( wp_unslash( $password ), $password ) ) );
 	}
 
 	/**
