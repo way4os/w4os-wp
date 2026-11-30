@@ -242,7 +242,7 @@ final class Profile {
 			ItemPage::save( 'avatars', (string) Access::uuid() );
 			Notices::keep();
 			$after = (string) ( ItemPage::page( 'avatars', ItemPage::MINE )['after'] ?? '' );
-			wp_safe_redirect( 'profile' === $after ? Routes::profileUrl() : add_query_arg( self::EDIT, 1, Routes::profileUrl() ) );
+			wp_safe_redirect( 'stay' === $after ? add_query_arg( self::EDIT, 1, Routes::profileUrl() ) : Routes::profileUrl() );
 			exit;
 		}
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_account'] ) ) {

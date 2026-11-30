@@ -125,12 +125,15 @@ describe('settings of the site', function () {
         Functions\when('esc_url_raw')->returnArg();
         [$settings, $secrets] = OwnSettings::taken(OwnSettings::view('connection')->fields, ['engine' => 'remote', 'apiUrl' => ' https://yourgrid.org/api ', 'apiKey' => ' k ',
             'grid' => '<b>nick</b>', 'loginUri' => 'yourgrid.org:8002', 'database' => ['host' => 'db', 'port' => '33o6', 'database' => 'robust', 'user' => 'u', 'password' => 'p w']]);
-        [$avatars] = OwnSettings::taken(OwnSettings::view('avatars')->fields, ['adminLevel' => '900', 'sendMail' => '', 'loginPage' => ' https://site.test/login/ ']);
+        [$avatars] = OwnSettings::taken(OwnSettings::view('avatars')->fields, ['adminLevel' => '150', 'sendMail' => '', 'loginPage' => ' https://site.test/login/ ']);
+        [$between] = OwnSettings::taken(OwnSettings::view('avatars')->fields, ['adminLevel' => '120']);
 
         expect($settings)->toBe(['engine' => 'remote', 'login' => 'yourgrid.org:8002', 'db_host' => 'db', 'db_port' => '336', 'db_name' => 'robust', 'db_user' => 'u',
             'api_url' => 'https://yourgrid.org/api', 'grid' => 'nick'])
             ->and($secrets)->toBe(['db_password' => 'p w', 'api_key' => 'k'])
-            ->and($avatars)->toEqual(['admin_level' => 250, 'send_mail' => false, 'login_page' => 'https://site.test/login/']);
+            ->and($avatars)->toEqual(['admin_level' => '150', 'send_mail' => false, 'login_page' => 'https://site.test/login/'])
+            // A level that is none of OpenSimulator's is not taken: the one the site had stays
+            ->and((int) $between['admin_level'])->toBe(W4OS\WP\Connection::get()->adminLevel());
     });
 });
 
@@ -207,11 +210,12 @@ describe('item of a list', function () {
         Functions\when('remove_query_arg')->justReturn('https://example.org/wp-admin/admin.php?page=w4os-avatars');
         $pages = contract()->listOf('avatars')['pages'];
 
-        expect(ItemPage::page('avatars', ItemPage::EDIT))->toMatchArray(['label' => $pages['edit']['label'], 'after' => 'stay'])
+        expect(ItemPage::page('avatars', ItemPage::EDIT))->toMatchArray(['label' => $pages['edit']['label'], 'after' => 'back'])
             ->and(ItemPage::title('avatars', 'any'))->toBe(Texts::t($pages['edit']['title']))
             ->and(ItemPage::changeable('avatars'))->toBeTrue()
             ->and(ItemPage::page('avatars', ItemPage::MINE)['own'])->toBeTrue()
             ->and(ItemPage::address($pages['edit']['back']['to']))->toContain('page=w4os-avatars')
+            ->and(ItemPage::address($pages['edit']['after']))->toContain('page=w4os-avatars')
             ->and(ItemPage::page('avatars', 'none'))->toBeNull();
     });
 });

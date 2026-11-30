@@ -55,10 +55,13 @@ final class ItemPage {
 		return is_array( $page ) ? $page : null;
 	}
 
-	/** The address a word of a page of an item names: the list of the item, its profile, else the page itself. */
+	/**
+	 * The address a word of a page of an item names: the list of the item (where one came from: its filters are in the address
+	 * of the item), its profile, else the page itself.
+	 */
 	public static function address( string $to ): string {
 		return match ( $to ) {
-			'list'    => remove_query_arg( array( 'item', 'settings-updated' ) ),
+			'list', 'back' => remove_query_arg( array( 'item', 'settings-updated' ) ),
 			'profile' => \W4OS\WP\Routes::profileUrl(),
 			default   => remove_query_arg( 'settings-updated' ),
 		};
