@@ -666,7 +666,7 @@ describe('address set on Grid Info, on the page of its service', function () {
         preg_match('/<tr[^>]*data-w4os-field="economyUrl".*?<\/tr>/s', Fields::table(FormView::of(contract()->settingsOf('gridinfo'), ['economyUrl' => null], null, true, 250)), $row);
 
         expect($economy['type'])->toBe('value')
-            ->and($row[0])->toContain('<p class="description w4os-place"><a href="', Texts::t($economy['place']['title']).'</a>')->not->toContain('w4os-value');
+            ->and($row[0])->toContain('<p class="description w4os-place"><a href="', Texts::t($economy['place']['title']).'</a>', '<span class="w4os-value w4os-placeholder">'.Texts::t('value_none').'</span>')->not->toContain('<a class="w4os-value"');
     });
 
     test('the search engine stays on while the helpers serve the web search page: shown on and disabled, why said; free otherwise', function () {

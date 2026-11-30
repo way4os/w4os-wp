@@ -160,7 +160,7 @@ final class Fields {
 			$under = str_contains( $help, 'w4os-place-link' ) ? '' : self::places( $field );
 			$shown = preg_match( '#^https?://#', $said ) ? sprintf( '<a class="w4os-value" href="%s">%s</a>', esc_url( $said ), esc_html( $said ) ) : '<span class="w4os-value">' . esc_html( $said ) . '</span>';
 
-			return sprintf( '<tr class="w4os-row w4os-row-shown" data-w4os-field="%s"%s><th scope="row">%s%s</th><td>%s%s</td></tr>', esc_attr( $key ), $hidden, $label, $under, '' === $said ? '' : $shown, $help );
+			return sprintf( '<tr class="w4os-row w4os-row-shown" data-w4os-field="%s"%s><th scope="row">%s%s</th><td>%s%s</td></tr>', esc_attr( $key ), $hidden, $label, $under, '' === $said ? '<span class="w4os-value w4os-placeholder">' . esc_html( Texts::t( 'value_none' ) ) . '</span>' : $shown, $help );
 		}
 		// One that must stay on now: shown on and disabled, why said under it
 		$forced = $editable && FormView::forced( $field, $view->item );
