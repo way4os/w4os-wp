@@ -494,7 +494,7 @@ describe('form of the engine', function () {
         $html = Fields::table(FormView::of($form, ['webSearchUrl' => ['way' => 'page', 'url' => 'https://site.test/search', 'path' => 'search', 'base' => 'https://site.test/helpers/']], null, true, 250));
 
         expect($html)->toContain('<span class="button-group w4os-ways">', 'name="w4os[webSearchUrl][way]" value="page" checked', 'name="w4os[webSearchUrl][way]" value="helpers"', 'name="w4os[webSearchUrl][way]" value="url"')
-            ->toContain('<option value="https://site.test/search/" selected>Search</option>', '<option value="https://site.test/people/">People</option>')
+            ->toContain('<option value="https://site.test/search" selected>Search</option>', '<option value="https://site.test/people/">People</option>')
             ->toContain('data-w4os-base="https://site.test/helpers/"', '<span class="description w4os-final-url">https://site.test/search</span>', 'name="w4os[webSearchUrl][path]"', 'placeholder="'.$field['helpersPath'].'"', 'name="w4os[webSearchUrl][url]"')
             ->toContain(Texts::t($field['ways']['page']), Texts::t($field['ways']['url']));
     });
@@ -674,5 +674,25 @@ describe('address set on Grid Info, on the page of its service', function () {
 
         expect($row(['way' => 'helpers', 'url' => '', 'path' => '', 'base' => 'https://site.test/helpers/']))->toMatch('/<input type="checkbox"[^>]* disabled[^>]* checked>/')->toContain(Texts::t('search_engine_required'))
             ->and($row(['way' => 'url', 'url' => 'https://2do.directory/charm/search', 'path' => '', 'base' => '']))->not->toContain(' disabled', Texts::t('search_engine_required'));
+    });
+});
+
+describe('address not set, its form saved untouched', function () {
+    test('is still not set: the way shown with nothing in it is no choice; a page chosen or a path typed is one', function () {
+        $form = contract()->settingsOf('gridinfo');
+        $item = ['welcomePage' => ['way' => '', 'url' => '', 'path' => 'splash', 'base' => 'https://site.test/helpers/'],
+            'registerPage' => ['way' => '', 'url' => '', 'path' => '', 'base' => '', 'default' => 'https://site.test/profile/?w4os_register=1'],
+            'webSearchUrl' => ['way' => 'helpers', 'url' => 'https://site.test/helpers/search', 'path' => 'search', 'base' => 'https://site.test/helpers/']];
+        $view = FormView::of($form, $item, null, true, 250);
+        // The way offered for an address not set comes filled with its path
+        expect($view->values['welcomePage']['way'])->toBe('helpers');
+        $shown = ['welcomePage' => ['way' => 'helpers', 'path' => (string) $view->values['welcomePage']['path'], 'page' => '', 'url' => ''], 'registerPage' => ['way' => 'page', 'page' => '', 'url' => ''],
+            'webSearchUrl' => ['way' => 'helpers', 'path' => 'search', 'page' => '', 'url' => '']];
+        $changes = fn (array $posted) => array_intersect_key($view->changes(Fields::posted($view, $posted)), $shown);
+
+        expect($changes($shown))->toBe([])
+            ->and(array_keys($changes(['registerPage' => ['way' => 'page', 'page' => 'https://site.test/join/', 'url' => '']] + $shown)))->toBe(['registerPage'])
+            ->and(array_keys($changes(['welcomePage' => ['way' => 'helpers', 'path' => 'hello', 'page' => '', 'url' => '']] + $shown)))->toBe(['welcomePage'])
+            ->and(array_keys($changes(['webSearchUrl' => ['way' => 'page', 'path' => '', 'page' => '', 'url' => '']] + $shown)))->toBe(['webSearchUrl']);
     });
 });
