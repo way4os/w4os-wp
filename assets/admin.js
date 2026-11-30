@@ -88,6 +88,19 @@
 		section && field.scrollIntoView && field.scrollIntoView( { block: 'center' } );
 	} );
 
+	// A choice among a group of buttons: the one chosen marked, what it does said under them
+	document.addEventListener( 'change', function ( event ) {
+		var chosen = event.target.closest && event.target.closest( '.w4os-chosen' );
+		if ( chosen && event.target.type === 'radio' ) {
+			chosen.querySelectorAll( '.w4os-buttons .button' ).forEach( function ( button ) {
+				button.classList.toggle( 'active', button.contains( event.target ) );
+			} );
+			chosen.querySelectorAll( '[data-w4os-choice]' ).forEach( function ( said ) {
+				said.hidden = said.dataset.w4osChoice !== event.target.value;
+			} );
+		}
+	} );
+
 	// The address of a page: what the way chosen takes is shown, the rest hidden
 	document.addEventListener( 'change', function ( event ) {
 		var address = event.target.closest && event.target.closest( '.w4os-web-address' );

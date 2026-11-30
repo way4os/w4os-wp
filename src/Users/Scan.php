@@ -16,9 +16,6 @@ final class Scan {
 	/** The option the last check is kept in, with when it was made. */
 	public const OPTION = 'w4os_links_scan';
 
-	/** The option that says the site applies the check by itself, once a day. */
-	public const AUTO = 'w4os_links_auto';
-
 	/** The daily event of the site that does so. */
 	public const HOOK = 'w4os_links_sync';
 
@@ -29,7 +26,7 @@ final class Scan {
 
 	/** Whether the site applies the check by itself. */
 	public static function auto(): bool {
-		return (bool) get_option( self::AUTO, false );
+		return Viewer::AUTOMATIC === Viewer::sync();
 	}
 
 	/** Keeps the daily event as the option says. */

@@ -208,16 +208,25 @@ describe('address of a page for people', function () {
 describe('settings WordPress has of its own', function () {
     test('they are a part of the page of the site, described as a form of the engine: one section, three fields', function () {
         $site = array_values(array_filter(contract()->adminOf()['pages'], fn ($page) => $page['name'] === 'site'))[0];
+        site_options([]);
         $form = W4OS\WP\Admin\BridgeSettings::form();
 
-        expect(array_column($site['parts'], 'kind'))->toContain('bridge')
+        $platform = array_values(array_filter($site['children'], fn ($page) => array_column($page['parts'], 'kind') === ['bridge']));
+
+        // A page of its own beside the settings of the site, named after the platform
+        expect($platform)->toHaveCount(1)
+            ->and(W4OS\WP\Admin\Pages::named($platform[0]))->toBe('WordPress')
+            ->and(W4OS\WP\Admin\Pages::named($site['children'][1]))->toBe(Texts::t($site['children'][1]['label']))
             ->and(array_column($form['groups'], 'name'))->toBe(['wordpress'])
-            ->and(array_column($form['fields'], 'type', 'name'))->toBe(['accountsMode' => 'select', 'syncDaily' => 'boolean', 'pagesPriority' => 'integer'])
+            ->and(array_column($form['fields'], 'type', 'name'))->toBe(['sync' => 'select', 'overridePriority' => 'integer'])
+            ->and(array_keys($form['fields'][0]['options']))->toBe(['none', 'automatic', 'manual'])
+            ->and($form['fields'][0]['label'])->toBe('Avatars synchronization')
+            ->and($form['fields'][1]['label'])->toBe('Override priority')
             ->and(array_unique(array_column($form['fields'], 'group')))->toBe(['wordpress']);
     });
 
     test('they are drawn with the fields of the page, posted under a name of their own', function () {
-        site_options([W4OS\WP\Users\Viewer::OPTION => 'linked', W4OS\WP\Front\SitePages::PRIORITY => 15]);
+        site_options([W4OS\WP\Users\Viewer::OPTION => 'manual', W4OS\WP\Front\SitePages::PRIORITY => 15]);
         Functions\when('is_user_logged_in')->justReturn(true);
         Functions\when('current_user_can')->justReturn(true);
         Functions\when('get_current_user_id')->justReturn(1);
@@ -225,13 +234,35 @@ describe('settings WordPress has of its own', function () {
 
         expect(array_keys($sections))->toBe(['wordpress'])
             ->and($sections['wordpress']['label'])->toBe('WordPress')
-            ->and($sections['wordpress']['html'])->toContain('name="w4os_bridge[accountsMode]" value="linked"', 'name="w4os_bridge[syncDaily]"', 'name="w4os_bridge[pagesPriority]"', 'value="15"');
+            ->and($sections['wordpress']['html'])->toContain('<span class="button-group w4os-buttons">', 'name="w4os_bridge[overridePriority]"', 'value="15"')
+            // One choice among three, the one the site has marked, and only what it does said under them
+            ->toMatch('/<label class="button active"><input type="radio"[^>]*name="w4os_bridge\[sync\]" value="manual" checked>Manual<\/label>/')
+            ->toMatch('/<p class="description" data-w4os-choice="manual">[^<]*Diagnostics page only\.<\/p>/')
+            ->toMatch('/<p class="description" data-w4os-choice="none" hidden>/')
+            ->toMatch('/<p class="description" data-w4os-choice="automatic" hidden>[^<]*once a day\.<\/p>/')
+            ->toContain('Applies only to the pages where “Override WordPress defaults” is ticked')
+            ->and(W4OS\WP\Users\Viewer::mode())->toBe('linked')
+            ->and(W4OS\WP\Users\Scan::auto())->toBeFalse();
+    });
+
+    test('no synchronization keeps avatars and accounts apart; automatic is the daily one; the priority says when no page overrides', function () {
+        site_options([]);
+        expect(W4OS\WP\Users\Viewer::sync())->toBe('none')->and(W4OS\WP\Users\Viewer::mode())->toBe('separate')->and(W4OS\WP\Users\Scan::auto())->toBeFalse();
+        site_options([W4OS\WP\Users\Viewer::OPTION => 'automatic']);
+        expect(W4OS\WP\Users\Viewer::mode())->toBe('linked')->and(W4OS\WP\Users\Scan::auto())->toBeTrue();
+        site_options([W4OS\WP\Users\Viewer::OPTION => 'linked']);
+        expect(W4OS\WP\Users\Viewer::sync())->toBe('none');
+
+        site_options([W4OS\WP\Front\SitePages::OVERRIDES => ['login' => false, 'register' => false, 'password' => false, 'profile' => false]]);
+        expect(W4OS\WP\Admin\BridgeSettings::priorityHelp())->toContain('No page overrides them now');
+        site_options([W4OS\WP\Front\SitePages::OVERRIDES => ['login' => false]]);
+        expect(W4OS\WP\Admin\BridgeSettings::priorityHelp())->not->toContain('No page overrides them now');
     });
 
     test('what is posted is kept within its bounds', function () {
-        expect(W4OS\WP\Admin\BridgeSettings::taken(['accountsMode' => 'linked', 'syncDaily' => '1', 'pagesPriority' => '20']))->toBe(['accountsMode' => 'linked', 'syncDaily' => true, 'pagesPriority' => 20])
-            ->and(W4OS\WP\Admin\BridgeSettings::taken(['accountsMode' => 'anything', 'syncDaily' => '', 'pagesPriority' => '0']))->toBe(['accountsMode' => 'separate', 'syncDaily' => false, 'pagesPriority' => 10])
-            ->and(W4OS\WP\Admin\BridgeSettings::taken(['pagesPriority' => '123456'])['pagesPriority'])->toBe(9999);
+        expect(W4OS\WP\Admin\BridgeSettings::taken(['sync' => 'automatic', 'overridePriority' => '20']))->toBe(['sync' => 'automatic', 'overridePriority' => 20])
+            ->and(W4OS\WP\Admin\BridgeSettings::taken(['sync' => 'anything', 'overridePriority' => '0']))->toBe(['sync' => 'none', 'overridePriority' => 10])
+            ->and(W4OS\WP\Admin\BridgeSettings::taken(['overridePriority' => '123456'])['overridePriority'])->toBe(9999);
     });
 
     test('the sections of a form are its groups, each with its title, for a page to show under titles, or as links where its layout asks', function () {

@@ -9,8 +9,8 @@ use W4OS\WP\Users\Scan;
 use W4OS\WP\Users\Viewer;
 
 /**
- * The settings WordPress has of its own (the part `bridge` of the admin layout): how avatars and accounts go together, the
- * daily check of their links, the priority of the pages of the site over the ones of WordPress. Described in the shape of the
+ * The settings WordPress has of its own (the part `bridge` of the admin layout): how avatars and accounts are synchronized,
+ * and the priority of the pages that override the ones of WordPress. Described in the shape of the
  * forms of the engine, drawn and saved with the form of the page they are on; their texts are the plugin's, WordPress means
  * nothing to another site.
  */
@@ -38,37 +38,30 @@ final class BridgeSettings {
 			'fields' => array(
 				array(
 					'group'              => 'wordpress',
-					'name'               => 'accountsMode',
+					'name'               => 'sync',
 					'type'               => 'select',
-					'widget'             => 'radio',
-					'label'              => __( 'Avatars and accounts', 'w4os' ),
+					'widget'             => 'buttons',
+					'label'              => __( 'Avatars synchronization', 'w4os' ),
 					'options'            => array(
-						Viewer::SEPARATE => __( 'Separate', 'w4os' ),
-						Viewer::LINKED   => __( 'Linked', 'w4os' ),
+						Viewer::NONE      => __( 'None', 'w4os' ),
+						Viewer::AUTOMATIC => __( 'Automatic', 'w4os' ),
+						Viewer::MANUAL    => __( 'Manual', 'w4os' ),
 					),
+					// What happens with each choice: the one of the choice selected is shown
 					'optionDescriptions' => array(
-						Viewer::SEPARATE => __( 'Avatars sign in without a WordPress account. A WordPress account can own avatars when linked.', 'w4os' ),
-						Viewer::LINKED   => __( 'Each avatar that signs in gets a WordPress account, as in w4os 2.x. An account can own several avatars.', 'w4os' ),
+						Viewer::NONE      => __( 'Avatars sign in without a WordPress account. Nothing is synchronized.', 'w4os' ),
+						Viewer::AUTOMATIC => __( 'Each avatar that signs in gets a WordPress account. Their links are checked and repaired once a day.', 'w4os' ),
+						Viewer::MANUAL    => __( 'Each avatar that signs in gets a WordPress account. Their links are checked and repaired from the Diagnostics page only.', 'w4os' ),
 					),
-					'default'            => Viewer::SEPARATE,
+					'default'            => Viewer::NONE,
 					'access'             => $access,
 				),
 				array(
 					'group'       => 'wordpress',
-					'name'        => 'syncDaily',
-					'type'        => 'boolean',
-					'widget'      => 'switch',
-					'label'       => __( 'Synchronize links automatically, once a day', 'w4os' ),
-					'description' => array( __( 'Otherwise links are checked and synchronized from the Diagnostics page.', 'w4os' ) ),
-					'default'     => false,
-					'access'      => $access,
-				),
-				array(
-					'group'       => 'wordpress',
-					'name'        => 'pagesPriority',
+					'name'        => 'overridePriority',
 					'type'        => 'integer',
-					'label'       => __( 'Pages priority', 'w4os' ),
-					'description' => array( __( 'The login, registration and profile pages replace the ones of WordPress at this filter priority. Raise it when another plugin sets its own pages and these should win; lower it to let the other plugin win.', 'w4os' ) ),
+					'label'       => __( 'Override priority', 'w4os' ),
+					'description' => array( self::priorityHelp() ),
 					'minimum'     => 1,
 					'maximum'     => 9999,
 					'default'     => 10,
@@ -81,9 +74,8 @@ final class BridgeSettings {
 	/** @return array<string,mixed> the values the site has */
 	public static function values(): array {
 		return array(
-			'accountsMode'  => Viewer::mode(),
-			'syncDaily'     => Scan::auto(),
-			'pagesPriority' => SitePages::priority(),
+			'sync'             => Viewer::sync(),
+			'overridePriority' => SitePages::priority(),
 		);
 	}
 
@@ -92,17 +84,29 @@ final class BridgeSettings {
 	}
 
 	/**
-	 * What is posted, as the site keeps it: a mode that is one of the two, a priority within its bounds.
+	 * What is posted, as the site keeps it: a synchronization that is one of the three, a priority within its bounds.
 	 *
 	 * @param array<string,mixed> $posted
-	 * @return array{accountsMode: string, syncDaily: bool, pagesPriority: int}
+	 * @return array{sync: string, overridePriority: int}
 	 */
 	public static function taken( array $posted ): array {
 		return array(
-			'accountsMode'  => Viewer::LINKED === ( $posted['accountsMode'] ?? '' ) ? Viewer::LINKED : Viewer::SEPARATE,
-			'syncDaily'     => in_array( $posted['syncDaily'] ?? '', array( '1', 1, true, 'on' ), true ),
-			'pagesPriority' => max( 1, min( 9999, (int) ( $posted['pagesPriority'] ?? 10 ) ?: 10 ) ),
+			'sync'             => in_array( $posted['sync'] ?? '', array( Viewer::AUTOMATIC, Viewer::MANUAL ), true ) ? (string) $posted['sync'] : Viewer::NONE,
+			'overridePriority' => max( 1, min( 9999, (int) ( $posted['overridePriority'] ?? 10 ) ?: 10 ) ),
 		);
+	}
+
+	/**
+	 * What the priority is for, and to which pages it applies: the ones that override the defaults of WordPress, named as their
+	 * box is; said when none does now.
+	 */
+	public static function priorityHelp(): string {
+		$box  = sprintf( \W4OS\WP\Texts::t( 'web_address_override' ), 'WordPress' );
+		$on   = array_filter( SitePages::PURPOSES, array( SitePages::class, 'overrides' ) );
+		/* translators: %s: the label of the box "Override WordPress defaults" */
+		$help = sprintf( __( 'Applies only to the pages where “%s” is ticked: their filters run at this priority. Raise it when another plugin sets its own pages and these should win; lower it to let the other plugin win.', 'w4os' ), $box );
+
+		return array() === $on ? $help . ' ' . __( 'No page overrides them now: it has no effect.', 'w4os' ) : $help;
 	}
 
 	/** Saves what the form of the page posted for these settings (the nonce checked by the page). */
@@ -112,9 +116,8 @@ final class BridgeSettings {
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked by the page, cleaned by taken()
 		$taken = self::taken( (array) wp_unslash( $_POST[ Fields::POSTED . '_' . self::SCOPE ] ) );
-		update_option( Viewer::OPTION, $taken['accountsMode'] );
-		update_option( Scan::AUTO, $taken['syncDaily'] );
-		update_option( SitePages::PRIORITY, $taken['pagesPriority'] );
+		update_option( Viewer::OPTION, $taken['sync'] );
+		update_option( SitePages::PRIORITY, $taken['overridePriority'] );
 		Scan::schedule();
 	}
 }

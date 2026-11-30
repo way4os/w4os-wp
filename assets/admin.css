@@ -74,8 +74,8 @@
 .w4os-admin .w4os-groups { float: none; margin: .5em 0 1em; }
 .w4os-tabbed .w4os-group > h2.title { display: none; }
 .w4os-row-shown td { padding-top: 20px; }
-.w4os-admin .w4os-ways .button.active, .w4os-admin .w4os-ways .button.active:hover { background: #2271b1; border-color: #2271b1; color: #fff; box-shadow: none; }
-.w4os-ways .button:focus-within { box-shadow: 0 0 0 1px #2271b1; }
+.w4os-admin .w4os-ways .button.active, .w4os-admin .w4os-ways .button.active:hover, .w4os-admin .w4os-buttons .button.active, .w4os-admin .w4os-buttons .button.active:hover { background: #2271b1; border-color: #2271b1; color: #fff; box-shadow: none; }
+.w4os-ways .button:focus-within, .w4os-buttons .button:focus-within { box-shadow: 0 0 0 1px #2271b1; }
 /* The whole address of a web address under its field; the address of a page under its name in its chooser */
 .w4os-web-address { display: block; }
 .w4os-final-url { display: block; margin: .35em 0 0; font-family: monospace; }

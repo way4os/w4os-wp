@@ -59,7 +59,7 @@ final class Links {
 		);
 		$taken = self::import();
 		// A site that had avatars as users (w4os 2.x) keeps them so; a new one keeps avatars and users apart
-		false !== get_option( Viewer::OPTION, false ) || update_option( Viewer::OPTION, $taken > 0 ? Viewer::LINKED : Viewer::SEPARATE );
+		false !== get_option( Viewer::OPTION, false ) || update_option( Viewer::OPTION, $taken > 0 ? Viewer::MANUAL : Viewer::NONE );
 		update_option( self::OPTION, self::VERSION );
 	}
 

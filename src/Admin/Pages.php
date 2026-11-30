@@ -146,6 +146,17 @@ final class Pages {
 	}
 
 	/** The tabs of a page, the first one at the address of the page. */
+	/**
+	 * The name of a page of the layout: its label; the page of the settings of the platform alone is named after it.
+	 *
+	 * @param array<string,mixed> $page
+	 */
+	public static function named( array $page ): string {
+		$kinds = array_column( (array) ( $page['parts'] ?? array() ), 'kind' );
+
+		return array( 'bridge' ) === $kinds ? 'WordPress' : Texts::t( (string) ( $page['label'] ?? '' ) );
+	}
+
 	private static function tabs( string $slug, string $current ): void {
 		$tabs = Layout::tabs( $slug );
 		if ( array() === $tabs ) {
@@ -155,7 +166,7 @@ final class Pages {
 		$item = 'list' === self::kind( Layout::parts( $slug, $current ) ) ? self::item() : '';
 		echo '<nav class="nav-tab-wrapper">';
 		foreach ( $tabs as $name => $tab ) {
-			$label = '' === $name ? self::own( $tab ) : Texts::t( (string) $tab['label'] );
+			$label = '' === $name ? self::own( $tab ) : self::named( $tab );
 			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current && '' === $item ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, array_key_first( $tabs ) === $name ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
 		}
 		'' === $item || printf( '<a class="nav-tab nav-tab-active" href="%s">%s</a>', esc_url( add_query_arg( array() ) ), esc_html( ItemPage::title( (string) Layout::parts( $slug, $current )[0]['type'], $item ) ) );
@@ -182,7 +193,7 @@ final class Pages {
 				}
 				break;
 			case 'form':
-				SettingsPage::render( "$slug-$tab", self::forms( $parts ), Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );
+				SettingsPage::render( "$slug-$tab", self::forms( $parts ), self::named( Layout::tabs( $slug )[ $tab ] ?? $pages[ $slug ] ?? array() ) );
 				// What the page shows after its settings (the shortcodes they are for)
 				in_array( 'shortcodes', array_column( $parts, 'kind' ), true ) && ShortcodesPage::render();
 				break;

@@ -315,6 +315,18 @@ final class Fields {
 
 					return array() === (array) $field['choices'] && isset( $field['source']['empty'] ) ? '<p class="description">' . esc_html( Texts::t( (string) $field['source']['empty'] ) ) . '</p>' : $html . '</ul>';
 				}
+				// A few choices as a group of buttons of WordPress, what the one chosen does said under them
+				if ( 'buttons' === ( $field['widget'] ?? '' ) ) {
+					$html = '<span class="button-group w4os-buttons">';
+					$said = '';
+					foreach ( $options as $option => $text ) {
+						$on    = (string) $option === (string) $chosen;
+						$html .= sprintf( '<label class="button%s"><input type="radio" class="screen-reader-text" name="%s" value="%s"%s%s>%s</label>', $on ? ' active' : '', esc_attr( $name ), esc_attr( $option ), $on ? ' checked' : '', $disabled, esc_html( $text ) );
+						isset( $field['optionDescriptions'][ $option ] ) && $said .= sprintf( '<p class="description" data-w4os-choice="%s"%s>%s</p>', esc_attr( $option ), $on ? '' : ' hidden', esc_html( Texts::t( (string) $field['optionDescriptions'][ $option ] ) ) );
+					}
+
+					return '<div class="w4os-chosen">' . $html . '</span>' . $said . '</div>';
+				}
 				if ( 'radio' === ( $field['widget'] ?? '' ) ) {
 					$html = '<fieldset>';
 					foreach ( $options as $option => $text ) {

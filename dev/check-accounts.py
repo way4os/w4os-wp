@@ -140,7 +140,8 @@ def mail(case, tag=''):
 
 
 def play(mode):
-    setting('w4os_accounts', mode)
+    # The synchronization of the site: none keeps avatars and accounts apart, manual gives each avatar an account
+    setting('w4os_sync', 'manual' if mode == 'linked' else 'none')
     linked = mode == 'linked'
     password = "Expected-ok'%s" % STAMP
     tag = mode[:3]
@@ -267,14 +268,14 @@ def main():
     if URL == '':
         sys.exit(__doc__)
     asked = sys.argv[1:] or ['separate', 'linked', 'closed']
-    mode = setting('w4os_accounts')
+    mode = setting('w4os_sync')
     try:
         for one in asked:
             closed() if one == 'closed' else play(one)
     finally:
-        setting('w4os_accounts', mode)
+        setting('w4os_sync', mode)
         removed = wp('require_once ABSPATH . "wp-admin/includes/user.php"; global $wpdb; $n = 0; foreach ($wpdb->get_col($wpdb->prepare("SELECT ID FROM $wpdb->users WHERE user_email LIKE %%s", %s)) as $id) { wp_delete_user((int) $id); $n++; } echo $n;' % json.dumps('%chk' + STAMP + '%'))
-        print('accounts of WordPress removed: %s; mode back to %s' % (removed, setting('w4os_accounts')))
+        print('accounts of WordPress removed: %s; synchronization back to %s' % (removed, setting('w4os_sync')))
         print('avatars made, disabled on the grid:', disable('Check' + STAMP))
     print('FAILED: %d (%s)' % (len(failed), '; '.join(sorted(set(failed)))) if failed else 'all as expected')
     sys.exit(1 if failed else 0)

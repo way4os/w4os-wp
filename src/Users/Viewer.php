@@ -13,7 +13,16 @@ use W4OS\WP\Connection;
 final class Viewer {
 
 	/** The option that says how the avatars and the users of the site go together. */
-	public const OPTION = 'w4os_accounts';
+	public const OPTION = 'w4os_sync';
+
+	/** No synchronization: avatars and accounts apart. */
+	public const NONE = 'none';
+
+	/** Avatars have an account, their links checked and repaired by the site once a day. */
+	public const AUTOMATIC = 'automatic';
+
+	/** Avatars have an account, their links checked and repaired from the Diagnostics page only. */
+	public const MANUAL = 'manual';
 
 	/** Avatars and users of the site apart: an avatar signs in without a user, a user owns avatars only when linked on purpose. */
 	public const SEPARATE = 'separate';
@@ -43,7 +52,14 @@ final class Viewer {
 
 	/** How the avatars and the users of the site go together here. */
 	public static function mode(): string {
-		return self::LINKED === get_option( self::OPTION, self::SEPARATE ) ? self::LINKED : self::SEPARATE;
+		return self::NONE === self::sync() ? self::SEPARATE : self::LINKED;
+	}
+
+	/** How avatars and accounts are synchronized: not at all, by the site once a day, or by hand. */
+	public static function sync(): string {
+		$said = (string) get_option( self::OPTION, self::NONE );
+
+		return in_array( $said, array( self::AUTOMATIC, self::MANUAL ), true ) ? $said : self::NONE;
 	}
 
 	/** The UUID of the avatar of the visitor, null without one. */

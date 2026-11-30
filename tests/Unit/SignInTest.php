@@ -29,7 +29,7 @@ beforeEach(function () {
 /** The options of a site and the users it has by email; the users it makes are numbered from 50. */
 function accounts(string $mode, array $emails = []): void
 {
-    site_options([Viewer::OPTION => $mode]);
+    site_options([Viewer::OPTION => Viewer::LINKED === $mode ? Viewer::MANUAL : Viewer::NONE]);
     Functions\when('get_user_by')->alias(fn ($by, $value) => $by === 'email' ? ($emails[$value] ?? false) : false);
     Functions\when('username_exists')->justReturn(false);
     Functions\when('sanitize_user')->returnArg();
@@ -155,7 +155,7 @@ describe('name of avatar an account of the site holds', function () {
     });
 
     test('its email, by its display name or its login, whatever the case and the spacing', function (string $asked, ?string $email) {
-        site_options([Viewer::OPTION => Viewer::LINKED]);
+        site_options([Viewer::OPTION => Viewer::MANUAL]);
 
         expect(SignIn::holder($asked))->toBe($email);
     })->with([
@@ -171,7 +171,7 @@ describe('name of avatar an account of the site holds', function () {
     ]);
 
     test('nothing where avatars and accounts are apart', function () {
-        site_options([Viewer::OPTION => Viewer::SEPARATE]);
+        site_options([Viewer::OPTION => Viewer::NONE]);
 
         expect(SignIn::holder('MarieJeanne Pointe'))->toBeNull();
     });
@@ -180,7 +180,7 @@ describe('name of avatar an account of the site holds', function () {
         $contract = new W4OS\Views\Contract(W4OS\Engine\Api\Contract::document());
         $form = W4OS\Views\AccountForm::of($contract, 'register');
         $posted = ['firstName' => 'MarieJeanne', 'lastName' => 'Pointe', 'email' => 'other@example.org', 'password' => 'Expected-refused-1', 'passwordConfirm' => 'Expected-refused-1'];
-        site_options([Viewer::OPTION => Viewer::LINKED]);
+        site_options([Viewer::OPTION => Viewer::MANUAL]);
         $sent = W4OS\Views\AccountForm::sent($form, $posted, ['held' => fn (string $name): ?string => SignIn::holder($name), 'confirm' => true, 'sends' => false, 'link' => fn () => 'https://site.test/?t={token}']);
 
         expect($form['sends']['held'] ?? null)->toBeTrue()
