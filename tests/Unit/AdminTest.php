@@ -154,6 +154,44 @@ describe('settings of the site', function () {
     });
 });
 
+describe('settings WordPress has of its own', function () {
+    test('they are a part of the page of the site, described as a form of the engine: one section, three fields', function () {
+        $site = array_values(array_filter(contract()->adminOf()['pages'], fn ($page) => $page['name'] === 'site'))[0];
+        $form = W4OS\WP\Admin\BridgeSettings::form();
+
+        expect(array_column($site['parts'], 'kind'))->toContain('bridge')
+            ->and(array_column($form['groups'], 'name'))->toBe(['wordpress'])
+            ->and(array_column($form['fields'], 'type', 'name'))->toBe(['accountsMode' => 'select', 'syncDaily' => 'boolean', 'pagesPriority' => 'integer'])
+            ->and(array_unique(array_column($form['fields'], 'group')))->toBe(['wordpress']);
+    });
+
+    test('they are drawn with the fields of the page, posted under a name of their own', function () {
+        site_options([W4OS\WP\Users\Viewer::OPTION => 'linked', W4OS\WP\Front\SitePages::PRIORITY => 15]);
+        Functions\when('is_user_logged_in')->justReturn(true);
+        Functions\when('current_user_can')->justReturn(true);
+        Functions\when('get_current_user_id')->justReturn(1);
+        [, $sections] = Fields::sections(W4OS\WP\Admin\BridgeSettings::view(), [], [], W4OS\WP\Admin\BridgeSettings::SCOPE);
+
+        expect(array_keys($sections))->toBe(['wordpress'])
+            ->and($sections['wordpress']['label'])->toBe('WordPress')
+            ->and($sections['wordpress']['html'])->toContain('name="w4os_bridge[accountsMode]" value="linked"', 'name="w4os_bridge[syncDaily]"', 'name="w4os_bridge[pagesPriority]"', 'value="15"');
+    });
+
+    test('what is posted is kept within its bounds', function () {
+        expect(W4OS\WP\Admin\BridgeSettings::taken(['accountsMode' => 'linked', 'syncDaily' => '1', 'pagesPriority' => '20']))->toBe(['accountsMode' => 'linked', 'syncDaily' => true, 'pagesPriority' => 20])
+            ->and(W4OS\WP\Admin\BridgeSettings::taken(['accountsMode' => 'anything', 'syncDaily' => '', 'pagesPriority' => '0']))->toBe(['accountsMode' => 'separate', 'syncDaily' => false, 'pagesPriority' => 10])
+            ->and(W4OS\WP\Admin\BridgeSettings::taken(['pagesPriority' => '123456'])['pagesPriority'])->toBe(9999);
+    });
+
+    test('the sections of a form are its groups, each with its title, for a page to show as tabs', function () {
+        connected_site();
+        [, $sections] = Fields::sections(OwnSettings::view('avatars'), [], [], 'site');
+
+        expect($sections)->not->toBe([])
+            ->and(Fields::tabs(['s0-avatars' => 'Avatars', 's1-wordpress' => 'WordPress']))->toContain('data-w4os-group-link="s0-avatars"', '>Avatars</a>', 'href="#w4os-group-s1-wordpress"');
+    });
+});
+
 describe('ways of a restart', function () {
     test('the button of a notice offers the ways its action has, the default chosen, and the way chosen is what is sent', function () {
         Functions\when('is_user_logged_in')->justReturn(true);

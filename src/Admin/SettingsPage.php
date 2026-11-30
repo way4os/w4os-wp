@@ -56,6 +56,10 @@ final class SettingsPage {
 		// What each save leaves to do, as the engine says it (a restart), told after its message
 		$reminders = array();
 		foreach ( $parts as $part ) {
+			if ( 'bridge' === $part['kind'] ) {
+				BridgeSettings::save();
+				continue;
+			}
 			if ( 'site' === $part['kind'] ) {
 				OwnSettings::save( (string) $part['section'] );
 				continue;
@@ -91,26 +95,50 @@ final class SettingsPage {
 	}
 
 	/**
-	 * The page: one form of all its parts, then the lines of the files of the grid they need.
+	 * The page: one form of all its parts with one button, each section of them (the groups of their forms) a tab under the title
+	 * where the layout says so (`sections: tabs`), else one under another; then the lines of the files of the grid they need.
 	 *
 	 * @param list<array<string,mixed>> $parts
 	 * @param string                    $title the title the page has already
 	 */
 	public static function render( string $page, array $parts, string $title = '' ): void {
 		$mixed      = count( $parts ) > 1;
-		$body       = '';
+		$top        = '';
+		$hidden     = '';
+		$panels     = array();
 		$after      = '';
 		$side       = '';
 		$conditions = array();
 		$changeable = false;
 		$submit     = Texts::t( 'action_save_changes' );
-		foreach ( $parts as $part ) {
+		// The sections of a form, each a panel of the page under a key of its own
+		$add = static function ( int $at, array $drawn, string $named ) use ( &$panels, &$hidden ): void {
+			[ $more, $sections ] = $drawn;
+			$hidden             .= $more;
+			foreach ( $sections as $group => $section ) {
+				$panels[ "s$at" . ( '' === (string) $group ? '' : '-' . sanitize_key( (string) $group ) ) ] = array(
+					'label' => '' !== $section['label'] ? $section['label'] : $named,
+					'html'  => $section['html'],
+				);
+			}
+		};
+		foreach ( array_values( $parts ) as $at => $part ) {
+			if ( 'bridge' === $part['kind'] ) {
+				$view = BridgeSettings::view();
+				$add( $at, Fields::sections( $view, array(), array(), BridgeSettings::SCOPE ), '' );
+				$conditions += Fields::conditions( $view, BridgeSettings::SCOPE );
+				$changeable  = $changeable || $view->changeable;
+				continue;
+			}
 			if ( 'site' === $part['kind'] ) {
 				$view = OwnSettings::view( (string) $part['section'] );
 				if ( null !== $view ) {
-					'connection' === $part['section'] && OwnSettings::check();
-					isset( $part['label'] ) && $body .= '<h2 class="title">' . esc_html( Texts::t( (string) $part['label'] ) ) . '</h2>';
-					$body       .= Fields::table( $view, array(), array( 'profile' => \W4OS\WP\Routes::profileUrl() ), 'site' );
+					if ( 'connection' === $part['section'] ) {
+						ob_start();
+						OwnSettings::check();
+						$top .= (string) ob_get_clean();
+					}
+					$add( $at, Fields::sections( $view, array(), array( 'profile' => \W4OS\WP\Routes::profileUrl() ), 'site' ), isset( $part['label'] ) ? Texts::t( (string) $part['label'] ) : $title );
 					$conditions += Fields::conditions( $view, 'site' );
 					$changeable  = $changeable || $view->changeable;
 				}
@@ -121,7 +149,7 @@ final class SettingsPage {
 			} catch ( EngineException $e ) {
 				if ( 'bundled' === Connection::get()->channel() && $e->answered() ) {
 					// The engine in the plugin has no file of the grid: these settings are read and changed through the API of its engine
-					$mixed || $body .= sprintf(
+					$mixed || $top .= sprintf(
 						'<div class="notice notice-info inline"><p>%s</p><p><a href="%s">%s</a></p></div>',
 						\W4OS\Views\Notice::html( Texts::t( 'settings_need_api' ) ),
 						esc_url( OwnSettings::url() ),
@@ -129,17 +157,17 @@ final class SettingsPage {
 					);
 					continue;
 				}
-				$body .= sprintf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( Texts::error( $e ) ) );
+				$top .= sprintf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( Texts::error( $e ) ) );
 				continue;
 			}
 			if ( null === $form ) {
-				$mixed || $body .= sprintf( '<div class="notice notice-warning inline"><p>%s</p></div>', esc_html( Texts::t( 'settings_not_described' ) ) );
+				$mixed || $top .= sprintf( '<div class="notice notice-warning inline"><p>%s</p></div>', esc_html( Texts::t( 'settings_not_described' ) ) );
 				continue;
 			}
 			[ 'described' => $described, 'view' => $view, 'meta' => $meta ] = $form;
 			if ( ! isset( $part['sections'] ) ) {
 				// What the page is about, in a sentence; its detailed help beside the form, a point a line
-				isset( $described['intro'] ) && '' !== (string) $described['intro'] && $body .= '<p class="w4os-intro">' . esc_html( Texts::t( (string) $described['intro'] ) ) . '</p>';
+				isset( $described['intro'] ) && '' !== (string) $described['intro'] && $top .= '<p class="w4os-intro">' . esc_html( Texts::t( (string) $described['intro'] ) ) . '</p>';
 				foreach ( (array) $described['description'] as $key ) {
 					$side .= '<li>' . esc_html( Texts::t( $key ) ) . '</li>';
 				}
@@ -149,17 +177,14 @@ final class SettingsPage {
 				'site'    => home_url( '/' ),
 				'helpers' => (string) ( $service['prefix'] ?? home_url( '/helpers/' ) ),
 			);
-			// A part the page names, or a section shown after other parts, has its title
-			$heading = isset( $part['label'] ) || ( 1 === count( (array) ( $part['sections'] ?? array() ) ) && '' !== $body ) ? Texts::t( (string) ( $described['groups'][0]['label'] ?? '' ) ) : '';
-			'' === $heading || ( $heading === $title && ! isset( $part['label'] ) ) || $body .= '<h2 class="title">' . esc_html( $heading ) . '</h2>';
-			$body       .= Fields::table( $view, (array) ( $meta['fixed'] ?? array() ), $bases );
+			$add( $at, Fields::sections( $view, (array) ( $meta['fixed'] ?? array() ), $bases ), isset( $part['label'] ) ? Texts::t( (string) $part['label'] ) : $title );
 			$conditions += Fields::conditions( $view );
 			$changeable  = $changeable || $view->changeable;
 			$mixed || $submit = Texts::t( (string) $described['submit'] );
 			if ( ! isset( $part['sections'] ) ) {
 				foreach ( (array) ( $meta['examples'] ?? array() ) as $example ) {
 					// What the example shows, a point a line, then the example
-					$said = implode( '', array_map( static fn ( $key ): string => '<li>' . esc_html( Texts::t( (string) $key ) ) . '</li>', (array) ( $example['description'] ?? array() ) ) );
+					$said   = implode( '', array_map( static fn ( $key ): string => '<li>' . esc_html( Texts::t( (string) $key ) ) . '</li>', (array) ( $example['description'] ?? array() ) ) );
 					$after .= sprintf( '<h2>%s</h2>%s<pre class="w4os-example">%s</pre>', esc_html( Texts::t( (string) ( $example['label'] ?? '' ) ) ), '' === $said ? '' : '<ul class="w4os-example-help">' . $said . '</ul>', esc_html( (string) ( $example['text'] ?? '' ) ) );
 				}
 				foreach ( (array) ( $meta['snippets'] ?? array() ) as $snippet ) {
@@ -167,11 +192,20 @@ final class SettingsPage {
 				}
 			}
 		}
+		// Several sections: tabs where the layout of the engine says so, else each under its title; one alone has neither
+		$tabbed = count( $panels ) > 1 && 'tabs' === Layout::sections();
+		$body   = $tabbed ? Fields::tabs( array_map( static fn ( array $panel ): string => $panel['label'], $panels ) ) : '';
+		foreach ( $panels as $key => $panel ) {
+			$body .= $tabbed ? '<div class="w4os-group" id="w4os-group-' . esc_attr( $key ) . '" data-w4os-group="' . esc_attr( $key ) . '">' : '';
+			count( $panels ) > 1 && ! $tabbed && '' !== $panel['label'] && $body .= '<h2 class="title">' . esc_html( $panel['label'] ) . '</h2>';
+			$body .= $panel['html'] . ( $tabbed ? '</div>' : '' );
+		}
 		echo '<div class="w4os-columns"><div class="w4os-main">';
+		echo $top; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
 		printf( '<form method="post" class="w4os-settings" data-w4os-conditions="%s">', esc_attr( (string) wp_json_encode( $conditions ) ) );
 		wp_nonce_field( 'w4os-settings-' . $page );
 		echo '<input type="hidden" name="w4os_settings" value="1">';
-		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields and OwnSettings
+		echo $hidden . $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields and OwnSettings
 		$changeable && submit_button( $submit );
 		echo '</form>' . $after . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields
 		'' === $side || print( '<aside class="postbox w4os-side"><ul>' . $side . '</ul></aside>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above

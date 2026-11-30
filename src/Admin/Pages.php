@@ -63,7 +63,7 @@ final class Pages {
 	private static function kind( array $parts ): string {
 		$kind = (string) ( $parts[0]['kind'] ?? '' );
 
-		return in_array( $kind, array( 'settings', 'site' ), true ) ? 'form' : $kind;
+		return in_array( $kind, array( 'settings', 'site', 'bridge' ), true ) ? 'form' : $kind;
 	}
 
 	/** What a page does before it is sent: a form saved, an action of a row done, its table prepared. */
@@ -103,7 +103,6 @@ final class Pages {
 				self::$tables[ $slug ]->prepare_items();
 				break;
 			case 'form':
-				self::ours( $slug, $tab ) && AccountsPanel::act();
 				SettingsPage::save( "$slug-$tab", self::forms( $parts ) );
 				break;
 			case 'dashboard':
@@ -176,7 +175,6 @@ final class Pages {
 				break;
 			case 'form':
 				SettingsPage::render( "$slug-$tab", self::forms( $parts ), Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );
-				self::ours( $slug, $tab ) && AccountsPanel::settings();
 				// What the page shows after its settings (the shortcodes they are for)
 				in_array( 'shortcodes', array_column( $parts, 'kind' ), true ) && ShortcodesPage::render();
 				break;
@@ -200,12 +198,7 @@ final class Pages {
 	 * @return list<array<string,mixed>>
 	 */
 	private static function forms( array $parts ): array {
-		return array_values( array_filter( $parts, static fn ( array $part ): bool => in_array( $part['kind'] ?? '', array( 'settings', 'site' ), true ) ) );
-	}
-
-	/** Whether a page is where the settings WordPress has of its own go: the page of the site, its first tab, for a manager. */
-	private static function ours( string $slug, string $tab ): bool {
-		return Layout::slug( 'site' ) === $slug && (string) array_key_first( Layout::tabs( $slug ) ) === $tab && Access::manager();
+		return array_values( array_filter( $parts, static fn ( array $part ): bool => in_array( $part['kind'] ?? '', array( 'settings', 'site', 'bridge' ), true ) ) );
 	}
 
 	/** A list page: its views, search, table. */

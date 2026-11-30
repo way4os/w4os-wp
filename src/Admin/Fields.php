@@ -23,7 +23,7 @@ final class Fields {
 	 * @param string                                                             $scope `site` for the form of the site's own settings: its fields are posted and named apart
 	 * @param bool                                                               $item  the form of an item: what the viewer does not change shows as its list shows it, and each group is a panel of its own
 	 */
-	public static function table( FormView $view, array $fixed = array(), array $bases = array(), string $scope = '', bool $item = false ): string {
+	public static function sections( FormView $view, array $fixed = array(), array $bases = array(), string $scope = '', bool $item = false ): array {
 		$changed  = array_column( $view->fields, 'name' );
 		$readOnly = array_column( $view->shown, 'name' );
 		$groups   = array();
@@ -41,26 +41,52 @@ final class Fields {
 			}
 			$groups[ (string) ( $field['group'] ?? '' ) ][] = $item && ! $editable ? self::shown( $field, $view ) : self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases, $scope );
 		}
-		$titles = array_column( (array) ( $view->form['groups'] ?? array() ), 'label', 'name' );
-		$html   = $hidden;
-		// The groups of an item as sub-tabs, one shown at a time (all of them without the script)
-		$tabbed = $item && count( $groups ) > 1;
-		if ( $tabbed ) {
-			$links = array();
-			foreach ( array_keys( $groups ) as $group ) {
-				$links[] = sprintf( '<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $group ), esc_html( Texts::t( (string) ( $titles[ $group ] ?? $group ) ) ) );
-			}
-			$html .= '<ul class="subsubsub w4os-groups">' . implode( ' |</li>', $links ) . '</li></ul><div class="clear"></div>';
-		}
+		$titles   = array_column( (array) ( $view->form['groups'] ?? array() ), 'label', 'name' );
+		$sections = array();
 		foreach ( $groups as $group => $rows ) {
+			$sections[ (string) $group ] = array(
+				'label' => isset( $titles[ $group ] ) ? Texts::t( (string) $titles[ $group ] ) : '',
+				'html'  => '<table class="form-table w4os-form" role="presentation"><tbody>' . implode( '', $rows ) . '</tbody></table>',
+			);
+		}
+
+		return array( $hidden, $sections );
+	}
+
+	/**
+	 * The fields of a form as a table, its groups one under another with their titles; the groups of an item as sub-tabs.
+	 *
+	 * @param array<string,?array<string,mixed>> $fixed
+	 * @param array<string,string>               $bases
+	 */
+	public static function table( FormView $view, array $fixed = array(), array $bases = array(), string $scope = '', bool $item = false ): string {
+		[ $html, $sections ] = self::sections( $view, $fixed, $bases, $scope, $item );
+		// The groups of an item as sub-tabs, one shown at a time (all of them without the script)
+		$tabbed = $item && count( $sections ) > 1;
+		$tabbed && $html .= self::tabs( array_map( static fn ( array $section ): string => $section['label'], $sections ) );
+		foreach ( $sections as $group => $section ) {
 			$html .= $tabbed ? '<div class="w4os-group" id="w4os-group-' . esc_attr( (string) $group ) . '" data-w4os-group="' . esc_attr( (string) $group ) . '">' : '';
-			if ( count( $groups ) > 1 && isset( $titles[ $group ] ) ) {
-				$html .= '<h2 class="title">' . esc_html( Texts::t( (string) $titles[ $group ] ) ) . '</h2>';
+			if ( count( $sections ) > 1 && '' !== $section['label'] ) {
+				$html .= '<h2 class="title">' . esc_html( $section['label'] ) . '</h2>';
 			}
-			$html .= '<table class="form-table w4os-form" role="presentation"><tbody>' . implode( '', $rows ) . '</tbody></table>' . ( $tabbed ? '</div>' : '' );
+			$html .= $section['html'] . ( $tabbed ? '</div>' : '' );
 		}
 
 		return $html;
+	}
+
+	/**
+	 * The sub-tabs of the sections of a form, each by its key: one section shown at a time by the script of the forms.
+	 *
+	 * @param array<string,string> $labels by key
+	 */
+	public static function tabs( array $labels ): string {
+		$links = array();
+		foreach ( $labels as $key => $label ) {
+			$links[] = sprintf( '<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ) );
+		}
+
+		return '<ul class="subsubsub w4os-groups">' . implode( ' |</li>', $links ) . '</li></ul><div class="clear"></div>';
 	}
 
 	/**

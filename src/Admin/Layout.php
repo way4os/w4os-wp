@@ -22,6 +22,15 @@ final class Layout {
 	}
 
 	/** The slug of a page of the contract. */
+	/** How the sections of a settings page show, as the layout of the engine says (`tabs`: each a tab under the title); '' for one under another. */
+	public static function sections(): string {
+		try {
+			return (string) ( Connection::get()->contract()->adminOf()['sections'] ?? '' );
+		} catch ( \Throwable ) {
+			return '';
+		}
+	}
+
 	public static function slug( string $name ): string {
 		return 'dashboard' === $name ? 'w4os' : 'w4os-' . $name;
 	}
