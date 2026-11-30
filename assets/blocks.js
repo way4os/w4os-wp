@@ -6,6 +6,36 @@
 	var components = wp.components;
 	var editor = wp.blockEditor;
 
+	// The menu of the visitor, an item of the Navigation block of WordPress: drawn by the site for who looks at the page; in the
+	// editor, what the one editing would see
+	var menu = window.w4osUserMenu;
+	if ( menu ) {
+		wp.hooks.addFilter( 'blocks.registerBlockType', 'w4os/user-menu-in-navigation', function ( settings, name ) {
+			if ( name === 'core/navigation' && Array.isArray( settings.allowedBlocks ) && settings.allowedBlocks.indexOf( menu.name ) < 0 ) {
+				settings = Object.assign( {}, settings, { allowedBlocks: settings.allowedBlocks.concat( [ menu.name ] ) } );
+			}
+			return settings;
+		} );
+		wp.blocks.registerBlockType( menu.name, {
+			apiVersion: 3,
+			title: menu.title,
+			icon: 'admin-users',
+			category: 'theme',
+			parent: [ 'core/navigation' ],
+			supports: { html: false, reusable: false },
+			edit: function () {
+				return el(
+					'div',
+					editor.useBlockProps( { className: 'wp-block-navigation-item' } ),
+					el( 'span', { className: 'wp-block-navigation-item__content' }, el( 'span', { className: 'wp-block-navigation-item__label' }, menu.label ) )
+				);
+			},
+			save: function () {
+				return null;
+			},
+		} );
+	}
+
 	( window.w4osBlocks || [] ).forEach( function ( block ) {
 		wp.blocks.registerBlockType( block.name, {
 			apiVersion: 3,

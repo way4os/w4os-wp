@@ -18,6 +18,7 @@ final class Plugin {
 		Front\Pictures::register();
 		Front\Profile::register();
 		Front\SitePages::register();
+		Front\UserMenu::register();
 		Users\Links::register();
 		Users\Viewer::register();
 		Users\Scan::register();

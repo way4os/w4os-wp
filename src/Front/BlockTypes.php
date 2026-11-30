@@ -37,7 +37,7 @@ final class BlockTypes {
 		if ( ! function_exists( 'register_block_type' ) ) {
 			return;
 		}
-		wp_register_script( 'w4os-blocks', plugins_url( 'assets/blocks.js', W4OS_PLUGIN_FILE ), array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render' ), \W4OS\WP\Routes::version( 'assets/blocks.js' ), true );
+		wp_register_script( 'w4os-blocks', plugins_url( 'assets/blocks.js', W4OS_PLUGIN_FILE ), array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render', 'wp-hooks' ), \W4OS\WP\Routes::version( 'assets/blocks.js' ), true );
 		$editor = array();
 		foreach ( Shortcodes::all() as $shortcode ) {
 			if ( ! isset( $shortcode['block'] ) ) {
@@ -87,6 +87,18 @@ final class BlockTypes {
 			);
 		}
 		wp_add_inline_script( 'w4os-blocks', 'window.w4osBlocks = ' . wp_json_encode( $editor ) . ';', 'before' );
+		// The menu of the visitor in the editor: its name, and the entry the one editing would see
+		wp_add_inline_script(
+			'w4os-blocks',
+			'window.w4osUserMenu = ' . wp_json_encode(
+				array(
+					'name'  => UserMenu::BLOCK,
+					'title' => Texts::t( 'user_menu' ),
+					'label' => (string) ( UserMenu::items()[0]['label'] ?? Texts::t( 'user_menu' ) ),
+				)
+			) . ';',
+			'before'
+		);
 	}
 
 	/**
