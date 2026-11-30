@@ -14,7 +14,7 @@
 			icon: block.icon,
 			category: 'widgets',
 			attributes: block.attributes,
-			supports: { html: false },
+			supports: { html: false, align: [ 'wide', 'full' ] },
 			edit: function ( props ) {
 				var controls = block.options.map( function ( option ) {
 					var common = {

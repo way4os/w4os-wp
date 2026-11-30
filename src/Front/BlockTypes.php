@@ -66,9 +66,13 @@ final class BlockTypes {
 					'category'        => 'widgets',
 					'icon'            => $icon,
 					'attributes'      => $attributes,
-					'supports'        => array( 'html' => false ),
+					// As wide as the editor says, as any block of WordPress (in a group that keeps its content narrow)
+					'supports'        => array(
+						'html'  => false,
+						'align' => array( 'wide', 'full' ),
+					),
 					'editor_script'   => 'w4os-blocks',
-					'render_callback' => static fn ( array $given ): string => Shortcodes::render( $shortcode, self::given( $given ) ),
+					'render_callback' => static fn ( array $given ): string => self::aligned( Shortcodes::render( $shortcode, self::given( array_diff_key( $given, array( 'align' => 1 ) ) ) ), (string) ( $given['align'] ?? '' ) ),
 				)
 			);
 			$editor[] = array(
@@ -81,6 +85,11 @@ final class BlockTypes {
 			);
 		}
 		wp_add_inline_script( 'w4os-blocks', 'window.w4osBlocks = ' . wp_json_encode( $editor ) . ';', 'before' );
+	}
+
+	/** The HTML of a block with the alignment the editor gave it (wide, full) on its wrapper, as WordPress names it. */
+	public static function aligned( string $html, string $align ): string {
+		return in_array( $align, array( 'wide', 'full' ), true ) ? (string) preg_replace( '/^(\s*<div class=")/', '$1align' . $align . ' ', $html, 1 ) : $html;
 	}
 
 	/**

@@ -319,6 +319,16 @@ describe('editor blocks', function () {
             ->and($registered['w4os/popular-places']['title'])->toBe(W4OS\WP\Texts::t('block_popular_places'));
     });
 
+    test('a block is as wide as the editor says: the alignment of WordPress on its wrapper', function () {
+        $html = '<div class="w4os-block w4os-block-search"><p>x</p></div>';
+
+        expect(W4OS\WP\Front\BlockTypes::aligned($html, 'wide'))->toBe('<div class="alignwide w4os-block w4os-block-search"><p>x</p></div>')
+            ->and(W4OS\WP\Front\BlockTypes::aligned($html, 'full'))->toStartWith('<div class="alignfull w4os-block')
+            ->and(W4OS\WP\Front\BlockTypes::aligned($html, ''))->toBe($html)
+            ->and(W4OS\WP\Front\BlockTypes::aligned($html, 'left'))->toBe($html)
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/blocks.js'))->toContain("align: [ 'wide', 'full' ]");
+    });
+
     test('a box left unchecked is no option', function () {
         expect(BlockTypes::given(['title' => 'Places', 'max' => 5, 'include_hypergrid' => true, 'include_landsales' => false, 'level' => '']))
             ->toBe(['title' => 'Places', 'max' => 5, 'include_hypergrid' => '1']);
