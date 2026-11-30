@@ -263,7 +263,9 @@ describe('notices of the engine', function () {
         Functions\when('is_user_logged_in')->justReturn(true);
         Functions\when('current_user_can')->justReturn(true);
         Functions\when('wp_remote_request')->alias(fn (string $url) => ['body' => json_encode(str_ends_with($url, '/openapi.json') ? W4OS\Engine\Api\Contract::document()
-            : ['data' => [['type' => 'notices', 'id' => 'n', 'attributes' => ['level' => 'warning', 'kind' => 'restart', 'code' => 'restart-robust', 'params' => ['settings' => 'welcome', 'restart' => 'opensim restart yourgrid --robust'], 'detail' => 'x']]]])]);
+            : ['data' => [['type' => 'notices', 'id' => 'n', 'attributes' => ['level' => 'warning', 'kind' => 'restart', 'code' => 'restart-robust', 'params' => ['settings' => 'welcome', 'restart' => 'opensim restart yourgrid --robust'], 'detail' => 'x',
+                'action' => ['label' => 'action_restart_now', 'method' => 'POST', 'path' => '/instances/{name}/restart', 'operation' => 'restartInstance', 'name' => 'yourgrid', 'attributes' => ['simulators' => false], 'ask' => 'ask_restart_robust', 'access' => ['level' => 200, 'self' => false]]]]]])]);
+        Functions\when('wp_nonce_field')->justReturn('<input type="hidden" name="_wpnonce" value="n">');
         Functions\when('wp_remote_retrieve_headers')->justReturn([]);
         Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
         Functions\when('wp_remote_retrieve_body')->alias(fn ($answer) => $answer['body']);
@@ -272,6 +274,7 @@ describe('notices of the engine', function () {
 
         expect($html)->toStartWith('<div class="notice notice-warning w4os-engine-notice"><p><strong>w4os:</strong> ')
             ->toContain('<code class="w4os-command">opensim restart yourgrid --robust</code>', '(welcome)')
+            ->toContain('name="w4os_notice" value="restart-robust"', 'data-w4os-ask="'.Texts::t('ask_restart_robust').'"', '>'.Texts::t('action_restart_now').'</button>')
             ->and(substr_count($html, '<div class="notice'))->toBe(1);
 
         Functions\when('current_user_can')->justReturn(false);

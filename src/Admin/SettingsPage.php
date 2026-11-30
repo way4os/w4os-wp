@@ -53,6 +53,8 @@ final class SettingsPage {
 		$saved = Texts::t( 'settings_saved' );
 		$mixed = count( $parts ) > 1;
 		$wrong = false;
+		// What each save leaves to do, as the engine says it (a restart), told after its message
+		$reminders = array();
 		foreach ( $parts as $part ) {
 			if ( 'site' === $part['kind'] ) {
 				OwnSettings::save( (string) $part['section'] );
@@ -67,7 +69,8 @@ final class SettingsPage {
 				$posted  = Fields::posted( $form['view'], (array) ( $_POST[ Fields::POSTED ] ?? array() ) );
 				$changes = array_diff_key( $form['view']->changes( $posted ), (array) ( $form['meta']['fixed'] ?? array() ) );
 				if ( array() !== $changes ) {
-					Connection::get()->engine()->updateSettings( (string) $part['group'], $changes );
+					$group     = (string) $part['group'];
+					$reminders = array( ...$reminders, ...array_values( (array) ( Connection::get()->engine()->call( 'PATCH', '/settings/' . rawurlencode( $group ), array( 'type' => 'settings', 'id' => $group, 'attributes' => $changes ) )['meta']['reminders'] ?? array() ) ) );
 					Connection::get()->forgetDescription();
 				}
 				$mixed || $saved = Texts::t( (string) $form['described']['saved'] );
@@ -81,6 +84,7 @@ final class SettingsPage {
 			}
 		}
 		$wrong || Notices::add( 'success', $saved );
+		Pages::remind( $reminders );
 		Notices::keep();
 		wp_safe_redirect( remove_query_arg( 'settings-updated' ) );
 		exit;

@@ -12,11 +12,13 @@ final class Notices {
 	private static array $notices = array();
 
 	/** @param string $level success, info, warning, error */
-	public static function add( string $level, string $text, bool $html = false ): void {
+	public static function add( string $level, string $text, bool $html = false, string $after = '' ): void {
 		$notice = array(
 			'level' => in_array( $level, array( 'success', 'info', 'warning', 'error' ), true ) ? $level : 'info',
 			'text'  => $text,
 			'html'  => $html,
+			// What the plugin itself adds under the text (a button), already escaped
+			'after' => $after,
 		);
 		'' === trim( $text ) || in_array( $notice, self::$notices, true ) || self::$notices[] = $notice;
 	}
@@ -37,10 +39,11 @@ final class Notices {
 		$html = '';
 		foreach ( self::$notices as $notice ) {
 			$html .= sprintf(
-				'<div class="notice notice-%1$s w4os-notice w4os-notice-%1$s" role="%2$s"><p>%3$s</p></div>',
+				'<div class="notice notice-%1$s w4os-notice w4os-notice-%1$s" role="%2$s"><p>%3$s</p>%4$s</div>',
 				esc_attr( $notice['level'] ),
 				'error' === $notice['level'] ? 'alert' : 'status',
-				$notice['html'] ? wp_kses_post( $notice['text'] ) : esc_html( $notice['text'] )
+				$notice['html'] ? wp_kses_post( $notice['text'] ) : esc_html( $notice['text'] ),
+				(string) ( $notice['after'] ?? '' )
 			);
 		}
 

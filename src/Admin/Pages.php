@@ -68,6 +68,7 @@ final class Pages {
 		$tab   = self::tab( $slug );
 		$parts = Layout::parts( $slug, $tab );
 		Notices::restore();
+		self::noticeAct();
 		switch ( self::kind( $parts ) ) {
 			case 'list':
 				$type = (string) $parts[0]['type'];
@@ -233,10 +234,88 @@ final class Pages {
 		}
 		$html = '';
 		foreach ( $notices as $notice ) {
-			$html .= sprintf( '<div class="notice notice-%s w4os-engine-notice"><p><strong>w4os:</strong> %s</p></div>', esc_attr( $notice['level'] ), \W4OS\Views\Notice::html( Texts::notice( $notice ) ) );
+			$html .= sprintf( '<div class="notice notice-%s w4os-engine-notice"><p><strong>w4os:</strong> %s</p>%s</div>', esc_attr( $notice['level'] ), \W4OS\Views\Notice::html( Texts::notice( $notice ) ), self::noticeButton( $notice ) );
 		}
 
 		return $html;
+	}
+
+	private const NOTICE_NONCE = 'w4os-notice';
+
+	/** Where the actions of the reminders shown to a manager are kept, until it does one. */
+	private static function kept(): string {
+		return 'w4os_reminders_u' . get_current_user_id();
+	}
+
+	/**
+	 * The button that does what a notice asks (its `action`: Restart now), the question of the engine asked first; empty for a
+	 * notice with nothing to do, or for who may not (the access of the action).
+	 *
+	 * @param array<string,mixed> $notice
+	 */
+	public static function noticeButton( array $notice ): string {
+		$action = $notice['action'] ?? null;
+		if ( ! is_array( $action ) || null === \W4OS\Views\Notice::request( $action ) || ! \W4OS\Views\Notice::allows( $action, Access::level() ) ) {
+			return '';
+		}
+
+		return sprintf(
+			'<form method="post" class="w4os-notice-action"><input type="hidden" name="w4os_notice" value="%s">%s<p><button type="submit" class="button"%s>%s</button></p></form>',
+			esc_attr( (string) ( $notice['code'] ?? '' ) ),
+			wp_nonce_field( self::NOTICE_NONCE, '_wpnonce', true, false ),
+			isset( $action['ask'] ) ? ' data-w4os-ask="' . esc_attr( Texts::t( (string) $action['ask'] ) ) . '"' : '',
+			esc_html( Texts::t( (string) ( $action['label'] ?? 'action_restart' ) ) )
+		);
+	}
+
+	/**
+	 * What the engine leaves to do after a save (its reminders), told as notices, each with its button; their actions are kept
+	 * for the manager: its button does what the engine said, never what is posted.
+	 *
+	 * @param list<mixed> $reminders
+	 */
+	public static function remind( array $reminders ): void {
+		$actions = array();
+		foreach ( $reminders as $reminder ) {
+			if ( is_array( $reminder ) && isset( $reminder['code'] ) && is_array( $reminder['action'] ?? null ) ) {
+				$actions[ (string) $reminder['code'] ] = $reminder['action'];
+			}
+			Notices::add( 'warning', \W4OS\Views\Notice::html( Texts::notice( is_array( $reminder ) ? $reminder : (string) $reminder ) ), true, is_array( $reminder ) ? self::noticeButton( $reminder ) : '' );
+		}
+		array() === $actions || set_transient( self::kept(), $actions + (array) get_transient( self::kept() ), HOUR_IN_SECONDS );
+	}
+
+	/**
+	 * Does what a notice asks (its nonce checked): the notice as the engine gives it now, found by its code, else a reminder
+	 * shown to this manager; then the page again with what was said.
+	 */
+	private static function noticeAct(): void {
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $_POST['w4os_notice'] ) ) {
+			return;
+		}
+		check_admin_referer( self::NOTICE_NONCE );
+		$code = sanitize_text_field( wp_unslash( $_POST['w4os_notice'] ) );
+		try {
+			$connection = Connection::get();
+			$listed     = (array) ( $connection->contract()->adminOf()['notices'] ?? array() );
+			$notices    = isset( $listed['path'] ) ? array_column( \W4OS\Views\Notice::listed( $connection->engine()->call( (string) ( $listed['method'] ?? 'GET' ), (string) $listed['path'] ) ), null, 'code' ) : array();
+			$kept       = (array) get_transient( self::kept() );
+			$action     = $notices[ $code ]['action'] ?? $kept[ $code ] ?? null;
+			unset( $kept[ $code ] );
+			set_transient( self::kept(), $kept, HOUR_IN_SECONDS );
+			$request = is_array( $action ) && Access::manager() && \W4OS\Views\Notice::allows( $action, Access::level() ) ? \W4OS\Views\Notice::request( $action ) : null;
+			if ( null === $request ) {
+				Notices::add( 'error', Texts::t( 'error_invalid_request' ) );
+			} else {
+				$connection->engine()->call( $request['method'], $request['path'], $request['data'], array(), false );
+				Notices::add( 'success', Texts::t( \W4OS\Views\Done::key( 'restart' ), array( (string) ( $action['name'] ?? '' ) ) ) );
+			}
+		} catch ( \W4OS\Engine\Client\EngineException $e ) {
+			Notices::add( 'error', Texts::error( $e ) );
+		}
+		Notices::keep();
+		wp_safe_redirect( remove_query_arg( 'settings-updated' ) );
+		exit;
 	}
 
 	/** The notices of the plugin on its pages; everywhere in the admin, that the grid is not connected yet. */
