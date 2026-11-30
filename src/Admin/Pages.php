@@ -20,6 +20,9 @@ final class Pages {
 	/** @var array<string,ListTable> the table of a list page, made before the page is sent */
 	private static array $tables = array();
 
+	/** @var array<string,ListTable> the lists of its own the page of an item shows, by type */
+	private static array $owned = array();
+
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
@@ -75,6 +78,12 @@ final class Pages {
 				$item = self::item();
 				// An item of the list opened: its form saved, then shown again with what the engine said
 				if ( '' !== $item ) {
+					// The lists of its own its page shows, as its list says (the parcels of a region), each filtered on it
+					foreach ( (array) ( ItemPage::page( $type, ItemPage::EDIT )['lists'] ?? array() ) as $own ) {
+						$table = new ListTable( (string) $own['type'], $slug, array( (string) $own['filter'] => $item ) );
+						$table->prepare_items();
+						self::$owned[ (string) $own['type'] ] = $table;
+					}
 					if ( ItemPage::save( $type, $item ) ) {
 						Notices::keep();
 						wp_safe_redirect( ItemPage::address( (string) ( ItemPage::page( $type, ItemPage::EDIT )['after'] ?? '' ) ) );
@@ -160,6 +169,10 @@ final class Pages {
 				'' === self::item()
 					? self::list( $slug, (string) $parts[0]['type'] )
 					: ItemPage::render( (string) $parts[0]['type'], self::item() );
+				foreach ( '' === self::item() ? array() : self::$owned as $type => $table ) {
+					echo '<h2 class="title">' . esc_html( Texts::t( (string) ( $table->view()?->list['texts']['title'] ?? $type ) ) ) . '</h2>';
+					null === $table->error() ? $table->display() : printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( (string) $table->error() ) );
+				}
 				break;
 			case 'form':
 				SettingsPage::render( "$slug-$tab", self::forms( $parts ), Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );

@@ -33,7 +33,10 @@ final class ListTable extends \WP_List_Table {
 	 * @param string $type the type of the engine (avatars, regions...)
 	 * @param string $slug the slug of the admin page that shows it
 	 */
-	public function __construct( private string $type, private string $slug ) {
+	/**
+	 * @param array<string,scalar> $fixed the filters the table always asks (the lists of an item: the parcels of that region)
+	 */
+	public function __construct( private string $type, private string $slug, private array $fixed = array() ) {
 		parent::__construct(
 			array(
 				'singular' => 'w4os-' . $type,
@@ -83,14 +86,14 @@ final class ListTable extends \WP_List_Table {
 	 * @param array<string,mixed> $asked
 	 * @throws EngineException when it cannot be read
 	 */
-	public static function listed( string $type, array $asked, int $perPage ): ?ListView {
+	public static function listed( string $type, array $asked, int $perPage, array $more = array() ): ?ListView {
 		$list = self::described( $type );
 		if ( null === $list ) {
 			return null;
 		}
 		$engine = Connection::get()->engine();
 		// A list of the machine (its simulators) shows the grid of the site only
-		$fixed = array();
+		$fixed = $more;
 		if ( empty( $list['scoped'] ) && '' !== $engine->grid() && in_array( 'grid', array_column( $list['filters'], 'name' ), true ) ) {
 			$fixed['grid'] = $engine->grid();
 		}
@@ -124,7 +127,7 @@ final class ListTable extends \WP_List_Table {
 		$perPage = $this->get_items_per_page( 'w4os_per_page', (int) ( $list['pageSize'] ?? 0 ) ?: 50 );
 		try {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list is read, nothing changes
-			$this->view = self::listed( $this->type, self::asked( $_GET ), $perPage );
+			$this->view = self::listed( $this->type, self::asked( $_GET ), $perPage, $this->fixed );
 		} catch ( EngineException $e ) {
 			$this->error = Texts::error( $e );
 
