@@ -132,10 +132,11 @@ final class Fields {
 	public static function tabs( array $labels ): string {
 		$links = '';
 		foreach ( $labels as $key => $label ) {
-			$links .= sprintf( '%3$s<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ), '' === $links ? '' : ' |</li>' );
+			$links .= sprintf( '<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a></li>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ) );
 		}
 
-		return '<ul class="subsubsub w4os-groups">' . $links . '</li></ul><div class="clear"></div>';
+		// The look of the views of a list of WordPress; what parts the links is drawn by the style, never written between them
+		return '<ul class="subsubsub w4os-groups">' . $links . '</ul><div class="clear"></div>';
 	}
 
 	/**

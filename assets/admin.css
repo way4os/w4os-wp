@@ -72,6 +72,7 @@
 /* The form of an item: its groups as sub-tabs, a title needless once they are */
 /* The sections of a page as tabs, a size under the tabs of the page */
 .w4os-admin .w4os-groups { float: none; margin: .5em 0 1em; }
+.w4os-admin .w4os-groups li + li::before { content: "| "; content: "| " / ""; color: #c3c4c7; }
 .w4os-tabbed .w4os-group > h2.title { display: none; }
 .w4os-row-shown td { padding-top: 20px; }
 .w4os-admin .w4os-ways .button.active, .w4os-admin .w4os-ways .button.active:hover, .w4os-admin .w4os-buttons .button.active, .w4os-admin .w4os-buttons .button.active:hover { background: #2271b1; border-color: #2271b1; color: #fff; box-shadow: none; }

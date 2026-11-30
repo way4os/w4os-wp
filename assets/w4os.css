@@ -35,4 +35,4 @@
 .w4os-account .w4os-form textarea, .w4os-account .w4os-form select, .w4os-account .w4os-form input[type="url"] { width: 100%; box-sizing: border-box; font: inherit; }
 /* The links of one's own profile: a list in a row, what parts them drawn here, never written between them */
 .w4os-account-links { list-style: none; display: flex; flex-wrap: wrap; gap: .25em 0; padding: 0; margin: 1em 0; }
-.w4os-account-links li + li::before { content: "·"; margin: 0 .6em; opacity: .6; }
+.w4os-account-links li + li::before { content: "·"; content: "·" / ""; margin: 0 .6em; opacity: .6; }

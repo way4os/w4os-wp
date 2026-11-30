@@ -851,6 +851,9 @@ describe('sections of a settings page', function () {
             ->and(W4OS\WP\Admin\SettingsPage::body($panels, 'tabs'))->toBe($titled)
             ->and(W4OS\WP\Admin\SettingsPage::body($panels, 'links'))->toContain('<ul class="subsubsub w4os-groups">', 'data-w4os-group-link="s1-robust"', '<div class="w4os-group" id="w4os-group-s1-robust" data-w4os-group="s1-robust"><table id="b">')->not->toContain('<h2', 'nav-tab')
             ->and(W4OS\WP\Admin\SettingsPage::body(array_slice($panels, 0, 1, true), 'links'))->toBe('<table id="a"></table>')
+            // Its links are a plain list: no text between them, what parts them is the style's
+            ->and(trim(strip_tags(Fields::tabs(['a' => 'One', 'b' => 'Two', 'c' => 'Three']))))->toBe('OneTwoThree')
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/admin.css'))->toContain('.w4os-groups li + li::before')
             // The group named as its tab has no title of its own: its fields, then the other groups under theirs
             ->and(W4OS\WP\Admin\SettingsPage::body($panels, 'titles', ['Connection']))->toBe('<table id="a"></table><h2 class="title">Robust</h2><table id="b"></table>')
             ->and(file_get_contents(dirname(__DIR__, 2).'/src/Admin/Fields.php').file_get_contents(dirname(__DIR__, 2).'/assets/admin.css'))->not->toContain('nav-tab-wrapper w4os-groups', '.w4os-groups .nav-tab');
