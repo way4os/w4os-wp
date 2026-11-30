@@ -239,7 +239,7 @@ final class Profile {
 		Viewer::alone() && nocache_headers();
 		// The form of one's own avatar posted: saved through the engine, then the profile again with what it said
 		if ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && isset( $_POST['w4os_item'] ) && null !== Access::uuid() && self::is() ) {
-			ItemPage::save( 'avatars', (string) Access::uuid() );
+			ItemPage::save( 'avatars', (string) Access::uuid(), ItemPage::MINE );
 			Notices::keep();
 			$after = (string) ( ItemPage::page( 'avatars', ItemPage::MINE )['after'] ?? '' );
 			wp_safe_redirect( 'stay' === $after ? add_query_arg( self::EDIT, 1, Routes::profileUrl() ) : Routes::profileUrl() );

@@ -53,7 +53,7 @@ final class AccountForms {
 	}
 
 	/** The address a mail of the engine links to, `{token}` where it puts its token. */
-	private static function tokenLink( string $form ): string {
+	public static function tokenLink( string $form ): string {
 		return self::url() . ( str_contains( self::url(), '?' ) ? '&' : '?' ) . self::PAGES[ $form ] . '={token}';
 	}
 
@@ -343,7 +343,7 @@ final class AccountForms {
 			array(
 				'link'    => static fn ( string $page ): string => self::tokenLink( $page ),
 				'sends'   => $sends,
-				'confirm' => ! $own && 'avatar' !== ( $form['for'] ?? '' ),
+				'confirm' => Connection::get()->confirmsEmail() && ! $own && 'avatar' !== ( $form['for'] ?? '' ),
 				'account' => array( 'email' => self::email() ),
 			)
 		);

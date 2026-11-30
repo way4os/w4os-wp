@@ -131,15 +131,29 @@ describe('settings of the site', function () {
         Functions\when('esc_url_raw')->returnArg();
         [$settings, $secrets] = OwnSettings::taken(OwnSettings::view('connection')->fields, ['engine' => 'remote', 'apiUrl' => ' https://yourgrid.org/api ', 'apiKey' => ' k ',
             'grid' => '<b>nick</b>', 'loginUri' => 'yourgrid.org:8002', 'database' => ['host' => 'db', 'port' => '33o6', 'database' => 'robust', 'user' => 'u', 'password' => 'p w']]);
-        [$avatars] = OwnSettings::taken(OwnSettings::view('avatars')->fields, ['adminLevel' => '150', 'sendMail' => '', 'loginPage' => ' https://site.test/login/ ']);
+        [$avatars] = OwnSettings::taken(OwnSettings::view('avatars')->fields, ['adminLevel' => '150', 'sendMail' => '', 'confirmEmail' => '1', 'loginPage' => ' https://site.test/login/ ']);
         [$between] = OwnSettings::taken(OwnSettings::view('avatars')->fields, ['adminLevel' => '120']);
 
         expect($settings)->toBe(['engine' => 'remote', 'login' => 'yourgrid.org:8002', 'db_host' => 'db', 'db_port' => '336', 'db_name' => 'robust', 'db_user' => 'u',
             'api_url' => 'https://yourgrid.org/api', 'grid' => 'nick'])
             ->and($secrets)->toBe(['db_password' => 'p w', 'api_key' => 'k'])
-            ->and($avatars)->toEqual(['admin_level' => '150', 'send_mail' => false, 'login_page' => 'https://site.test/login/'])
+            ->and($avatars)->toEqual(['admin_level' => '150', 'send_mail' => false, 'login_page' => 'https://site.test/login/', 'confirm_email' => true])
             // A level that is none of OpenSimulator's is not taken: the one the site had stays
             ->and((int) $between['admin_level'])->toBe(W4OS\WP\Connection::get()->adminLevel());
+    });
+});
+
+describe('own avatar form', function () {
+    test('a new email of one\'s own waits for its link where the site confirms emails, a manager changes it at once', function () {
+        $pages = contract()->listOf('avatars')['pages'];
+        $site = ['link' => fn (string $form) => "https://site.test/profile/?w4os_$form={token}", 'sends' => false, 'confirm' => true];
+
+        expect(W4OS\Views\AccountForm::itemSends($pages['mine'], ['email' => 'charm-tests+new@speculoos.world'], $site))
+            ->toBe(['email' => 'charm-tests+new@speculoos.world', 'confirmEmail' => true, 'link' => 'https://site.test/profile/?w4os_confirm={token}', 'send' => false])
+            ->and(W4OS\Views\AccountForm::itemSends($pages['mine'], ['about' => 'x'], $site))->toBe(['about' => 'x'])
+            ->and(W4OS\Views\AccountForm::itemSends($pages['mine'], ['email' => 'a@b.c'], ['confirm' => false] + $site))->toBe(['email' => 'a@b.c'])
+            ->and(W4OS\Views\AccountForm::itemSends($pages['edit'], ['email' => 'a@b.c'], $site))->toBe(['email' => 'a@b.c'])
+            ->and(W4OS\WP\Connection::DEFAULTS['confirm_email'])->toBeTrue();
     });
 });
 

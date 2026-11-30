@@ -86,7 +86,7 @@ final class ItemPage {
 	/**
 	 * Saves what the form of an item posted (its nonce checked) and says what the engine said. True when it was posted.
 	 */
-	public static function save( string $type, string $id ): bool {
+	public static function save( string $type, string $id, string $name = self::EDIT ): bool {
 		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! isset( $_POST['w4os_item'] ) ) {
 			return false;
 		}
@@ -100,8 +100,19 @@ final class ItemPage {
 			}
 			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is checked by the engine
 			$changes = $form['view']->changes( Fields::posted( $form['view'], (array) ( $_POST[ Fields::POSTED ] ?? array() ) ) );
+			$said = array();
 			if ( array() !== $changes ) {
-				Connection::get()->engine()->call(
+				// What the page adds to its changes: a new email of one's own waits for its confirmation, where the site confirms emails
+				$changes = \W4OS\Views\AccountForm::itemSends(
+					(array) self::page( $type, $name ),
+					$changes,
+					array(
+						'link'    => static fn ( string $form ): string => \W4OS\WP\Front\AccountForms::tokenLink( $form ),
+						'sends'   => Connection::get()->sendsMail(),
+						'confirm' => Connection::get()->confirmsEmail(),
+					)
+				);
+				$said    = Connection::get()->engine()->call(
 					'PATCH',
 					'/' . rawurlencode( $type ) . '/' . rawurlencode( $id ),
 					array(
@@ -112,6 +123,16 @@ final class ItemPage {
 					array(),
 					! empty( $form['described']['scoped'] )
 				);
+			}
+			// A new email waits for its link to be followed (shown on a site that mails nothing)
+			if ( isset( $changes['confirmEmail'] ) ) {
+				$link = (string) ( $said['meta']['confirmation']['link'] ?? '' );
+				$mail = esc_html( (string) ( $changes['email'] ?? '' ) );
+				'' === $link
+					? Notices::add( 'success', sprintf( esc_html( Texts::t( 'email_pending' ) ), $mail ), true )
+					: Notices::add( 'success', sprintf( esc_html( Texts::t( 'email_pending_test' ) ), $mail, '<a href="' . esc_url( $link ) . '">' . esc_html( $link ) . '</a>' ), true );
+
+				return true;
 			}
 			Notices::add( 'success', Texts::t( 'settings_saved' ) );
 		} catch ( EngineException $e ) {

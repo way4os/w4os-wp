@@ -34,6 +34,7 @@ final class Connection {
 		'admin_level' => 100,
 		'send_mail'   => true,
 		'login_page'  => '',
+		'confirm_email' => true,
 	);
 
 	private static ?self $instance = null;
@@ -299,6 +300,11 @@ final class Connection {
 	}
 
 	/** Whether the engine mails its links (confirmation, new password); off on a test site, which shows the link instead. */
+	public function confirmsEmail(): bool {
+		return (bool) $this->settings['confirm_email'];
+	}
+
+	/** Whether the site mails (a test site shows the links instead). */
 	public function sendsMail(): bool {
 		return (bool) $this->settings['send_mail'];
 	}

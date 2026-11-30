@@ -27,6 +27,7 @@ final class OwnSettings {
 		'adminLevel' => 'admin_level',
 		'sendMail'   => 'send_mail',
 		'loginPage'  => 'login_page',
+		'confirmEmail' => 'confirm_email',
 	);
 
 	/** The option each part of the database is kept in. */
