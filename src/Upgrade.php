@@ -14,6 +14,8 @@ final class Upgrade {
 	public const VERSION = 1;
 
 	public static function run(): void {
+		// What a first installation makes, once: a site with settings of the plugin or options of w4os 2.x had it before
+		Feeds::install( (int) get_option( self::OPTION, 0 ) > 0 || false !== get_option( Connection::OPTION, false ) || false !== get_option( 'w4os_login_uri', false ) );
 		if ( (int) get_option( self::OPTION, 0 ) >= self::VERSION ) {
 			return;
 		}

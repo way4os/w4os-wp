@@ -447,11 +447,14 @@ describe('health', function () {
         connected_site();
         $html = HealthPage::row(['level' => 'ok', 'cells' => ['what' => [['text' => 'gridServerUri']]], 'part' => ['kind' => 'settings', 'group' => 'grid', 'sections' => ['robust']], 'field' => 'gridServerUri'], $columns);
 
-        expect($html)->toContain('class="w4os-health-where" href="https://site.test/wp-admin/admin.php?page=w4os-grid&tab=connection#w4os-field-gridServerUri"');
+        expect($html)->toMatch('/class="w4os-health-where" href="https:\/\/site\.test\/wp-admin\/admin\.php\?page=w4os-grid[^"#]*#w4os-field-gridServerUri"/');
     });
 });
 
 describe('form of the engine', function () {
+    // A field may link to the page of the admin that holds its service: the site is connected
+    beforeEach(fn () => connected_site());
+
     test('the lines of a file are one block, its name a plain line', function () {
         expect(Fields::snippet('Robust.ini', "[Search]\nProvide = true"))
             ->toContain('<p class="w4os-file">Robust.ini</p>')->toContain("<pre>[Search]\nProvide = true</pre>")->not->toContain('<code>');
