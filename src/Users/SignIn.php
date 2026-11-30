@@ -40,7 +40,8 @@ final class SignIn {
 		if ( $user instanceof \WP_User || '' === trim( (string) $login ) || '' === (string) $password || ! Connection::get()->configured() ) {
 			return $user;
 		}
-		$avatar = null;
+		$avatar  = null;
+		$refused = null;
 		foreach ( self::passwords( (string) $password ) as $typed ) {
 			try {
 				$avatar = Connection::get()->engine()->signIn( (string) $login, $typed );
@@ -50,10 +51,15 @@ final class SignIn {
 				if ( $e->answered() && 'sign-in-refused' !== $e->problemCode ) {
 					return new \WP_Error( 'w4os_' . str_replace( '-', '_', $e->problemCode ), '<strong>' . esc_html( Texts::t( 'sign_in_failed' ) ) . '</strong>: ' . esc_html( Texts::error( $e ) ) );
 				}
+				$refused = $e->answered() ? $e : $refused;
 			}
 		}
 		if ( null === $avatar ) {
-			return $user;
+			// The name of an avatar, refused by the grid: said in the words of the grid, not as a password of a user of
+			// WordPress that happens to have that name
+			return null !== $refused && self::known( (string) $login )
+				? new \WP_Error( 'w4os_sign_in_refused', '<strong>' . esc_html( Texts::t( 'sign_in_failed' ) ) . '</strong>: ' . esc_html( Texts::error( $refused ) ) )
+				: $user;
 		}
 		$id = self::account( $avatar );
 		if ( is_wp_error( $id ) ) {
@@ -68,6 +74,21 @@ final class SignIn {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated as a redirect
 		wp_safe_redirect( wp_validate_redirect( isset( $_POST['redirect_to'] ) ? (string) wp_unslash( $_POST['redirect_to'] ) : '', \W4OS\WP\Routes::profileUrl() ) );
 		exit;
+	}
+
+	/** Whether a login is the name or the email of an avatar of the grid; false when the grid cannot say. */
+	public static function known( string $login ): bool {
+		$login = trim( $login );
+		try {
+			$engine         = Connection::get()->engine();
+			[ $avatars ]    = str_contains( $login, '@' ) ? $engine->items( 'avatars-by-email', array( 'email' => $login ) ) : $engine->items( 'avatars', array( 'search' => $login ) );
+			$name           = strtolower( (string) preg_replace( '/[\s.]+/', ' ', $login ) );
+			$named          = array_filter( $avatars, static fn ( array $avatar ): bool => strtolower( (string) ( $avatar['name'] ?? '' ) ) === $name );
+
+			return str_contains( $login, '@' ) ? array() !== $avatars : array() !== $named;
+		} catch ( EngineException ) {
+			return false;
+		}
 	}
 
 	/**

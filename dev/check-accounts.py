@@ -7,8 +7,9 @@ Usage, on the machine of the test site (never a live one: it makes avatars and a
 
 WP is the WP-CLI command of the site, URL its address (its profile page under /profile/, its login under WP_LOGIN, default
 <URL>/wp-login.php). Each case says what it expects and what it got; the script ends with 1 when one differs. The accounts of
-WordPress it makes are removed and the settings it changes are put back; the avatars it makes stay on the grid (named
-"Charm Check<time>...", emails charm-tests+...@speculoos.world).
+WordPress it makes are removed and the settings it changes are put back; the avatars it makes are disabled at the end, since
+nothing removes an avatar (named "Charm Check<time>...", emails charm-tests+...@speculoos.world; "Test" is a name the
+grids keep for themselves).
 """
 import html
 import http.cookiejar
@@ -77,7 +78,9 @@ class Visitor:
         answer = self.open(urllib.request.Request(LOGIN, data=urllib.parse.urlencode({'log': name, 'pwd': password, 'redirect_to': PROFILE, 'wp-submit': 'Log In'}).encode()))
         page = answer.read().decode()
         names = {cookie.name for cookie in self.jar if cookie.value}
-        return {'wordpress': any(n.startswith('wordpress_logged_in') for n in names), 'alone': 'w4os_avatar' in names, 'profile': name in page and 'w4os_edit=1' in page}
+        error = re.search(r'<div id="login_error"[^>]*>(.*?)</div>', page, re.S)
+        return {'wordpress': any(n.startswith('wordpress_logged_in') for n in names), 'alone': 'w4os_avatar' in names, 'profile': name in page and 'w4os_edit=1' in page,
+                'error': re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', error.group(1)))).strip() if error else ''}
 
     def as_user(self, login):
         """Signs in as an account of WordPress, without its password."""
@@ -127,6 +130,11 @@ def grid(value=None):
     return wp('try { W4OS\\WP\\Connection::get()->engine()->updateSettings("avatars", ["registration" => %s]); echo "set"; } catch (Throwable $e) { echo "ERR " . $e->getMessage(); }' % json.dumps(value))
 
 
+def disable(part):
+    """Disables the avatars whose name has a part (nothing removes an avatar): their names."""
+    return wp('$e = W4OS\\WP\\Connection::get()->engine(); [$a] = $e->items("avatars", ["search" => %s, "page[size]" => 200]); $n = []; foreach ($a as $x) { if ("disabled" !== ($x["status"] ?? "")) { try { $e->call("PATCH", "/avatars/" . $x["uuid"], ["type" => "avatars", "id" => $x["uuid"], "attributes" => ["status" => "disabled"]]); } catch (Throwable $t) { $n[] = "NOT " . $x["name"]; continue; } } $n[] = $x["name"]; } echo implode(", ", $n);' % json.dumps(part))
+
+
 def mail(case, tag=''):
     return 'charm-tests+chk%s%s%s@speculoos.world' % (STAMP, case, tag)
 
@@ -169,6 +177,9 @@ def play(mode):
     signed = visitor.sign_in(name, password)
     expect(case, 'signs in, its profile shown', signed['profile'], True)
     expect(case, 'no second account of WordPress', len(accounts('chk%sb%s' % (STAMP, tag))), 1)
+    refused = Visitor().sign_in(name, 'Expected-refused')
+    print('       a wrong password said:', refused['error'])
+    expect(case, 'a wrong password is told as the grid tells it, not as the password of the account of that name', ['username' in refused['error'], bool(refused['error'])], [False, True])
 
     case = '%s: that email again, another name' % mode
     print(case)
@@ -258,6 +269,7 @@ def main():
         setting('w4os_accounts', mode)
         removed = wp('require_once ABSPATH . "wp-admin/includes/user.php"; global $wpdb; $n = 0; foreach ($wpdb->get_col($wpdb->prepare("SELECT ID FROM $wpdb->users WHERE user_email LIKE %%s", %s)) as $id) { wp_delete_user((int) $id); $n++; } echo $n;' % json.dumps('%chk' + STAMP + '%'))
         print('accounts of WordPress removed: %s; mode back to %s' % (removed, setting('w4os_accounts')))
+        print('avatars made, disabled on the grid:', disable('Check' + STAMP))
     print('FAILED: %d (%s)' % (len(failed), '; '.join(sorted(set(failed)))) if failed else 'all as expected')
     sys.exit(1 if failed else 0)
 
