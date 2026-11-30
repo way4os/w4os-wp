@@ -246,6 +246,7 @@ def closed():
     pending = Visitor()
     _, link = pending.register('Charm', name.split()[1], mail('g'), password)
     was = grid()
+    page_was = wp('echo json_encode(W4OS\\WP\\Connection::get()->engine()->settings("avatars")["registerPage"] ?? null);')
     try:
         print('       closing:', grid('closed'))
         page = Visitor().get(PROFILE + '?w4os_register=1')
@@ -255,6 +256,11 @@ def closed():
         expect(case, 'a registration waiting for its confirmation is still confirmed', (avatar(name) or {}).get('status'), 'active')
     finally:
         print('       back to %s:' % was, grid(was))
+        # The registration page as it was: reopening must not have changed it
+        now = wp('echo json_encode(W4OS\\WP\\Connection::get()->engine()->settings("avatars")["registerPage"] ?? null);')
+        if now != page_was:
+            wp('W4OS\\WP\\Connection::get()->engine()->updateSettings("avatars", ["registerPage" => array_intersect_key((array) json_decode(%s, true), ["way" => 1, "url" => 1, "path" => 1])]); echo 1;' % json.dumps(page_was))
+        expect(case, 'reopening leaves the registration page as it was', now, page_was)
 
 
 def main():
