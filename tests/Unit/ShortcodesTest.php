@@ -119,9 +119,10 @@ describe('shortcodes', function () {
         Functions\when('wp_enqueue_script')->alias(function ($handle, $src = '', $deps = [], $ver = false, $footer = false) use (&$queued) {
             $queued['js'][] = $src;
         });
-        Shortcodes::teleportLinks();
+        Shortcodes::shared();
 
-        expect(count($queued['css']) + count($queued['js']))->toBe(count(W4OS\Views\TeleportLink::ASSETS['css']) + count(W4OS\Views\TeleportLink::ASSETS['js']))
+        expect([count($queued['css']), count($queued['js'])])->toBe([count(W4OS\Views\Assets::page('browser')['css']), count(W4OS\Views\Assets::page('browser')['js'])])
+            ->and(implode(' ', $queued['css']))->toContain('views.css', 'views.web.css')->not->toContain('viewer')
             ->and($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/css/tp-link.css')
             ->and($queued['js'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/js/tp-link.js')
             ->and(dirname(__DIR__, 2).'/vendor/way4os/w4os-views/assets/js/tp-link.js')->toBeFile();
@@ -130,8 +131,8 @@ describe('shortcodes', function () {
     test('they are queued on every page, of the site and of its admin, whatever the page shows', function () {
         Shortcodes::everywhere();
 
-        expect(has_action('wp_enqueue_scripts', [Shortcodes::class, 'teleportLinks']))->not->toBeFalse()
-            ->and(has_action('admin_enqueue_scripts', [Shortcodes::class, 'teleportLinks']))->not->toBeFalse();
+        expect(has_action('wp_enqueue_scripts', [Shortcodes::class, 'shared']))->not->toBeFalse()
+            ->and(has_action('admin_enqueue_scripts', [Shortcodes::class, 'shared']))->not->toBeFalse();
     });
 
     test('a block that cannot be read shows nothing to a visitor', function () {

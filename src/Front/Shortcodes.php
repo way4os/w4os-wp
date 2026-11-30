@@ -253,23 +253,21 @@ final class Shortcodes {
 	}
 
 	/**
-	 * What every page has, of the site and of its admin, whatever it shows: a teleport link may be anywhere (a menu, a text, a
-	 * block, a shortcode, a widget of the theme).
+	 * What every page has, of the site and of its admin, whatever it shows: the styles and the script of what the views draw (a
+	 * teleport link may be anywhere: a menu, a text, a block, a shortcode, a widget of the theme), before the plugin's own styles.
 	 */
 	public static function everywhere(): void {
-		add_action( 'wp_enqueue_scripts', array( self::class, 'teleportLinks' ) );
-		add_action( 'admin_enqueue_scripts', array( self::class, 'teleportLinks' ) );
+		add_action( 'wp_enqueue_scripts', array( self::class, 'shared' ), 5 );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'shared' ), 5 );
 	}
 
-	/**
-	 * Queues the style and the script of the teleport links (TeleportLink::ASSETS of the views): common to the site, on each of
-	 * its pages, since a link shows wherever a block, a shortcode or a text kept in a cache puts one.
-	 */
-	public static function teleportLinks(): void {
-		foreach ( \W4OS\Views\TeleportLink::ASSETS['css'] as $file ) {
+	/** Queues the files the views say a page of a browser has (Assets::page()). */
+	public static function shared(): void {
+		$files = \W4OS\Views\Assets::page( 'browser' );
+		foreach ( $files['css'] as $file ) {
 			wp_enqueue_style( 'w4os-views-' . sanitize_title( $file ), self::asset( View::VIEWS . $file ), array(), W4OS_VERSION );
 		}
-		foreach ( \W4OS\Views\TeleportLink::ASSETS['js'] as $file ) {
+		foreach ( $files['js'] as $file ) {
 			wp_enqueue_script( 'w4os-views-' . sanitize_title( $file ), self::asset( View::VIEWS . $file ), array(), W4OS_VERSION, true );
 		}
 	}
