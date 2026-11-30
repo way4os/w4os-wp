@@ -43,6 +43,8 @@ uses()->beforeEach(function () {
         'wp_kses_post' => fn ($html) => $html,
         'is_admin' => fn () => false,
         'url_to_postid' => fn ($url) => 0,
+        'get_page_by_path' => fn ($path) => null,
+        'wp_parse_url' => fn ($url, $part = -1) => parse_url($url, $part),
     ]);
     W4OS\WP\Connection::reset();
     W4OS\WP\Users\Viewer::reset();

@@ -41,7 +41,8 @@ describe('pages of a site of several languages', function () {
     test('a visitor is sent to the page in the language being read, a manager in the admin to the page as it is kept', function () {
         three_languages('fr');
         Functions\when('wp_parse_url')->alias(fn ($url, $part = -1) => parse_url($url, $part));
-        Functions\when('url_to_postid')->alias(fn ($url) => ['https://site.test/profile/' => 1, 'https://site.test/only-english/' => 6][$url] ?? 0);
+        // The page of an address is found by its path: WordPress' own search is narrowed to the language being read
+        Functions\when('get_page_by_path')->alias(fn ($path) => isset(['profile' => 1, 'only-english' => 6][$path]) ? (object) ['ID' => ['profile' => 1, 'only-english' => 6][$path]] : null);
         Functions\when('get_permalink')->alias(fn ($page) => [2 => 'https://site.test/fr/profil/'][$page] ?? '');
 
         expect(Languages::url('https://site.test/profile/'))->toBe('https://site.test/fr/profil/')

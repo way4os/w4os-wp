@@ -196,13 +196,21 @@ final class AccountForms {
 					'echo'           => false,
 					// Where WordPress was sending the visitor when it asked to sign in, else the page itself
 					// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated as a redirect
-					'redirect'       => wp_validate_redirect( isset( $_GET['redirect_to'] ) ? (string) wp_unslash( $_GET['redirect_to'] ) : '', self::url() ),
+					'redirect'       => self::after(),
 					'label_username' => Texts::t( (string) ( $labels['name'] ?? 'login' ) ),
 					'label_password' => Texts::t( (string) ( $labels['password'] ?? 'password' ) ),
 					'label_log_in'   => Texts::t( (string) ( $form['submit'] ?? 'log_in' ) ),
 				)
 			)
 			. self::links( $form ) . '</div>';
+	}
+
+	/** Where the login form leads: where WordPress was sending the visitor when it asked to sign in, else the page itself. */
+	public static function after(): string {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated as a redirect
+		$asked = isset( $_GET['redirect_to'] ) ? trim( (string) wp_unslash( $_GET['redirect_to'] ) ) : '';
+
+		return '' === $asked ? self::url() : wp_validate_redirect( $asked, self::url() );
 	}
 
 	/** Whether the grid takes new avatars, as its settings say (open without an answer). */

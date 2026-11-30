@@ -77,6 +77,17 @@ describe('pages WordPress sends people to', function () {
             ->and(SitePages::signedIn($admin, '', $other))->toBe($admin);
     });
 
+    test('the login form leads where WordPress was going, else to the page itself: never nowhere', function () {
+        pages_site();
+        $_GET = [];
+        expect(W4OS\WP\Front\AccountForms::after())->toBe('https://site.test/profile/');
+        $_GET = ['redirect_to' => 'https://site.test/wp-admin/'];
+        expect(W4OS\WP\Front\AccountForms::after())->toBe('https://site.test/wp-admin/');
+        $_GET = ['redirect_to' => 'https://elsewhere.example.org/'];
+        expect(W4OS\WP\Front\AccountForms::after())->toBe('https://site.test/profile/');
+        $_GET = [];
+    });
+
     test('a site with no grid keeps the pages of WordPress', function () {
         site_options([]);
         W4OS\WP\Connection::reset();

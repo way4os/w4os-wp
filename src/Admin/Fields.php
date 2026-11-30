@@ -394,7 +394,7 @@ final class Fields {
 		// by default; what is kept is that page, each visitor is shown its own language
 		$language = \W4OS\WP\Languages::current() ?: \W4OS\WP\Languages::original();
 		$pages    = \W4OS\WP\Languages::grouped( array_map( static fn ( $page ): int => (int) $page->ID, get_pages() ), $language );
-		$picked   = '' === $chosen ? 0 : (int) url_to_postid( $chosen );
+		$picked   = '' === $chosen ? 0 : \W4OS\WP\Languages::page( $chosen );
 		$picked   = $picked > 0 ? \W4OS\WP\Languages::standing( $picked, $language ) : 0;
 		foreach ( $pages as $page ) {
 			$address  = (string) get_permalink( $page );

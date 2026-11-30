@@ -70,7 +70,7 @@ final class Languages {
 			return $url;
 		}
 		$query = (string) wp_parse_url( $url, PHP_URL_QUERY );
-		$page  = url_to_postid( (string) strtok( $url, '?' ) );
+		$page  = self::page( (string) strtok( $url, '?' ) );
 		$shown = $page > 0 ? self::shown( $page ) : 0;
 		if ( $shown <= 0 || $shown === $page ) {
 			return $url;
@@ -78,6 +78,22 @@ final class Languages {
 		$address = (string) get_permalink( $shown );
 
 		return '' === $query ? $address : $address . ( str_contains( $address, '?' ) ? '&' : '?' ) . $query;
+	}
+
+	/**
+	 * The page of the site an address is of, 0 when it is none: found by its path, whatever the language being read (the
+	 * multilingual plugins narrow the queries of WordPress to that language), else as WordPress finds it.
+	 */
+	public static function page( string $url ): int {
+		$home = (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH );
+		$path = (string) wp_parse_url( $url, PHP_URL_PATH );
+		if ( (string) wp_parse_url( $url, PHP_URL_HOST ) !== (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST ) ) {
+			return 0;
+		}
+		$path  = trim( str_starts_with( $path, $home ) ? substr( $path, strlen( $home ) ) : $path, '/' );
+		$found = '' === $path ? null : get_page_by_path( $path );
+
+		return null !== $found ? (int) $found->ID : (int) url_to_postid( $url );
 	}
 
 	/**
