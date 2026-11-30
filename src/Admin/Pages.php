@@ -211,6 +211,8 @@ final class Pages {
 		}
 		wp_enqueue_style( 'w4os-admin', plugins_url( 'assets/admin.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/admin.css' ) );
 		wp_enqueue_script( 'w4os-admin', plugins_url( 'assets/admin.js', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/admin.js' ), true );
+		// The cards and the lists show teleport links too
+		\W4OS\WP\Front\Shortcodes::teleportLinks();
 	}
 
 	/**

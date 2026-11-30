@@ -74,6 +74,22 @@ describe('shortcodes', function () {
             ->and($query)->toMatchArray(['count' => '5', 'include_hypergrid' => '1', 'client' => 'browser', 'assets' => 'https://site.test/assets']);
     });
 
+    test('a page that shows a block has the style and the script of its teleport links', function () {
+        helpers_answer(200, '<span class="w4os-tp" data-w4os-tp><a href="hop://yourgrid.org:8002/">yourgrid.org:8002</a></span>');
+        $queued = ['css' => [], 'js' => []];
+        Functions\when('wp_enqueue_style')->alias(function ($handle, $src = '') use (&$queued) {
+            $queued['css'][] = $src;
+        });
+        Functions\when('wp_enqueue_script')->alias(function ($handle, $src = '', $deps = [], $ver = false, $footer = false) use (&$queued) {
+            $queued['js'][] = $src;
+        });
+        Shortcodes::block('grid-info');
+
+        expect($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/css/tp-link.css')
+            ->and($queued['js'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/js/tp-link.js')
+            ->and(dirname(__DIR__, 2).'/vendor/way4os/w4os-views/assets/js/tp-link.js')->toBeFile();
+    });
+
     test('a block that cannot be read shows nothing to a visitor', function () {
         helpers_answer(503, '');
 
