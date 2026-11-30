@@ -313,19 +313,13 @@ final class Shortcodes {
 	}
 
 	/**
-	 * The files of what the views draw, on every page: the ones they say a page of a browser has (Assets::page()) and the ones
-	 * of a list with its detail (the results of a search), which a site loads itself.
+	 * The files of what the views draw, on every page, as they say them (Assets::page()): the teleport links', a list with its
+	 * detail, their styles.
 	 *
 	 * @return array{css: list<string>, js: list<string>}
 	 */
 	public static function viewFiles(): array {
-		$files = \W4OS\Views\Assets::page( 'browser' );
-		$lists = class_exists( \W4OS\Views\ListDetailView::class ) ? \W4OS\Views\ListDetailView::ASSETS : array();
-
-		return array(
-			'css' => array_values( array_unique( array( ...$files['css'], ...(array) ( $lists['css'] ?? array() ) ) ) ),
-			'js'  => array_values( array_unique( array( ...$files['js'], ...(array) ( $lists['js'] ?? array() ) ) ) ),
-		);
+		return \W4OS\Views\Assets::page( 'browser' );
 	}
 
 	/** Queues the files of what the views draw (viewFiles()). */

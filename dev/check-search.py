@@ -7,7 +7,7 @@ Usage, on the machine of the test site:
 
 WP is the WP-CLI command of the site, URL its address (its search page under /search/). For each topic (people, places and
 events by default) the page of the results of QUERY ("spe" by default, three letters at least) must load every
-stylesheet and script the views say a page and a list with its detail need. Each check says what it expects and what it got;
+stylesheet and script the views say a page needs (a list with its detail among them). Each check says what it expects and what it got;
 the script ends with 1 when one differs. It reads only.
 """
 import json
@@ -25,7 +25,7 @@ CTX = ssl._create_unverified_context()
 query = sys.argv[1] if len(sys.argv) > 1 else 'spe'
 topics = sys.argv[2:] or ['people', 'places', 'events']
 
-php = 'echo json_encode(array_merge_recursive(W4OS\\Views\\Assets::page("browser"), W4OS\\Views\\ListDetailView::ASSETS));'
+php = 'echo json_encode(W4OS\\Views\\Assets::page("browser"));'
 out = subprocess.run(WP + ['eval', php], capture_output=True, text=True).stdout
 files = json.loads([line for line in out.splitlines() if line.startswith('{')][-1])
 expected = sorted(set(files['css'] + files['js']))
