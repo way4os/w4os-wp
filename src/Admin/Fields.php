@@ -216,7 +216,10 @@ final class Fields {
 		}
 		// Several addresses or words: one by line
 		if ( ! empty( $field['multiple'] ) && in_array( $type, array( 'url', 'string', 'avatar' ), true ) ) {
-			return sprintf( '<textarea class="large-text code" rows="4"%s data-w4os-lines>%s</textarea>', $common, esc_textarea( implode( "\n", array_map( 'strval', (array) $value ) ) ) );
+			// A list never set shows the one the field has without it
+			$lines = null === $value && is_array( $field['default'] ?? null ) ? $field['default'] : (array) $value;
+
+			return sprintf( '<textarea class="large-text code" rows="%d"%s data-w4os-lines>%s</textarea>', max( 4, min( 12, count( $lines ) ) ), $common, esc_textarea( implode( "\n", array_map( 'strval', $lines ) ) ) );
 		}
 		switch ( $type ) {
 			case 'boolean':

@@ -125,6 +125,17 @@ describe('settings of the site', function () {
         expect(Fields::table(OwnSettings::view('avatars'), [], [], 'site'))->toContain('<option value="'.W4OS\WP\Connection::get()->adminLevel().'" selected>');
     });
 
+    test('a list of the site never set shows the one its field has without it, and is kept a line each', function () {
+        connected_site();
+        Functions\when('sanitize_text_field')->alias(fn ($value) => trim(strip_tags((string) $value)));
+        $view = OwnSettings::view('shortcodes');
+        $default = array_column($view->fields, 'default', 'name')['hypergridExamples'];
+        [$kept] = OwnSettings::taken($view->fields, ['hypergridExamples' => " Kitely \n\n<b>Cave Grid</b>\n", 'hypergridCount' => '2']);
+
+        expect(Fields::table($view, [], [], 'site'))->toContain('name="w4os_site[hypergridExamples]"', $default[0]."\n".$default[1])
+            ->and($kept)->toEqual(['hypergrid_examples' => ['Kitely', 'Cave Grid'], 'hypergrid_count' => 2]);
+    });
+
     test('what is posted is kept by option, cleaned by the type of its field', function () {
         connected_site();
         Functions\when('sanitize_text_field')->alias(fn ($value) => trim(strip_tags((string) $value)));
