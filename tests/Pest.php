@@ -9,6 +9,7 @@ defined('ABSPATH') || define('ABSPATH', sys_get_temp_dir().'/w4os-no-wordpress/'
 defined('W4OS_VERSION') || define('W4OS_VERSION', 'test');
 defined('W4OS_PLUGIN_FILE') || define('W4OS_PLUGIN_FILE', dirname(__DIR__).'/w4os.php');
 defined('HOUR_IN_SECONDS') || define('HOUR_IN_SECONDS', 3600);
+defined('MINUTE_IN_SECONDS') || define('MINUTE_IN_SECONDS', 60);
 
 if (! class_exists('WP_List_Table')) {
     /** The list table of WordPress, as far as the tests need it. */

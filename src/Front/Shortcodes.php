@@ -52,7 +52,7 @@ final class Shortcodes {
 	}
 
 	/** The parts of the site (`part` of a shortcode) the plugin draws. */
-	public const PARTS = array();
+	public const PARTS = array( 'start', 'teleport', 'hypergrid' );
 
 	/**
 	 * What a shortcode shows for what is written with it: its block of the helpers, or its value.
@@ -67,12 +67,95 @@ final class Shortcodes {
 			return 'profile' === $shortcode['block'] ? Profile::render( $args ) : self::block( (string) $shortcode['block'], $args );
 		}
 
+		if ( isset( $shortcode['part'] ) ) {
+			return self::part( (string) $shortcode['part'], $args );
+		}
+
 		return match ( (string) ( $shortcode['value'] ?? '' ) ) {
 			'loginUri' => self::loginUri( $args ),
 			'gridName' => esc_html( self::asked( static fn () => Connection::get()->engine()->gridName() ) ),
 			'siteUrl'  => esc_url( home_url() ),
 			default    => '',
 		};
+	}
+
+	/**
+	 * A part of the site a shortcode shows, drawn by the views, the same on every site: the plugin gives what it knows (the place
+	 * the engine gives for an address, the avatar of the visitor, the pages of the site, its settings) and prints. Empty when the
+	 * engine cannot answer.
+	 *
+	 * @param array<string,mixed> $args the arguments of the shortcode
+	 */
+	public static function part( string $part, array $args ): string {
+		$t = static fn ( string $key, array $vars = array() ): string => \W4OS\WP\Texts::t( $key, $vars );
+		try {
+			$engine = Connection::get()->engine();
+			switch ( $part ) {
+				case 'teleport':
+					$destination = trim( (string) ( $args['destination'] ?? '' ) );
+
+					return '' === $destination ? '' : \W4OS\Views\TeleportLink::of( self::place( $destination ), $destination, isset( $args['label'] ) ? (string) $args['label'] : null, 'browser', $t );
+				case 'hypergrid':
+					$settings = Connection::get()->settings();
+					$defaults = array_column( (array) ( Connection::get()->contract()->siteFormOf()['fields'] ?? array() ), 'default', 'name' );
+					$visit    = \W4OS\Views\HypergridVisit::of(
+						$engine->gatekeeper(),
+						array_map( 'strval', (array) ( $settings['hypergrid_examples'] ?? $defaults['hypergridExamples'] ?? array() ) ),
+						(int) ( $settings['hypergrid_count'] ?? $defaults['hypergridCount'] ?? 0 ),
+						wp_date( 'Y-m-d' ),
+						\W4OS\WP\Texts::t( 'list_or' )
+					);
+
+					return \W4OS\Views\HypergridVisit::html( $visit, null === $visit ? array() : self::place( $visit['address'] ), 'browser', $t, (string) ( $args['title'] ?? '' ), (string) ( $args['level'] ?? 'h2' ) );
+				case 'start':
+					$avatar = \W4OS\WP\Users\Viewer::avatar();
+					$uri    = $engine->loginUri();
+
+					return \W4OS\Views\StartSteps::html(
+						\W4OS\Views\StartSteps::of( null !== $avatar, null !== $avatar && array_key_exists( 'lastSeen', $avatar ) ? null !== $avatar['lastSeen'] : null, AccountForms::open() ),
+						array(
+							'avatar'   => null === $avatar ? null : (string) ( $avatar['name'] ?? '' ),
+							'profile'  => Routes::profileUrl(),
+							'register' => AccountForms::open() ? AccountForms::pageOf( 'register' ) : null,
+							'signIn'   => AccountForms::pageOf( 'signIn' ),
+							'uri'      => $uri,
+							'place'    => self::place( $uri ),
+							'addGrid'  => $engine->addGrid()['hop'] ?? null,
+							'client'   => 'browser',
+							'title'    => (string) ( $args['title'] ?? '' ),
+							'level'    => (string) ( $args['level'] ?? 'h2' ),
+							'content'  => wp_kses_post( (string) ( $args['content'] ?? '' ) ),
+							'footer'   => wp_kses_post( (string) ( $args['footer'] ?? '' ) ),
+						),
+						$t
+					);
+			}
+		} catch ( EngineException ) {
+			return '';
+		}
+
+		return '';
+	}
+
+	/**
+	 * The place the engine gives for a destination (its links for a browser and for a viewer), kept a short while; empty when it
+	 * cannot say.
+	 *
+	 * @return array<string,mixed>
+	 */
+	public static function place( string $destination ): array {
+		$key   = 'w4os_place_' . md5( $destination );
+		$place = get_transient( $key );
+		if ( ! is_array( $place ) ) {
+			try {
+				$place = Connection::get()->engine()->place( $destination );
+			} catch ( EngineException ) {
+				return array();
+			}
+			set_transient( $key, $place, 5 * MINUTE_IN_SECONDS );
+		}
+
+		return $place;
 	}
 
 	/**

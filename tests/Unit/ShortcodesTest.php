@@ -52,6 +52,32 @@ describe('shortcodes', function () {
         }
     });
 
+    test('a part of the site is drawn by the views from what the engine gives: a teleport link, the visit from another grid', function () {
+        site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api'], 'w4os_secrets' => ['api_key' => 'key']]);
+        Functions\when('get_transient')->justReturn(false);
+        Functions\when('set_transient')->justReturn(true);
+        Functions\when('update_option')->justReturn(true);
+        Functions\when('is_wp_error')->justReturn(false);
+        Functions\when('wp_date')->justReturn('2026-11-30');
+        $place = ['tpUri' => 'yourgrid.org:8002/Welcome', 'browser' => [['action' => 'teleport', 'format' => 1, 'link' => 'hop://yourgrid.org:8002/Welcome', 'label' => 'tp_hop']], 'viewer' => []];
+        Functions\when('wp_remote_request')->alias(fn (string $url) => ['body' => json_encode(match (true) {
+            str_ends_with($url, '/openapi.json') => W4OS\Engine\Api\Contract::document(),
+            str_contains($url, '/place') => ['data' => ['type' => 'places', 'id' => 'p', 'attributes' => $place]],
+            default => ['data' => ['type' => 'grid-info', 'id' => 'g', 'attributes' => ['gatekeeper' => 'http://yourgrid.org:8002/']]],
+        })]);
+        Functions\when('wp_remote_retrieve_headers')->justReturn([]);
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(200);
+        Functions\when('wp_remote_retrieve_body')->alias(fn ($answer) => $answer['body']);
+        W4OS\WP\Connection::reset();
+        $link = Shortcodes::part('teleport', ['destination' => 'yourgrid.org:8002/Welcome']);
+
+        expect($link)->toContain('data-w4os-tp', 'hop://yourgrid.org:8002/Welcome', '>Welcome')
+            ->and(Shortcodes::part('teleport', ['destination' => 'yourgrid.org:8002/Welcome', 'label' => 'Come in']))->toContain('Come in')
+            ->and(Shortcodes::part('teleport', ['destination' => ' ']))->toBe('')
+            ->and(Shortcodes::part('hypergrid', ['level' => 'h3']))->toBeString()
+            ->and(Shortcodes::PARTS)->toBe(['start', 'teleport', 'hypergrid']);
+    });
+
     test('a shortcode the plugin does not draw yet stays as its text: it is not registered', function () {
         expect(Shortcodes::drawn(['name' => 'tp-link', 'part' => 'teleport']))->toBe(in_array('teleport', Shortcodes::PARTS, true))
             ->and(Shortcodes::drawn(['name' => 'grid-info', 'block' => 'grid_info']))->toBeTrue()
