@@ -1,6 +1,6 @@
 # w4os - The Way for OpenSimulator
 
-WordPress interface for [OpenSimulator](http://opensimulator.org/) grids and standalone simulators (w4os, Way for OpenSim).
+WordPress interface for [OpenSimulator](http://opensimulator.org/) grids and standalone simulators (w4os, Way for OpenSimulator).
 
 Version 3 is a new plugin on the same site: it is a bridge between WordPress and the **w4os engine**, the same engine the command
 line, the helpers and the other sites of the suite use. The plugin shows what the engine gives, with WordPress's own tools.
