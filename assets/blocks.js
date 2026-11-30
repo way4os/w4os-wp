@@ -32,7 +32,7 @@
 					if ( option.choices && option.choices.length ) {
 						return el( components.SelectControl, Object.assign( {
 							value: props.attributes[ option.name ] === undefined ? '' : props.attributes[ option.name ],
-							options: [ { label: '', value: '' } ].concat( option.choices.map( function ( choice ) {
+							options: ( option.preset ? [] : [ { label: '', value: '' } ] ).concat( option.choices.map( function ( choice ) {
 								return { label: choice, value: choice };
 							} ) ),
 						}, common ) );

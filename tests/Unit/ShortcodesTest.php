@@ -345,6 +345,18 @@ describe('editor blocks', function () {
             ->toBe(['title' => 'Places', 'max' => 5, 'include_hypergrid' => '1']);
     });
 
+    test('a block is inserted with what the contract gives as default: a choice, a number, a box, a text in the language of the site; nothing where it gives none', function () {
+        expect(BlockTypes::preset(['name' => 'level', 'type' => 'select', 'default' => 'h3'], 'string'))->toBe(['default' => 'h3'])
+            ->and(BlockTypes::preset(['name' => 'max', 'type' => 'integer', 'default' => 5], 'number'))->toBe(['default' => 5])
+            ->and(BlockTypes::preset(['name' => 'include-hypergrid', 'type' => 'boolean', 'default' => true], 'boolean'))->toBe(['default' => true])
+            ->and(BlockTypes::preset(['name' => 'other', 'type' => 'boolean'], 'boolean'))->toBe(['default' => false])
+            ->and(BlockTypes::preset(['name' => 'title', 'type' => 'string', 'default' => 'dashboard_grid_info'], 'string'))->toBe(['default' => W4OS\WP\Texts::t('dashboard_grid_info')])
+            ->and(BlockTypes::preset(['name' => 'title', 'type' => 'string'], 'string'))->toBe([])
+            // A title erased is kept empty by the editor and sent as no title: the default never comes back from the plugin
+            ->and(BlockTypes::given(['title' => '', 'level' => 'h3']))->toBe(['level' => 'h3'])
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/blocks.js'))->toContain('option.preset ? []');
+    });
+
     test('a box that is on by default says no when it is unchecked, nothing when it is left on', function () {
         $guide = ['parameters' => [['name' => 'title', 'type' => 'string'], ['name' => 'include-hypergrid', 'type' => 'boolean', 'default' => true], ['name' => 'other', 'type' => 'boolean']]];
 

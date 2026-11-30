@@ -50,12 +50,14 @@ final class BlockTypes {
 			foreach ( (array) ( $shortcode['parameters'] ?? array() ) as $parameter ) {
 				$type                     = self::TYPES[ (string) ( $parameter['type'] ?? '' ) ] ?? 'string';
 				$attribute                = self::attribute( (string) $parameter['name'] );
-				$attributes[ $attribute ] = array( 'type' => $type ) + ( 'boolean' === $type ? array( 'default' => ! empty( $parameter['default'] ) ) : array() );
+				$attributes[ $attribute ] = array( 'type' => $type ) + self::preset( $parameter, $type );
 				$options[]                = array(
 					'name'    => $attribute,
 					'type'    => $type,
 					'label'   => Texts::t( (string) ( $parameter['label'] ?? $parameter['name'] ) ),
 					'choices' => array_values( array_map( 'strval', (array) ( $parameter['options'] ?? array() ) ) ),
+					// A choice that has a default always has a value: no empty choice then
+					'preset'  => isset( $parameter['default'] ),
 				);
 			}
 			register_block_type(
@@ -85,6 +87,30 @@ final class BlockTypes {
 			);
 		}
 		wp_add_inline_script( 'w4os-blocks', 'window.w4osBlocks = ' . wp_json_encode( $editor ) . ';', 'before' );
+	}
+
+	/**
+	 * What a block is inserted with for a parameter, as the contract says (its `default`): a box on or off, a number, a choice,
+	 * a text in the language of the site (a title). Kept with the block by WordPress once it differs: a title erased stays empty.
+	 *
+	 * @param array<string,mixed> $parameter
+	 * @return array{default?: mixed}
+	 */
+	public static function preset( array $parameter, string $type ): array {
+		if ( 'boolean' === $type ) {
+			return array( 'default' => ! empty( $parameter['default'] ) );
+		}
+		if ( ! isset( $parameter['default'] ) ) {
+			return array();
+		}
+
+		return array(
+			'default' => match ( true ) {
+				'number' === $type || 'integer' === $type => (int) $parameter['default'],
+				'string' === ( $parameter['type'] ?? '' ) => Texts::t( (string) $parameter['default'] ),
+				default => (string) $parameter['default'],
+			},
+		);
 	}
 
 	/** The HTML of a block with the alignment the editor gave it (wide, full) on its wrapper, as WordPress names it. */
