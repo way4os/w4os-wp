@@ -143,6 +143,22 @@ describe('settings of the site', function () {
     });
 });
 
+describe('ways of a restart', function () {
+    test('the button of a notice offers the ways its action has, the default chosen, and the way chosen is what is sent', function () {
+        Functions\when('is_user_logged_in')->justReturn(true);
+        Functions\when('current_user_can')->justReturn(true);
+        Functions\when('wp_nonce_field')->justReturn('');
+        $action = ['label' => 'action_restart_now', 'method' => 'POST', 'path' => '/instances/{name}/restart', 'name' => 'yourgrid', 'attributes' => ['simulators' => true, 'robust' => false],
+            'access' => ['level' => 200, 'self' => false], 'choices' => [['name' => 'wait', 'label' => 'restart_choice_wait', 'attributes' => ['now' => false], 'default' => true], ['name' => 'now', 'label' => 'restart_choice_now', 'attributes' => ['now' => true]]]];
+        $html = Pages::noticeButton(['code' => 'restart-simulators', 'action' => $action]);
+
+        expect($html)->toContain('name="w4os_choice" value="wait" checked', 'name="w4os_choice" value="now">', Texts::t('restart_choice_wait'), Texts::t('restart_choice_now'))
+            ->and(W4OS\Views\Notice::request($action, 'now')['data']['attributes'])->toBe(['simulators' => true, 'robust' => false, 'now' => true])
+            ->and(W4OS\Views\Notice::request($action, 'anything')['data']['attributes']['now'])->toBeFalse()
+            ->and(Pages::noticeButton(['code' => 'restart-robust', 'action' => ['choices' => []] + $action]))->not->toContain('w4os_choice');
+    });
+});
+
 describe('own avatar form', function () {
     test('a new email of one\'s own waits for its link where the site confirms emails, a manager changes it at once', function () {
         $pages = contract()->listOf('avatars')['pages'];

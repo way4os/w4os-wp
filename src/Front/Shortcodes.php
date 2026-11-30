@@ -32,11 +32,27 @@ final class Shortcodes {
 
 	public static function register(): void {
 		foreach ( self::all() as $shortcode ) {
+			// A shortcode the plugin cannot draw yet is left as its text, never replaced by nothing
+			if ( ! self::drawn( $shortcode ) ) {
+				continue;
+			}
 			foreach ( array( (string) $shortcode['name'], ...array_map( 'strval', (array) ( $shortcode['aliases'] ?? array() ) ) ) as $tag ) {
 				add_shortcode( $tag, static fn ( $attributes ): string => self::render( $shortcode, self::named( (array) $attributes ) ) );
 			}
 		}
 	}
+
+	/**
+	 * Whether the plugin draws a shortcode of the contract: a block of the helpers, a value, or a part of the site it knows.
+	 *
+	 * @param array<string,mixed> $shortcode
+	 */
+	public static function drawn( array $shortcode ): bool {
+		return isset( $shortcode['block'] ) || isset( $shortcode['value'] ) || in_array( $shortcode['part'] ?? null, self::PARTS, true );
+	}
+
+	/** The parts of the site (`part` of a shortcode) the plugin draws. */
+	public const PARTS = array();
 
 	/**
 	 * What a shortcode shows for what is written with it: its block of the helpers, or its value.

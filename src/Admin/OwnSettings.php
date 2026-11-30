@@ -28,6 +28,8 @@ final class OwnSettings {
 		'sendMail'   => 'send_mail',
 		'loginPage'  => 'login_page',
 		'confirmEmail' => 'confirm_email',
+		'hypergridExamples' => 'hypergrid_examples',
+		'hypergridCount' => 'hypergrid_count',
 	);
 
 	/** The option each part of the database is kept in. */
@@ -122,6 +124,10 @@ final class OwnSettings {
 				isset( $value['password'] ) && $secrets['db_password'] = (string) $value['password'];
 			} elseif ( 'apiKey' === $name ) {
 				null === $value || $secrets['api_key'] = trim( (string) $value );
+			} elseif ( isset( self::KEPT[ $name ] ) && ! empty( $field['multiple'] ) ) {
+				// A list, a line each
+				$lines                           = is_array( $value ) ? $value : (array) preg_split( '/\R/', (string) $value );
+				$settings[ self::KEPT[ $name ] ] = array_values( array_filter( array_map( static fn ( $line ): string => sanitize_text_field( is_scalar( $line ) ? (string) $line : '' ), $lines ), static fn ( string $line ): bool => '' !== $line ) );
 			} elseif ( isset( self::KEPT[ $name ] ) ) {
 				$said                             = is_scalar( $value ) ? trim( (string) $value ) : '';
 				$settings[ self::KEPT[ $name ] ] = match ( (string) ( $field['type'] ?? '' ) ) {

@@ -95,7 +95,7 @@ final class Pages {
 				break;
 			case 'form':
 				self::avatars( $parts ) && AccountsPanel::act();
-				SettingsPage::save( "$slug-$tab", $parts );
+				SettingsPage::save( "$slug-$tab", self::forms( $parts ) );
 				break;
 			case 'dashboard':
 				UpgradePanel::act();
@@ -162,8 +162,10 @@ final class Pages {
 					: ItemPage::render( (string) $parts[0]['type'], self::item() );
 				break;
 			case 'form':
-				SettingsPage::render( "$slug-$tab", $parts, Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );
+				SettingsPage::render( "$slug-$tab", self::forms( $parts ), Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );
 				self::avatars( $parts ) && AccountsPanel::settings();
+				// What the page shows after its settings (the shortcodes they are for)
+				in_array( 'shortcodes', array_column( $parts, 'kind' ), true ) && ShortcodesPage::render();
 				break;
 			case 'shortcodes':
 				ShortcodesPage::render();
@@ -176,6 +178,16 @@ final class Pages {
 				StatusPage::render( (array) ( $parts[0] ?? array() ) );
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * The parts of a page that are forms of settings (of the grid, of the site), in their order.
+	 *
+	 * @param list<array<string,mixed>> $parts
+	 * @return list<array<string,mixed>>
+	 */
+	private static function forms( array $parts ): array {
+		return array_values( array_filter( $parts, static fn ( array $part ): bool => in_array( $part['kind'] ?? '', array( 'settings', 'site' ), true ) ) );
 	}
 
 	/**
@@ -259,10 +271,17 @@ final class Pages {
 			return '';
 		}
 
+		// The ways it may be done (a restart of simulators: when the avatars have left, or now), the default chosen
+		$ways = '';
+		foreach ( array_filter( (array) ( $action['choices'] ?? array() ), 'is_array' ) as $choice ) {
+			$ways .= sprintf( '<label><input type="radio" name="w4os_choice" value="%s"%s> %s</label> ', esc_attr( (string) $choice['name'] ), empty( $choice['default'] ) ? '' : ' checked', esc_html( Texts::t( (string) ( $choice['label'] ?? $choice['name'] ) ) ) );
+		}
+
 		return sprintf(
-			'<form method="post" class="w4os-notice-action"><input type="hidden" name="w4os_notice" value="%s">%s<p><button type="submit" class="button"%s>%s</button></p></form>',
+			'<form method="post" class="w4os-notice-action"><input type="hidden" name="w4os_notice" value="%s">%s<p>%s<button type="submit" class="button"%s>%s</button></p></form>',
 			esc_attr( (string) ( $notice['code'] ?? '' ) ),
 			wp_nonce_field( self::NOTICE_NONCE, '_wpnonce', true, false ),
+			$ways,
 			isset( $action['ask'] ) ? ' data-w4os-ask="' . esc_attr( Texts::t( (string) $action['ask'] ) ) . '"' : '',
 			esc_html( Texts::t( (string) ( $action['label'] ?? 'action_restart' ) ) )
 		);
@@ -303,7 +322,7 @@ final class Pages {
 			$action     = $notices[ $code ]['action'] ?? $kept[ $code ] ?? null;
 			unset( $kept[ $code ] );
 			set_transient( self::kept(), $kept, HOUR_IN_SECONDS );
-			$request = is_array( $action ) && Access::manager() && \W4OS\Views\Notice::allows( $action, Access::level() ) ? \W4OS\Views\Notice::request( $action ) : null;
+			$request = is_array( $action ) && Access::manager() && \W4OS\Views\Notice::allows( $action, Access::level() ) ? \W4OS\Views\Notice::request( $action, isset( $_POST['w4os_choice'] ) ? sanitize_key( wp_unslash( $_POST['w4os_choice'] ) ) : null ) : null;
 			if ( null === $request ) {
 				Notices::add( 'error', Texts::t( 'error_invalid_request' ) );
 			} else {

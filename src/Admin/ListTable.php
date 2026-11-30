@@ -23,7 +23,7 @@ if ( ! class_exists( \WP_List_Table::class ) ) {
 final class ListTable extends \WP_List_Table {
 
 	/** The parameters of the address WordPress or the table use: never a filter. */
-	private const RESERVED = array( 'page', 'tab', 'item', 'paged', 's', 'orderby', 'order', '_wpnonce', '_wp_http_referer', 'w4os_action', 'id', 'action', 'action2' );
+	private const RESERVED = array( 'page', 'tab', 'item', 'paged', 's', 'orderby', 'order', '_wpnonce', '_wp_http_referer', 'w4os_action', 'w4os_choice', 'id', 'action', 'action2' );
 
 	private ?ListView $view = null;
 
@@ -223,20 +223,25 @@ final class ListTable extends \WP_List_Table {
 			$links['edit'] = '<a href="' . esc_url( add_query_arg( 'item', $row->id ) ) . '">' . esc_html( Texts::t( (string) ItemPage::page( $this->type, ItemPage::EDIT )['label'] ) ) . '</a>';
 		}
 		foreach ( $row->actions as $action ) {
-			$links[ $action->danger ? 'delete w4os-' . $action->name : 'w4os-' . $action->name ] = $this->actionLink( $row, $action, esc_html( Texts::t( $action->label ) ) );
+			$html = $this->actionLink( $row, $action, esc_html( Texts::t( $action->label ) ) );
+			// The ways an action may be done (a restart: when the avatars have left, or now), each a link of its own after it
+			foreach ( $action->choices as $choice ) {
+				empty( $choice['default'] ) && $html .= ' (' . $this->actionLink( $row, $action, esc_html( Texts::t( (string) ( $choice['label'] ?? $choice['name'] ) ) ), (string) $choice['name'] ) . ')';
+			}
+			$links[ $action->danger ? 'delete w4os-' . $action->name : 'w4os-' . $action->name ] = $html;
 		}
 
 		return $links;
 	}
 
 	/** The link that does an action on a row: its nonce, the question it asks before. */
-	private function actionLink( \W4OS\Views\RowView $row, \W4OS\Views\ActionView $action, string $html ): string {
+	private function actionLink( \W4OS\Views\RowView $row, \W4OS\Views\ActionView $action, string $html, ?string $choice = null ): string {
 		$url = wp_nonce_url(
 			add_query_arg(
 				array(
 					'w4os_action' => $action->name,
 					'id'          => $row->id,
-				)
+				) + ( null === $choice ? array() : array( 'w4os_choice' => $choice ) )
 			),
 			'w4os-list-' . $this->type
 		);
@@ -334,7 +339,9 @@ final class ListTable extends \WP_List_Table {
 			if ( null === $action ) {
 				\W4OS\WP\Notices::add( 'error', Texts::t( 'error_invalid_request' ) );
 			} else {
-				[ $method, $path, $data, $scoped ] = Rows::request( $action, $row );
+				// The way asked among the ones the action offers, else its default
+				$choice = isset( $_GET['w4os_choice'] ) ? sanitize_key( wp_unslash( $_GET['w4os_choice'] ) ) : null;
+				[ $method, $path, $data, $scoped ] = Rows::request( $action, $row, \W4OS\Views\ActionView::chosen( $action, $choice ) );
 				$engine->call( $method, $path, $data, array(), $scoped );
 				\W4OS\WP\Notices::add( 'success', Texts::t( \W4OS\Views\Done::key( (string) $action['name'] ), array( (string) ( $row['name'] ?? '' ) ) ) );
 			}
@@ -342,7 +349,7 @@ final class ListTable extends \WP_List_Table {
 			\W4OS\WP\Notices::add( 'error', Texts::error( $e ) );
 		}
 		\W4OS\WP\Notices::keep();
-		wp_safe_redirect( remove_query_arg( array( 'w4os_action', 'id', '_wpnonce' ) ) );
+		wp_safe_redirect( remove_query_arg( array( 'w4os_action', 'w4os_choice', 'id', '_wpnonce' ) ) );
 		exit;
 	}
 }

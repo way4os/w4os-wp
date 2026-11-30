@@ -36,16 +36,26 @@ describe('shortcodes', function () {
             $added[] = $tag;
         });
         Shortcodes::register();
-        $expected = array_merge(...array_map(fn ($shortcode) => [$shortcode['name'], ...$shortcode['aliases']], listed()));
+        $expected = array_merge(...array_map(fn ($shortcode) => [$shortcode['name'], ...$shortcode['aliases']], array_filter(listed(), [Shortcodes::class, 'drawn'])));
 
         expect($added)->toBe($expected)->toHaveCount(count(array_unique($added)))
             ->toContain('grid-info', 'gridinfo', 'grid-status', 'gridstatus', 'avatar-profile', 'w4os_profile', 'gridprofile', 'popular-places', 'web-search', 'base_url', 'login-uri', 'grid-name');
     });
 
-    test('each shows a block the helpers have, or a value', function () {
+    test('each shows a block the helpers have, a value, or a part of the site', function () {
         foreach (listed() as $shortcode) {
-            isset($shortcode['block']) ? expect(Blocks::asked($shortcode['block']))->not->toBeNull() : expect($shortcode['value'])->toBeIn(['loginUri', 'gridName', 'siteUrl']);
+            match (true) {
+                isset($shortcode['block']) => expect(Blocks::asked($shortcode['block']))->not->toBeNull(),
+                isset($shortcode['part']) => expect($shortcode['part'])->toBeIn(['start', 'teleport', 'hypergrid']),
+                default => expect($shortcode['value'])->toBeIn(['loginUri', 'gridName', 'siteUrl']),
+            };
         }
+    });
+
+    test('a shortcode the plugin does not draw yet stays as its text: it is not registered', function () {
+        expect(Shortcodes::drawn(['name' => 'tp-link', 'part' => 'teleport']))->toBe(in_array('teleport', Shortcodes::PARTS, true))
+            ->and(Shortcodes::drawn(['name' => 'grid-info', 'block' => 'grid_info']))->toBeTrue()
+            ->and(Shortcodes::drawn(['name' => 'grid-name', 'value' => 'gridName']))->toBeTrue();
     });
 
     test('the plugin lists no shortcode of its own', function () {

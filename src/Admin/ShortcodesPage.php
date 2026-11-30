@@ -14,7 +14,7 @@ final class ShortcodesPage {
 	public static function render(): void {
 		printf( '<p>%s</p>', esc_html__( 'Each shortcode is also available as a block in the editor.', 'w4os' ) );
 		echo '<table class="widefat striped w4os-shortcodes"><tbody>';
-		foreach ( Shortcodes::all() as $shortcode ) {
+		foreach ( array_filter( Shortcodes::all(), array( Shortcodes::class, 'drawn' ) ) as $shortcode ) {
 			$parameters = '';
 			foreach ( (array) ( $shortcode['parameters'] ?? array() ) as $parameter ) {
 				$written     = (string) $parameter['name'] . ( 'boolean' === ( $parameter['type'] ?? '' ) ? '' : '=' . ( isset( $parameter['options'] ) ? implode( '|', array_map( 'strval', (array) $parameter['options'] ) ) : '…' ) );
