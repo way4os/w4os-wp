@@ -124,11 +124,36 @@
 						value: props.attributes[ option.name ] === undefined ? '' : props.attributes[ option.name ],
 					}, common ) );
 				} );
+				// What the site draws for it; a block its script draws on the page (a map) shows nothing here: a still
+				// placeholder then says which block it is, in the words of its description
+				var drawn = wp.element.useRef( null );
+				var state = wp.element.useState( false );
+				wp.element.useEffect( function () {
+					var box = drawn.current;
+					if ( ! box ) {
+						return;
+					}
+					var measure = function () {
+						var loading = box.querySelector( '.components-spinner, .components-placeholder' );
+						// Something drawn besides its title: an element with nothing under it that takes room
+						var shown = Array.prototype.some.call( box.querySelectorAll( '*' ), function ( part ) {
+							return ! part.closest( 'h1, h2, h3, h4, h5, h6' ) && part.childElementCount === 0 && part.offsetHeight >= 8 && part.offsetWidth >= 8;
+						} );
+						state[ 1 ]( ! loading && box.childElementCount > 0 && ! shown );
+					};
+					var watcher = new ( box.ownerDocument.defaultView.MutationObserver )( measure );
+					watcher.observe( box, { childList: true, subtree: true } );
+					measure();
+					return function () {
+						watcher.disconnect();
+					};
+				}, [] );
 				return el(
 					'div',
 					editor.useBlockProps(),
 					el( editor.InspectorControls, null, el( components.PanelBody, { title: block.title }, controls ) ),
-					el( wp.serverSideRender, { block: block.name, attributes: props.attributes } )
+					el( 'div', { ref: drawn, className: 'w4os-drawn' }, el( wp.serverSideRender, { block: block.name, attributes: props.attributes } ) ),
+					state[ 0 ] ? el( components.Placeholder, { icon: block.icon, label: props.attributes.title || block.title, instructions: block.description } ) : null
 				);
 			},
 			save: function () {

@@ -358,6 +358,10 @@ describe('editor blocks', function () {
             ->and($registered[$handles[0]])->toContain('/vendor/way4os/w4os-views/assets/');
     });
 
+    test('a block that shows nothing in the editor (its script draws it on the page) has a still placeholder: its name and its description, no word of the plugin', function () {
+        expect(file_get_contents(dirname(__DIR__, 2).'/assets/blocks.js'))->toContain('components.Placeholder', 'label: props.attributes.title || block.title', 'instructions: block.description', "part.closest( 'h1, h2, h3, h4, h5, h6' )");
+    });
+
     test('a box left unchecked is no option', function () {
         expect(BlockTypes::given(['title' => 'Places', 'max' => 5, 'include_hypergrid' => true, 'include_landsales' => false, 'level' => '']))
             ->toBe(['title' => 'Places', 'max' => 5, 'include_hypergrid' => '1']);
