@@ -8,6 +8,7 @@ use W4OS\Views\FormView;
 use W4OS\WP\Access;
 use W4OS\WP\Connection;
 use W4OS\WP\Front\Helpers;
+use W4OS\WP\Notices;
 use W4OS\WP\Texts;
 
 /**
@@ -154,9 +155,27 @@ final class OwnSettings {
 		update_option( Connection::OPTION, $settings + Connection::get()->settings() );
 		update_option( Connection::SECRETS, $secrets + (array) get_option( Connection::SECRETS, array() ), false );
 		Connection::reset();
+		'connection' === $section && self::connected();
 	}
 
-	/** What the engine answers with the connection saved: the name and the login address of the grid, or why it does not. */
+	/** Says the grid the site is connected to, once: after its connection was saved. A failure is said by its page (check()). */
+	public static function connected(): void {
+		$connection = Connection::get();
+		if ( ! $connection->configured() ) {
+			return;
+		}
+		try {
+			$engine = $connection->engine();
+			Notices::add( 'success', Texts::t( 'site_connected', array( $engine->gridName(), $engine->loginUri() ) ) );
+		} catch ( \Throwable ) {
+			return;
+		}
+	}
+
+	/**
+	 * What is wrong with the connection of the site, said on its page each time it is shown: a connection that works is said
+	 * once, when it has just been saved (connected()), never as a standing notice.
+	 */
 	public static function check(): void {
 		$connection = Connection::get();
 		$settings   = $connection->settings();
@@ -170,11 +189,7 @@ final class OwnSettings {
 			return;
 		}
 		try {
-			$engine = $connection->engine();
-			printf(
-				'<div class="notice notice-success inline"><p>%s</p></div>',
-				esc_html( Texts::t( 'site_connected', array( $engine->gridName(), $engine->loginUri() ) ) )
-			);
+			$connection->engine()->gridName();
 		} catch ( EngineException $e ) {
 			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( Texts::error( $e ) ) );
 		} catch ( \Throwable $e ) {

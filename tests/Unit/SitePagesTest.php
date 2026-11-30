@@ -119,3 +119,29 @@ describe('what a save leaves to do', function () {
         expect($html)->toContain('Settings saved.', 'simulators need a restart')->not->toContain('robust needs a restart');
     });
 });
+
+describe('notice of the connection of the site', function () {
+    test('a connection that works is said once it has just been saved, never each time its page is shown', function () {
+        pages_site();
+        Functions\when('current_user_can')->justReturn(true);
+        ob_start();
+        W4OS\WP\Admin\OwnSettings::check();
+        $shown = (string) ob_get_clean();
+        W4OS\WP\Admin\OwnSettings::connected();
+
+        expect($shown)->toBe('')
+            ->and(Notices::take())->toContain('notice-success');
+    });
+
+    test('a connection that fails is said each time its page is shown', function () {
+        pages_site();
+        Functions\when('wp_remote_retrieve_response_code')->justReturn(503);
+        Functions\when('wp_remote_retrieve_body')->justReturn('');
+        W4OS\WP\Connection::reset();
+        ob_start();
+        W4OS\WP\Admin\OwnSettings::check();
+
+        expect((string) ob_get_clean())->toContain('notice-error');
+    });
+});
+
