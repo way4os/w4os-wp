@@ -620,3 +620,27 @@ describe('address that says what it is for', function () {
             ->and($html)->toContain('type="url"', 'value="https://other.test/feed"', 'list="w4os-field-gridStatusRss-feeds"', '<option value="https://site.test/category/5/feed/" label="Grid Status">');
     });
 });
+
+describe('locked setting', function () {
+    test('is disabled with a padlock beside it, why it is locked kept hidden until it is opened; the others are as ever', function () {
+        connected_site();
+        $form = ['fields' => [['name' => 'gridName', 'type' => 'string', 'label' => 'setting_grid_name', 'group' => '', 'access' => ['level' => 200]],
+            ['name' => 'welcome', 'type' => 'string', 'label' => 'setting_welcome', 'group' => '', 'access' => ['level' => 200]]]];
+        [, $sections] = Fields::sections(FormView::of($form, ['gridName' => 'Speculoos', 'welcome' => 'Hi'], null, true, 250), [], [], '', false, ['gridName' => ['reason' => ['code' => 'locked', 'text' => 'notice_locked']]]);
+        $html = $sections['']['html'];
+
+        expect($html)->toMatch('/<span class="w4os-locked"><input type="text"[^>]*value="Speculoos"[^>]*name="w4os\[gridName\]"[^>]* disabled[^>]*> <button type="button" class="button w4os-unlock"/')
+            ->toContain('<p class="description w4os-locked-reason" hidden>')
+            ->toMatch('/<input type="text"[^>]*value="Hi"[^>]*name="w4os\[welcome\]">/')
+            ->and(substr_count($html, 'w4os-unlock'))->toBe(1);
+    });
+
+    test('one not posted is no change; one posted was opened and is named; one posted as it was is no change', function () {
+        $locked = ['gridName' => ['reason' => []], 'gridNick' => ['reason' => []]];
+
+        expect(Fields::unlocked(['gridName' => '', 'welcome' => 'Hello'], $locked, ['welcome' => 'Hello']))->toBe(['welcome' => 'Hello'])
+            ->and(Fields::unlocked(['gridName' => 'New', 'gridNick' => ''], $locked, ['gridName' => 'New']))->toBe(['gridName' => 'New', 'unlock' => ['gridName']])
+            ->and(Fields::unlocked(['welcome' => 'Hello'], $locked, ['gridName' => 'Speculoos', 'welcome' => 'Hello']))->toBe(['welcome' => 'Hello'])
+            ->and(Fields::unlocked(['welcome' => 'Hello'], [], ['welcome' => 'Hello']))->toBe(['welcome' => 'Hello']);
+    });
+});

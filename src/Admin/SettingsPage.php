@@ -76,6 +76,8 @@ final class SettingsPage {
 				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is checked by the engine
 				$posted  = Fields::posted( $form['view'], (array) ( $_POST[ Fields::POSTED ] ?? array() ) );
 				$changes = array_diff_key( $form['view']->changes( $posted ), (array) ( $form['meta']['fixed'] ?? array() ) );
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only the names posted are read
+				$changes = Fields::unlocked( $changes, (array) ( $form['meta']['locked'] ?? array() ), (array) ( $_POST[ Fields::POSTED ] ?? array() ) );
 				if ( array() !== $changes ) {
 					$group     = (string) $part['group'];
 					$reminders = array( ...$reminders, ...array_values( (array) ( Connection::get()->engine()->call( 'PATCH', '/settings/' . rawurlencode( $group ), array( 'type' => 'settings', 'id' => $group, 'attributes' => $changes ) )['meta']['reminders'] ?? array() ) ) );
@@ -182,7 +184,7 @@ final class SettingsPage {
 				'helpers' => (string) ( $service['prefix'] ?? home_url( '/helpers/' ) ),
 			);
 			// A form with no groups of its own is one section, named as the part says, else by its own title
-			$add( $at, Fields::sections( $view, (array) ( $meta['fixed'] ?? array() ), $bases ), isset( $part['label'] ) ? Texts::t( (string) $part['label'] ) : ( '' !== (string) ( $described['title'] ?? '' ) ? Texts::t( (string) $described['title'] ) : $title ) );
+			$add( $at, Fields::sections( $view, (array) ( $meta['fixed'] ?? array() ), $bases, '', false, (array) ( $meta['locked'] ?? array() ) ), isset( $part['label'] ) ? Texts::t( (string) $part['label'] ) : ( '' !== (string) ( $described['title'] ?? '' ) ? Texts::t( (string) $described['title'] ) : $title ) );
 			$conditions += Fields::conditions( $view );
 			$changeable  = $changeable || $view->changeable;
 			$mixed || $submit = Texts::t( (string) $described['submit'] );

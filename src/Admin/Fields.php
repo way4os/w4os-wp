@@ -22,8 +22,9 @@ final class Fields {
 	 * @param array<string,string>                                               $bases the addresses a path field is under, by name
 	 * @param string                                                             $scope `site` for the form of the site's own settings: its fields are posted and named apart
 	 * @param bool                                                               $item  the form of an item: what the viewer does not change shows as its list shows it, and each group is a panel of its own
+	 * @param array<string,array{reason?: mixed}>                                $locked the settings locked now, by field (meta.locked of the engine): disabled, a padlock beside them that opens them and says why once
 	 */
-	public static function sections( FormView $view, array $fixed = array(), array $bases = array(), string $scope = '', bool $item = false ): array {
+	public static function sections( FormView $view, array $fixed = array(), array $bases = array(), string $scope = '', bool $item = false, array $locked = array() ): array {
 		$changed  = array_column( $view->fields, 'name' );
 		$readOnly = array_column( $view->shown, 'name' );
 		$groups   = array();
@@ -39,7 +40,7 @@ final class Fields {
 				$hidden .= sprintf( '<input type="hidden" name="%s[%s]" value="%s">', esc_attr( self::POSTED . ( '' === $scope ? '' : "_$scope" ) ), esc_attr( $name ), esc_attr( (string) ( $view->item[ $name ] ?? '' ) ) );
 				continue;
 			}
-			$groups[ (string) ( $field['group'] ?? '' ) ][] = $item && ! $editable ? self::shown( $field, $view ) : self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases, $scope );
+			$groups[ (string) ( $field['group'] ?? '' ) ][] = $item && ! $editable ? self::shown( $field, $view ) : self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases, $scope, $locked[ $name ] ?? null );
 		}
 		$titles   = array_column( (array) ( $view->form['groups'] ?? array() ), 'label', 'name' );
 		$sections = array();
@@ -136,7 +137,7 @@ final class Fields {
 	 * @param ?array<string,mixed> $line
 	 * @param array<string,string> $bases
 	 */
-	private static function row( array $field, FormView $view, bool $editable, ?array $line, array $bases, string $scope = '' ): string {
+	private static function row( array $field, FormView $view, bool $editable, ?array $line, array $bases, string $scope = '', ?array $lock = null ): string {
 		$name   = (string) $field['name'];
 		$id     = 'w4os-' . ( '' === $scope ? '' : "$scope-" ) . 'field-' . $name;
 		$key    = ( '' === $scope ? '' : "$scope:" ) . $name;
@@ -150,7 +151,18 @@ final class Fields {
 		}
 		// The values of the site are its own, its secrets too
 		$value = $editable && '' === $scope ? ( $view->values[ $name ] ?? null ) : ( $view->item[ $name ] ?? null );
-		$input = self::input( $field, $value, $id, $editable, $bases, $posted ) . self::override( $field, $editable );
+		// Locked: disabled, so never posted until its padlock opens it; why, said when it is opened
+		$closed = $editable && null !== $lock;
+		$input  = self::input( $field, $value, $id, $editable && ! $closed, $bases, $posted );
+		if ( $closed ) {
+			$input = sprintf(
+				'<span class="w4os-locked">%s <button type="button" class="button w4os-unlock" title="%2$s" aria-label="%2$s"><span class="dashicons dashicons-lock" aria-hidden="true"></span></button></span><p class="description w4os-locked-reason" hidden>%3$s</p>',
+				$input,
+				esc_attr( Texts::t( 'action_edit' ) ),
+				esc_html( Texts::notice( is_array( $lock['reason'] ?? null ) ? $lock['reason'] : (string) ( $lock['reason'] ?? '' ) ) )
+			);
+		}
+		$input .= self::override( $field, $editable );
 		$more  = self::help( $field );
 		if ( null !== $line ) {
 			$more  = '<p class="description">' . esc_html( Texts::notice( is_array( $line['reason'] ?? null ) ? $line['reason'] : (string) ( $line['reason'] ?? '' ) ) ) . '</p>';
@@ -401,6 +413,23 @@ final class Fields {
 		'' === $final && $final = $default;
 
 		return $html . sprintf( '<span class="description w4os-final-url"%s%s>%s</span>', '' === $default ? '' : ' data-w4os-default="' . esc_attr( $default ) . '"', '' === $final ? ' hidden' : '', esc_html( $final ) ) . '</span>';
+	}
+
+	/**
+	 * What a form changes with the settings it unlocked (`unlock`, their names): a locked field is disabled until its padlock
+	 * opens it, so one posted was opened; one not posted is no change.
+	 *
+	 * @param array<string,mixed> $changes the changes of one group of settings
+	 * @param array<string,mixed> $locked  meta.locked of that group
+	 * @param array<string,mixed> $posted  what the form really posted
+	 * @return array<string,mixed>
+	 */
+	public static function unlocked( array $changes, array $locked, array $posted ): array {
+		$opened  = array_keys( array_intersect_key( $posted, $locked ) );
+		$changes = array_diff_key( $changes, array_diff_key( $locked, array_flip( $opened ) ) );
+		$opened  = array_values( array_intersect( $opened, array_keys( $changes ) ) );
+
+		return array() === $opened ? $changes : $changes + array( 'unlock' => $opened );
 	}
 
 	/**

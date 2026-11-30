@@ -98,3 +98,7 @@
 .w4os-admin .ts-wrapper .ts-dropdown .option { padding: 6px 8px; }
 .w4os-option-address { overflow-wrap: anywhere; }
 .w4os-admin .ts-wrapper .ts-control .w4os-placeholder { color: #646970; }
+
+/* A locked setting: its padlock beside it */
+.w4os-locked { display: inline-flex; align-items: center; gap: .5em; }
+.w4os-unlock .dashicons { vertical-align: text-bottom; }

@@ -152,6 +152,24 @@
 		} );
 	} );
 
+	// A locked setting: its padlock opens it for this edit and says why once
+	document.addEventListener( 'click', function ( event ) {
+		var button = event.target.closest( '.w4os-unlock' );
+		if ( ! button ) {
+			return;
+		}
+		var locked = button.closest( '.w4os-locked' );
+		var reason = locked.nextElementSibling;
+		locked.querySelectorAll( 'input, select, textarea' ).forEach( function ( input ) {
+			input.disabled = false;
+		} );
+		button.remove();
+		( locked.querySelector( 'input:not([type=hidden]), select, textarea' ) || { focus: function () {} } ).focus();
+		if ( reason && reason.classList.contains( 'w4os-locked-reason' ) ) {
+			reason.hidden = false;
+		}
+	} );
+
 	document.addEventListener( 'click', function ( event ) {
 		var link = event.target.closest( '[data-w4os-ask]' );
 		link && ! window.confirm( link.dataset.w4osAsk ) && event.preventDefault();
