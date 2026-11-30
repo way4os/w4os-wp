@@ -1,6 +1,6 @@
 <?php
 /**
- * Plugin Name:       w4os - OpenSimulator Web Interface
+ * Plugin Name:       w4os - The Way for OpenSimulator
  * Plugin URI:        https://w4os.org/
  * Description:       WordPress interface for OpenSimulator (w4os 3 Charm).
  * Version:           3.0.0-dev

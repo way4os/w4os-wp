@@ -1,4 +1,4 @@
-# w4os - OpenSimulator Web Interface
+# w4os - The Way for OpenSimulator
 
 WordPress interface for [OpenSimulator](http://opensimulator.org/) grids and standalone simulators (w4os, Way for OpenSim).
 
