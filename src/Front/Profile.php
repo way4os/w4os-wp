@@ -86,9 +86,10 @@ final class Profile {
 		if ( '' === $name && '' !== $own && isset( $_GET[ self::EDIT ] ) && null !== Access::uuid() && ItemPage::changeable( 'avatars', null, ItemPage::MINE ) ) {
 			return self::edit( (string) Access::uuid() );
 		}
-		// A form made for who has an avatar (another avatar), when the address asks it
+		// A form made for who has an avatar (another avatar), when the address asks it; the page of a link of a mail (a
+		// confirmation, a new password) whoever follows it, signed in or not
 		$asked = AccountForms::asked();
-		if ( '' === $name && '' !== $own && null !== $asked && AccountForms::offers( $asked ) ) {
+		if ( '' === $name && null !== $asked && ( AccountForms::linked( $asked ) || ( '' !== $own && AccountForms::offers( $asked ) ) ) ) {
 			return AccountForms::render( $asked );
 		}
 		$name = '' === $name ? $own : $name;

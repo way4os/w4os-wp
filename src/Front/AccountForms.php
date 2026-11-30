@@ -33,6 +33,13 @@ final class AccountForms {
 		'another'  => 'w4os_another',
 	);
 
+	/** Whether a form is the page of a link of a mail: what it needs comes with its address (a token). */
+	public static function linked( string $name ): bool {
+		$form = self::described( $name );
+
+		return null !== $form && array() !== AccountForm::fromQuery( $form );
+	}
+
 	/** Whether the visitor is offered a form made for who has an avatar (another avatar), as the contract and the grid say. */
 	public static function offers( string $name ): bool {
 		$form = self::described( $name );
