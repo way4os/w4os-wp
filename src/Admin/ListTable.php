@@ -169,6 +169,8 @@ final class ListTable extends \WP_List_Table {
 		return array(
 			't'        => static fn ( string $key, array $vars = array() ): string => Texts::t( $key, $vars ),
 			'language' => Texts::language(),
+			// The site's client: a destination is its teleport link for a browser
+			'client'   => 'browser',
 			'picture'  => static fn ( ?string $picture, ?string $none, string $name ): string => \W4OS\Views\Picture::tag( null === $picture ? null : Routes::picturesUrl() . '/' . rawurlencode( $picture ) . '.jpg', Routes::silhouetteUrl( $none ), 'w4os-picture', 32 ),
 		);
 	}
@@ -191,7 +193,7 @@ final class ListTable extends \WP_List_Table {
 			}
 			$html = '<strong>' . ( null === $row->link ? $html : '<a class="row-title" href="' . esc_url( $row->link ) . '">' . $html . '</a>' ) . '</strong>';
 			if ( null !== $row->subtitle ) {
-				$html .= '<br><span class="w4os-subtitle">' . ( null === $row->subtitleLink ? esc_html( $row->subtitle ) : '<a href="' . esc_url( $row->subtitleLink ) . '">' . esc_html( $row->subtitle ) . '</a>' ) . '</span>';
+				$html .= '<br><span class="w4os-subtitle">' . ListHtml::subtitle( $row, self::options() ) . '</span>';
 			}
 
 			return $html . $this->row_actions( $this->actions( $row ) );
