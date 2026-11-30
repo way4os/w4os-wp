@@ -1,6 +1,6 @@
 {
     "name": "way4os/w4os-wp",
-    "description": "WordPress plugin: the website of an OpenSimulator grid, through the w4os engine API of the grid or the engine and helpers it bundles",
+    "description": "WordPress interface for OpenSimulator (w4os 3 Charm).",
     "type": "wordpress-plugin",
     "license": "AGPL-3.0-or-later",
     "repositories": [

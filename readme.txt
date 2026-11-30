@@ -7,7 +7,7 @@ Requires PHP: 8.2
 Tested up to: 7.2
 Stable tag: 2.9.4
 
-WordPress interface for OpenSimulator (w4os).
+WordPress interface for OpenSimulator (w4os 3 Charm).
 
 == Description ==
 

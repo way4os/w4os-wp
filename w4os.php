@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       w4os - OpenSimulator Web Interface
  * Plugin URI:        https://w4os.org/
- * Description:       The website of an OpenSimulator grid: avatars, regions, profiles, search, grid info and status, through the w4os engine.
+ * Description:       WordPress interface for OpenSimulator (w4os 3 Charm).
  * Version:           3.0.0-dev
  * Requires at least: 6.5
  * Requires PHP:      8.2
