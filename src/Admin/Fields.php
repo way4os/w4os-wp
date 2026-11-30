@@ -509,8 +509,6 @@ final class Fields {
 			$address  = (string) get_permalink( $page );
 			$selected = '' !== $chosen && $chosen !== $native && ( $page === $picked || untrailingslashit( $address ) === untrailingslashit( $chosen ) );
 			$found    = $found || $selected;
-			// The page chosen keeps the address it was kept with: a form saved untouched changes nothing
-			$selected && untrailingslashit( $address ) === untrailingslashit( $chosen ) && $address = $chosen;
 			$other    = \W4OS\WP\Languages::of( $page );
 			// Its language said when it is not the one of the list
 			$title    = str_repeat( '— ', count( get_post_ancestors( $page ) ) ) . get_the_title( $page ) . ( '' !== $other && $other !== $language ? " ($other)" : '' );
@@ -565,17 +563,11 @@ final class Fields {
 		$posted = wp_unslash( $posted );
 		foreach ( $view->fields as $field ) {
 			$name = (string) $field['name'];
-			// An address not set shows a way all the same (the one offered, else the first), with what the form fills it with:
-			// posted as it was shown, it is still not set
-			if ( 'web-address' === ( $field['type'] ?? '' ) && is_array( $posted[ $name ] ?? null ) && '' === (string) ( $view->item[ $name ]['way'] ?? '' ) ) {
-				$shown = (array) ( $view->values[ $name ] ?? array() );
-				$ways  = array_keys( (array) ( $field['ways'] ?? array() ) );
-				'' === (string) ( $shown['base'] ?? '' ) && $ways = array_values( array_diff( $ways, array( 'helpers' ) ) );
-				$offered = in_array( (string) ( $shown['way'] ?? '' ), $ways, true ) ? (string) $shown['way'] : (string) ( $ways[0] ?? '' );
-				$way     = (string) ( $posted[ $name ]['way'] ?? '' );
-				$part    = array( 'helpers' => 'path', 'page' => 'page', 'url' => 'url' )[ $way ] ?? '';
-				$filled  = 'helpers' === $way && 'helpers' === ( $shown['way'] ?? '' ) ? (string) ( $shown['path'] ?? '' ) : '';
-				if ( '' !== $part && $way === $offered && trim( (string) ( $posted[ $name ][ $part ] ?? '' ) ) === $filled ) {
+			// An address not set, with no way offered, shows its first way with nothing in it (a way is always checked):
+			// posted as it was shown, it is still not set. A way offered (`defaultWay`) is written, as the contract says.
+			if ( 'web-address' === ( $field['type'] ?? '' ) && is_array( $posted[ $name ] ?? null ) && '' === (string) ( $view->values[ $name ]['way'] ?? '' ) ) {
+				$part = array( 'helpers' => 'path', 'page' => 'page', 'url' => 'url' )[ (string) ( $posted[ $name ]['way'] ?? '' ) ] ?? '';
+				if ( '' !== $part && '' === trim( (string) ( $posted[ $name ][ $part ] ?? '' ) ) ) {
 					$posted[ $name ]['way'] = '';
 				}
 			}
