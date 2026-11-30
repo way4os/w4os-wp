@@ -76,6 +76,33 @@ final class SignIn {
 		exit;
 	}
 
+	/** A name as names are compared: without case, its words (spaces, dots of a login) a space apart. */
+	private static function named( string $name ): string {
+		return strtolower( trim( (string) preg_replace( '/[\s.]+/', ' ', $name ) ) );
+	}
+
+	/**
+	 * The email of the account of the site that holds a name of avatar (its display name or its login, compared as the grid
+	 * compares names), where each avatar has an account; null when no account holds it, or where avatars and accounts are apart.
+	 * The engine refuses that name to another email (`held` of the registration).
+	 */
+	public static function holder( string $name ): ?string {
+		global $wpdb;
+		$asked = self::named( $name );
+		if ( '' === $asked || Viewer::LINKED !== Viewer::mode() ) {
+			return null;
+		}
+		$first = $wpdb->esc_like( explode( ' ', $asked )[0] ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the accounts whose name starts as this one, compared below
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT user_login, display_name, user_email FROM {$wpdb->users} WHERE LOWER(display_name) LIKE %s OR LOWER(user_login) LIKE %s ORDER BY ID LIMIT 200", $first, $first ) ) as $user ) {
+			if ( in_array( $asked, array( self::named( (string) $user->display_name ), self::named( (string) $user->user_login ) ), true ) && '' !== (string) $user->user_email ) {
+				return (string) $user->user_email;
+			}
+		}
+
+		return null;
+	}
+
 	/** Whether a login is the name or the email of an avatar of the grid; false when the grid cannot say. */
 	public static function known( string $login ): bool {
 		$login = trim( $login );

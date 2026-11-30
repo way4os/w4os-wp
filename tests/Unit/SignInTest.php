@@ -145,3 +145,47 @@ describe('avatar whose email was confirmed by its link', function () {
         expect(SignIn::confirmed($avatar))->toBe(0)->and(Links::owner(EVE))->toBe(7);
     });
 });
+
+describe('name of avatar an account of the site holds', function () {
+    beforeEach(function () {
+        global $wpdb;
+        $wpdb->insert('wp_users', ['user_login' => 'MarieJeanne Pointe', 'user_email' => 'mariejeanne@example.org', 'display_name' => 'MarieJeanne Pointe']);
+        $wpdb->insert('wp_users', ['user_login' => 'ada.lovelace', 'user_email' => 'ada@example.org', 'display_name' => 'Countess of Lovelace']);
+        $wpdb->insert('wp_users', ['user_login' => 'marie', 'user_email' => 'marie@example.org', 'display_name' => 'Marie']);
+    });
+
+    test('its email, by its display name or its login, whatever the case and the spacing', function (string $asked, ?string $email) {
+        site_options([Viewer::OPTION => Viewer::LINKED]);
+
+        expect(SignIn::holder($asked))->toBe($email);
+    })->with([
+        ['MarieJeanne Pointe', 'mariejeanne@example.org'],
+        ['mariejeanne pointe', 'mariejeanne@example.org'],
+        ['  MARIEJEANNE   Pointe ', 'mariejeanne@example.org'],
+        ['Ada Lovelace', 'ada@example.org'],
+        ['Countess Of  Lovelace', 'ada@example.org'],
+        ['Marie Jeanne Pointe', null],
+        ['MarieJeanne Point', null],
+        ['Nobody Here', null],
+        ['', null],
+    ]);
+
+    test('nothing where avatars and accounts are apart', function () {
+        site_options([Viewer::OPTION => Viewer::SEPARATE]);
+
+        expect(SignIn::holder('MarieJeanne Pointe'))->toBeNull();
+    });
+
+    test('the registration and the form of another avatar give it to the engine, which refuses the name to another email', function () {
+        $contract = new W4OS\Views\Contract(W4OS\Engine\Api\Contract::document());
+        $form = W4OS\Views\AccountForm::of($contract, 'register');
+        $posted = ['firstName' => 'MarieJeanne', 'lastName' => 'Pointe', 'email' => 'other@example.org', 'password' => 'Expected-refused-1', 'passwordConfirm' => 'Expected-refused-1'];
+        site_options([Viewer::OPTION => Viewer::LINKED]);
+        $sent = W4OS\Views\AccountForm::sent($form, $posted, ['held' => fn (string $name): ?string => SignIn::holder($name), 'confirm' => true, 'sends' => false, 'link' => fn () => 'https://site.test/?t={token}']);
+
+        expect($form['sends']['held'] ?? null)->toBeTrue()
+            ->and($contract->accountOf('another')['sends']['held'] ?? null)->toBeTrue()
+            ->and($sent['attributes']['held'])->toBe(['email' => 'mariejeanne@example.org'])
+            ->and(W4OS\Engine\I18n\Catalog::MESSAGES['error_name_held'])->toContain('belongs to an account of this site');
+    });
+});

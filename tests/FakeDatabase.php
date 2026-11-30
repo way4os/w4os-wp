@@ -9,12 +9,15 @@ final class FakeDatabase
 
     public string $usermeta = 'wp_usermeta';
 
+    public string $users = 'wp_users';
+
     private PDO $pdo;
 
     public function __construct()
     {
         $this->pdo = new PDO('sqlite::memory:');
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
+        $this->pdo->exec('CREATE TABLE wp_users (ID INTEGER PRIMARY KEY AUTOINCREMENT, user_login TEXT, user_email TEXT, display_name TEXT)');
         $this->pdo->exec('CREATE TABLE wp_usermeta (umeta_id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, meta_key TEXT, meta_value TEXT)');
         $this->pdo->exec("CREATE TABLE wp_w4os_links (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, object_type TEXT NOT NULL DEFAULT 'avatar',
             uuid TEXT NOT NULL, origin TEXT NOT NULL DEFAULT '', is_default INTEGER NOT NULL DEFAULT 0, linked_at TEXT NOT NULL, UNIQUE (object_type, uuid))");
@@ -29,6 +32,11 @@ final class FakeDatabase
 
             return $m[0] === '%d' ? (string) (int) $value : $this->pdo->quote((string) $value);
         }, $query);
+    }
+
+    public function esc_like(string $text): string
+    {
+        return addcslashes($text, '_%\\');
     }
 
     public function get_results(string $query): array

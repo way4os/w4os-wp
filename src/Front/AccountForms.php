@@ -352,6 +352,8 @@ final class AccountForms {
 				'sends'   => $sends,
 				'confirm' => Connection::get()->confirmsEmail() && ! $own && 'avatar' !== ( $form['for'] ?? '' ),
 				'account' => array( 'email' => self::email() ),
+				// The account of the site that holds the name asked: the engine refuses it to another email
+				'held'    => static fn ( string $asked ): ?string => SignIn::holder( $asked ),
 			)
 		);
 		if ( null !== $sent['refused'] ) {
