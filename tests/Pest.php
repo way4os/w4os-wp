@@ -41,6 +41,8 @@ uses()->beforeEach(function () {
         'add_query_arg' => fn ($key, $value = '', $url = '') => is_array($key) ? ($value ?: 'https://site.test/here/').($key === [] ? '' : (str_contains((string) $value, '?') ? '&' : '?').http_build_query($key)) : $url.(str_contains((string) $url, '?') ? '&' : '?').$key.'='.$value,
         'user_can' => fn ($user, $capability) => false,
         'wp_kses_post' => fn ($html) => $html,
+        'is_admin' => fn () => false,
+        'url_to_postid' => fn ($url) => 0,
     ]);
     W4OS\WP\Connection::reset();
     W4OS\WP\Users\Viewer::reset();

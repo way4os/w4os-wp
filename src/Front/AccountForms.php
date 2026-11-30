@@ -236,13 +236,13 @@ final class AccountForms {
 		if ( 'signIn' === $name ) {
 			$set = trim( (string) ( Connection::get()->settings()['login_page'] ?? '' ) );
 
-			return '' === $set ? self::url() : $set;
+			return '' === $set ? self::url() : \W4OS\WP\Languages::url( $set );
 		}
 		if ( 'register' === $name ) {
 			$set = self::avatars()['registerPage'] ?? null;
 			$url = is_array( $set ) && '' !== (string) ( $set['way'] ?? '' ) ? trim( (string) ( $set['url'] ?? '' ) ) : '';
 			if ( '' !== $url ) {
-				return $url;
+				return \W4OS\WP\Languages::url( $url );
 			}
 		}
 

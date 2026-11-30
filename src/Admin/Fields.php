@@ -390,11 +390,20 @@ final class Fields {
 	private static function pages( string $chosen, string $name, string $id, string $disabled, string $empty = '', bool $searchable = true ): string {
 		$options = '<option value="">' . esc_html( $empty ) . '</option>';
 		$found   = false;
-		foreach ( get_pages() as $page ) {
+		// A page and its translations are one choice: the page in the language the admin is filtered on, else in the one of the site
+		// by default; what is kept is that page, each visitor is shown its own language
+		$language = \W4OS\WP\Languages::current() ?: \W4OS\WP\Languages::original();
+		$pages    = \W4OS\WP\Languages::grouped( array_map( static fn ( $page ): int => (int) $page->ID, get_pages() ), $language );
+		$picked   = '' === $chosen ? 0 : (int) url_to_postid( $chosen );
+		$picked   = $picked > 0 ? \W4OS\WP\Languages::standing( $picked, $language ) : 0;
+		foreach ( $pages as $page ) {
 			$address  = (string) get_permalink( $page );
-			$selected = '' !== $chosen && untrailingslashit( $address ) === untrailingslashit( $chosen );
+			$selected = '' !== $chosen && ( $page === $picked || untrailingslashit( $address ) === untrailingslashit( $chosen ) );
 			$found    = $found || $selected;
-			$options .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $address ), $selected ? ' selected' : '', esc_html( str_repeat( '— ', count( get_post_ancestors( $page ) ) ) . get_the_title( $page ) ) );
+			$other    = \W4OS\WP\Languages::of( $page );
+			// Its language said when it is not the one of the list
+			$title    = str_repeat( '— ', count( get_post_ancestors( $page ) ) ) . get_the_title( $page ) . ( '' !== $other && $other !== $language ? " ($other)" : '' );
+			$options .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $address ), $selected ? ' selected' : '', esc_html( $title ) );
 		}
 		$found || '' === $chosen || $options .= sprintf( '<option value="%1$s" selected>%1$s</option>', esc_attr( $chosen ) );
 

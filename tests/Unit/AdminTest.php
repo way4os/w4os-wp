@@ -467,8 +467,9 @@ describe('form of the engine', function () {
 
     test('the address of a page is set three ways: a page of the site, the helpers and a path, or another address', function () {
         Functions\when('get_pages')->justReturn([(object) ['ID' => 7, 'post_title' => 'People'], (object) ['ID' => 9, 'post_title' => 'Search']]);
-        Functions\when('get_permalink')->alias(fn ($page) => 'https://site.test/'.strtolower($page->post_title).'/');
-        Functions\when('get_the_title')->alias(fn ($page) => $page->post_title);
+        $titles = [7 => 'People', 9 => 'Search'];
+        Functions\when('get_permalink')->alias(fn ($page) => 'https://site.test/'.strtolower($titles[is_object($page) ? $page->ID : $page]).'/');
+        Functions\when('get_the_title')->alias(fn ($page) => $titles[is_object($page) ? $page->ID : $page]);
         Functions\when('get_post_ancestors')->justReturn([]);
         Functions\when('untrailingslashit')->alias(fn ($text) => rtrim($text, '/'));
         $form = contract()->settingsOf('search');

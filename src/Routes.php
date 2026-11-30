@@ -26,8 +26,11 @@ final class Routes {
 	/** The address of the profile page, of an avatar by its name (First Last) or the visitor's own. */
 	public static function profileUrl( string $name = '' ): string {
 		$name = trim( $name );
+		$page = home_url( user_trailingslashit( '/' . self::profileSlug() ) );
+		// On a site of several languages, the profile page in the language of the visitor
+		$page = Languages::url( $page );
 
-		return home_url( user_trailingslashit( '/' . self::profileSlug() . ( '' === $name ? '' : '/' . str_replace( ' ', '.', $name ) ) ) );
+		return '' === $name ? $page : user_trailingslashit( untrailingslashit( $page ) . '/' . str_replace( ' ', '.', $name ) );
 	}
 
 	/** The pattern of the profile address the helpers put a name in ([AGENT_NAME]). */

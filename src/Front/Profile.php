@@ -35,7 +35,18 @@ final class Profile {
 	public static function rewrite(): void {
 		$slug = Routes::profileSlug();
 		add_rewrite_rule( '^(?:[a-z]{2}/)?' . preg_quote( $slug, '/' ) . '/([^/]+)/?$', 'index.php?pagename=' . $slug . '&' . self::QUERY_VAR . '=$matches[1]', 'top' );
-		$signature = W4OS_VERSION . '|' . $slug;
+		// The translations of the profile page, each at its own address
+		$paths = array();
+		$page  = get_page_by_path( $slug );
+		foreach ( null === $page ? array() : \W4OS\WP\Languages::codes() as $code ) {
+			$translation = \W4OS\WP\Languages::in( (int) $page->ID, $code );
+			$path        = $translation > 0 && $translation !== (int) $page->ID ? trim( (string) wp_parse_url( (string) get_permalink( $translation ), PHP_URL_PATH ), '/' ) : '';
+			if ( '' !== $path ) {
+				$paths[] = $path;
+				add_rewrite_rule( '^' . preg_quote( $path, '/' ) . '/([^/]+)/?$', 'index.php?page_id=' . $translation . '&' . self::QUERY_VAR . '=$matches[1]', 'top' );
+			}
+		}
+		$signature = W4OS_VERSION . '|' . $slug . '|' . implode( ',', $paths );
 		if ( get_option( 'w4os_rewrite_version' ) !== $signature ) {
 			flush_rewrite_rules( false );
 			update_option( 'w4os_rewrite_version', $signature );
@@ -44,7 +55,17 @@ final class Profile {
 
 	/** Whether the page shown is the profile page. */
 	public static function is(): bool {
-		return is_page() && get_post_field( 'post_name', get_queried_object_id() ) === Routes::profileSlug();
+		if ( ! is_page() ) {
+			return false;
+		}
+		$shown = (int) get_queried_object_id();
+		if ( get_post_field( 'post_name', $shown ) === Routes::profileSlug() ) {
+			return true;
+		}
+		// A translation of the profile page is the profile page too
+		$page = get_page_by_path( Routes::profileSlug() );
+
+		return null !== $page && \W4OS\WP\Languages::in( $shown, \W4OS\WP\Languages::of( (int) $page->ID ) ) === (int) $page->ID;
 	}
 
 	/** The name of the avatar the address asks (First Last), empty for none. */
