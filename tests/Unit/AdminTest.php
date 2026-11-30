@@ -489,9 +489,9 @@ describe('form of the engine', function () {
         Functions\when('get_the_title')->alias(fn ($page) => $titles[is_object($page) ? $page->ID : $page]);
         Functions\when('get_post_ancestors')->justReturn([]);
         Functions\when('untrailingslashit')->alias(fn ($text) => rtrim($text, '/'));
-        $form = contract()->settingsOf('search');
+        $form = contract()->settingsOf('gridinfo');
         $field = array_column($form['fields'], null, 'name')['webSearchUrl'];
-        $html = Fields::table(FormView::of($form, ['provide' => true, 'webSearchUrl' => ['way' => 'page', 'url' => 'https://site.test/search', 'path' => 'search', 'base' => 'https://site.test/helpers/']], null, true, 250));
+        $html = Fields::table(FormView::of($form, ['webSearchUrl' => ['way' => 'page', 'url' => 'https://site.test/search', 'path' => 'search', 'base' => 'https://site.test/helpers/']], null, true, 250));
 
         expect($html)->toContain('<span class="button-group w4os-ways">', 'name="w4os[webSearchUrl][way]" value="page" checked', 'name="w4os[webSearchUrl][way]" value="helpers"', 'name="w4os[webSearchUrl][way]" value="url"')
             ->toContain('<option value="https://site.test/search/" selected>Search</option>', '<option value="https://site.test/people/">People</option>')
@@ -502,7 +502,7 @@ describe('form of the engine', function () {
     test('a grid without helpers is not offered their way, an address typed is kept', function () {
         Functions\when('get_pages')->justReturn([]);
         Functions\when('untrailingslashit')->alias(fn ($text) => rtrim($text, '/'));
-        $html = Fields::table(FormView::of(contract()->settingsOf('search'), ['provide' => false, 'webSearchUrl' => ['way' => 'url', 'url' => 'https://2do.directory/charm/search', 'path' => '', 'base' => '']], null, true, 250));
+        $html = Fields::table(FormView::of(contract()->settingsOf('gridinfo'), ['webSearchUrl' => ['way' => 'url', 'url' => 'https://2do.directory/charm/search', 'path' => '', 'base' => '']], null, true, 250));
 
         expect($html)->toContain('name="w4os[webSearchUrl][way]" value="url" checked', 'value="https://2do.directory/charm/search"')
             ->not->toContain('name="w4os[webSearchUrl][way]" value="helpers"', 'name="w4os[webSearchUrl][path]"');
@@ -636,11 +636,43 @@ describe('locked setting', function () {
     });
 
     test('one not posted is no change; one posted was opened and is named; one posted as it was is no change', function () {
-        $locked = ['gridName' => ['reason' => []], 'gridNick' => ['reason' => []]];
+        $form = ['fields' => [['name' => 'gridName', 'type' => 'string', 'label' => 'setting_grid_name', 'group' => '', 'access' => ['level' => 200]],
+            ['name' => 'welcome', 'type' => 'string', 'label' => 'setting_welcome', 'group' => '', 'access' => ['level' => 200]]]];
+        $view = FormView::of($form, ['gridName' => 'Speculoos', 'welcome' => 'Hi'], null, true, 250);
+        $locked = ['gridName' => ['reason' => []]];
 
-        expect(Fields::unlocked(['gridName' => '', 'welcome' => 'Hello'], $locked, ['welcome' => 'Hello']))->toBe(['welcome' => 'Hello'])
-            ->and(Fields::unlocked(['gridName' => 'New', 'gridNick' => ''], $locked, ['gridName' => 'New']))->toBe(['gridName' => 'New', 'unlock' => ['gridName']])
-            ->and(Fields::unlocked(['welcome' => 'Hello'], $locked, ['gridName' => 'Speculoos', 'welcome' => 'Hello']))->toBe(['welcome' => 'Hello'])
-            ->and(Fields::unlocked(['welcome' => 'Hello'], [], ['welcome' => 'Hello']))->toBe(['welcome' => 'Hello']);
+        expect($view->changes(Fields::posted($view, ['welcome' => 'Hello']), $locked))->toBe(['welcome' => 'Hello'])
+            ->and($view->changes(Fields::posted($view, ['gridName' => 'New', 'welcome' => 'Hi']), $locked))->toBe(['gridName' => 'New', 'unlock' => ['gridName']])
+            ->and($view->changes(Fields::posted($view, ['gridName' => 'Speculoos', 'welcome' => 'Hello']), $locked))->toBe(['welcome' => 'Hello']);
+    });
+});
+
+describe('address set on Grid Info, on the page of its service', function () {
+    test('shows as its value only: its whole address as text, where it is set said and linked, nothing to fill', function () {
+        connected_site();
+        Functions\when('admin_url')->alias(fn ($path = '') => 'https://site.test/wp-admin/'.$path);
+        $form = contract()->settingsOf('search');
+        $field = array_column($form['fields'], null, 'name')['webSearchUrl'];
+        $html = Fields::table(FormView::of($form, ['provide' => true, 'webSearchUrl' => ['way' => 'helpers', 'url' => '', 'path' => '', 'base' => 'https://site.test/helpers/']], null, true, 250));
+        preg_match('/<tr[^>]*data-w4os-field="webSearchUrl".*?<\/tr>/s', $html, $row);
+
+        expect($field['type'])->toBe('value')
+            ->and($row[0])->toContain('<span class="w4os-value">https://site.test/helpers/search</span>', sprintf(Texts::t('value_set_on'), Texts::t($field['place']['title'])), '#w4os-field-webSearchUrl">'.Texts::t($field['place']['title']).'</a>')
+            ->not->toContain('<input', '<select', 'w4os-ways', '%s');
+    });
+
+    test('the search engine stays on while the helpers serve the web search page: shown on and disabled, why said; free otherwise', function () {
+        connected_site();
+        Functions\when('admin_url')->alias(fn ($path = '') => 'https://site.test/wp-admin/'.$path);
+        $form = contract()->settingsOf('search');
+        $row = function (array $address) use ($form): string {
+            $view = FormView::of($form, ['provide' => false, 'webSearchUrl' => $address], null, true, 250);
+            preg_match('/<tr[^>]*data-w4os-field="provide".*?<\/tr>/s', Fields::table($view), $found);
+
+            return $found[0];
+        };
+
+        expect($row(['way' => 'helpers', 'url' => '', 'path' => '', 'base' => 'https://site.test/helpers/']))->toMatch('/<input type="checkbox"[^>]* disabled[^>]* checked>/')->toContain(Texts::t('search_engine_required'))
+            ->and($row(['way' => 'url', 'url' => 'https://2do.directory/charm/search', 'path' => '', 'base' => '']))->not->toContain(' disabled', Texts::t('search_engine_required'));
     });
 });

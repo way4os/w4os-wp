@@ -75,9 +75,8 @@ final class SettingsPage {
 				}
 				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is checked by the engine
 				$posted  = Fields::posted( $form['view'], (array) ( $_POST[ Fields::POSTED ] ?? array() ) );
-				$changes = array_diff_key( $form['view']->changes( $posted ), (array) ( $form['meta']['fixed'] ?? array() ) );
-				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only the names posted are read
-				$changes = Fields::unlocked( $changes, (array) ( $form['meta']['locked'] ?? array() ), (array) ( $_POST[ Fields::POSTED ] ?? array() ) );
+				// A locked setting is a change only when its padlock opened it: sent with its unlock
+				$changes = array_diff_key( $form['view']->changes( $posted, (array) ( $form['meta']['locked'] ?? array() ) ), (array) ( $form['meta']['fixed'] ?? array() ) );
 				if ( array() !== $changes ) {
 					$group     = (string) $part['group'];
 					$reminders = array( ...$reminders, ...array_values( (array) ( Connection::get()->engine()->call( 'PATCH', '/settings/' . rawurlencode( $group ), array( 'type' => 'settings', 'id' => $group, 'attributes' => $changes ) )['meta']['reminders'] ?? array() ) ) );

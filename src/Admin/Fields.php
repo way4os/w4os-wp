@@ -151,9 +151,18 @@ final class Fields {
 		}
 		// The values of the site are its own, its secrets too
 		$value = $editable && '' === $scope ? ( $view->values[ $name ] ?? null ) : ( $view->item[ $name ] ?? null );
+		// A value set on another page: what it is, nothing to fill
+		if ( 'value' === $field['type'] ) {
+			$said = is_array( $value ) ? FormView::finalUrl( $field, $value ) : trim( (string) ( $value ?? '' ) );
+
+			return sprintf( '<tr class="w4os-row w4os-row-shown" data-w4os-field="%s"%s><th scope="row">%s%s</th><td><span class="w4os-value">%s</span>%s</td></tr>', esc_attr( $key ), $hidden, $label, self::places( $field ), esc_html( $said ), self::help( $field ) );
+		}
+		// One that must stay on now: shown on and disabled, why said under it
+		$forced = $editable && FormView::forced( $field, $view->item );
 		// Locked: disabled, so never posted until its padlock opens it; why, said when it is opened
-		$closed = $editable && null !== $lock;
-		$input  = self::input( $field, $value, $id, $editable && ! $closed, $bases, $posted );
+		$closed = $editable && ! $forced && null !== $lock;
+		$input  = self::input( $field, $forced ? true : $value, $id, $editable && ! $closed && ! $forced, $bases, $posted );
+		$forced && $input .= '<p class="description w4os-forced">' . esc_html( Texts::t( (string) ( $field['forcedOn']['reason'] ?? '' ) ) ) . '</p>';
 		if ( $closed ) {
 			$input = sprintf(
 				'<span class="w4os-locked">%s <button type="button" class="button w4os-unlock" title="%2$s" aria-label="%2$s"><span class="dashicons dashicons-lock" aria-hidden="true"></span></button></span><p class="description w4os-locked-reason" hidden>%3$s</p>',
@@ -169,15 +178,7 @@ final class Fields {
 			$more .= '' === trim( (string) ( $line['text'] ?? '' ) ) ? '' : self::snippet( (string) ( $line['file'] ?? '' ), (string) $line['text'] );
 		}
 
-		// Under its label: the link to where a value shown here is set (its `place`), and the link to the page that holds the
-		// other settings of its service (`settings`), each named by its title
-		foreach ( array( 'place', 'settings' ) as $linked ) {
-			$to = $field[ $linked ] ?? null;
-			if ( is_array( $to ) && is_array( $to['part'] ?? null ) && isset( $to['title'] ) ) {
-				$text = Texts::t( (string) $to['title'] );
-				$tip .= sprintf( '<p class="description w4os-place"><a href="%s">%s</a></p>', esc_url( Layout::url( (array) $to['part'] ) . ( isset( $to['field'] ) ? '#w4os-field-' . rawurlencode( (string) $to['field'] ) : '' ) ), esc_html( $text ) );
-			}
-		}
+		$tip .= self::places( $field );
 
 		return sprintf(
 			'<tr class="w4os-row" data-w4os-field="%s"%s><th scope="row"><label for="%s">%s</label>%s</th><td>%s%s</td></tr>',
@@ -204,7 +205,10 @@ final class Fields {
 	private static function help( array $field ): string {
 		$keys = array_values( array_filter( array_map( 'strval', (array) ( $field['description'] ?? array() ) ), static fn ( string $key ) => '' !== $key ) );
 
-		return array() === $keys ? '' : '<p class="description">' . implode( ' ', array_map( static fn ( string $key ) => \W4OS\Views\Notice::html( Texts::t( $key ) ), $keys ) ) . '</p>';
+		// A text that names the page a value is set on takes its title
+		$named = isset( $field['place']['title'] ) ? array( Texts::t( (string) $field['place']['title'] ) ) : array();
+
+		return array() === $keys ? '' : '<p class="description">' . implode( ' ', array_map( static fn ( string $key ) => \W4OS\Views\Notice::html( Texts::t( $key, $named ) ), $keys ) ) . '</p>';
 	}
 
 	/**
@@ -416,20 +420,21 @@ final class Fields {
 	}
 
 	/**
-	 * What a form changes with the settings it unlocked (`unlock`, their names): a locked field is disabled until its padlock
-	 * opens it, so one posted was opened; one not posted is no change.
+	 * Under the label of a field: the link to where a value shown here is set (its `place`), and the link to the page that holds
+	 * the other settings of its service (`settings`), each named by its title.
 	 *
-	 * @param array<string,mixed> $changes the changes of one group of settings
-	 * @param array<string,mixed> $locked  meta.locked of that group
-	 * @param array<string,mixed> $posted  what the form really posted
-	 * @return array<string,mixed>
+	 * @param array<string,mixed> $field
 	 */
-	public static function unlocked( array $changes, array $locked, array $posted ): array {
-		$opened  = array_keys( array_intersect_key( $posted, $locked ) );
-		$changes = array_diff_key( $changes, array_diff_key( $locked, array_flip( $opened ) ) );
-		$opened  = array_values( array_intersect( $opened, array_keys( $changes ) ) );
+	private static function places( array $field ): string {
+		$html = '';
+		foreach ( array( 'place', 'settings' ) as $linked ) {
+			$to = $field[ $linked ] ?? null;
+			if ( is_array( $to ) && is_array( $to['part'] ?? null ) && isset( $to['title'] ) ) {
+				$html .= sprintf( '<p class="description w4os-place"><a href="%s">%s</a></p>', esc_url( Layout::url( (array) $to['part'] ) . ( isset( $to['field'] ) ? '#w4os-field-' . rawurlencode( (string) $to['field'] ) : '' ) ), esc_html( Texts::t( (string) $to['title'] ) ) );
+			}
+		}
 
-		return array() === $opened ? $changes : $changes + array( 'unlock' => $opened );
+		return $html;
 	}
 
 	/**
