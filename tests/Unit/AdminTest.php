@@ -782,3 +782,28 @@ describe('dashboard in the boxes of WordPress', function () {
         expect(ob_get_clean())->toBe('');
     });
 });
+
+describe('address not set, in its form', function () {
+    test('shows no final address though a way is offered and looks chosen; its default when one is used all the same; the script leaves it until something is chosen', function () {
+        connected_site();
+        Functions\when('get_pages')->justReturn([]);
+        Functions\when('admin_url')->alias(fn ($path = '') => 'https://site.test/wp-admin/'.$path);
+        $form = contract()->settingsOf('gridinfo');
+        $html = Fields::table(FormView::of($form, [
+            'welcomePage' => ['way' => '', 'url' => '', 'path' => 'splash', 'base' => 'https://site.test/helpers/'],
+            'registerPage' => ['way' => '', 'url' => '', 'path' => '', 'base' => '', 'default' => 'https://site.test/profile/?w4os_register=1'],
+            'webSearchUrl' => ['way' => 'helpers', 'url' => 'https://site.test/helpers/search', 'path' => 'search', 'base' => 'https://site.test/helpers/'],
+        ], null, true, 250));
+        $final = function (string $name) use ($html): string {
+            preg_match('/<tr[^>]*data-w4os-field="'.$name.'".*?<\/tr>/s', $html, $row);
+            preg_match('/<span class="description w4os-final-url"[^>]*>([^<]*)<\/span>/', $row[0], $found);
+
+            return (preg_match('/w4os-final-url"[^>]* hidden>/', $row[0]) ? 'hidden:' : '').html_entity_decode($found[1]);
+        };
+
+        expect($final('welcomePage'))->toBe('hidden:')
+            ->and($final('registerPage'))->toBe('https://site.test/profile/?w4os_register=1')
+            ->and($final('webSearchUrl'))->toBe('https://site.test/helpers/search')
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/admin.js'))->not->toMatch("/addEventListener\( 'input', update \);\s*update\(\);/");
+    });
+});

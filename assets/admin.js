@@ -125,9 +125,9 @@
 			shown.textContent = whole;
 			shown.hidden = whole === '';
 		}
+		// Until something is chosen, the address the page came with: what the grid has, not what the way offered would give
 		address.addEventListener( 'change', update );
 		address.addEventListener( 'input', update );
-		update();
 	} );
 
 	// A page of the site chosen by typing a part of its name, each shown with its address

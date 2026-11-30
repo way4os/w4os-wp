@@ -162,6 +162,8 @@ final class Fields {
 
 			return sprintf( '<tr class="w4os-row w4os-row-shown" data-w4os-field="%s"%s><th scope="row">%s%s</th><td>%s%s</td></tr>', esc_attr( $key ), $hidden, $label, $under, '' === $said ? '<span class="w4os-value w4os-placeholder">' . esc_html( Texts::t( 'value_none' ) ) . '</span>' : $shown, $help );
 		}
+		// What the grid really has of it, beside what the form offers: the address shown under it until something is chosen
+		'web-address' === $field['type'] && $field['read'] = $view->item[ $name ] ?? null;
 		// One that must stay on now: shown on and disabled, why said under it
 		$forced = $editable && FormView::forced( $field, $view->item );
 		// Locked: disabled, so never posted until its padlock opens it; why, said when it is opened
@@ -424,8 +426,9 @@ final class Fields {
 		foreach ( $ways as $key => $label ) {
 			$html .= sprintf( ' <span class="w4os-way" data-w4os-way="%s"%s>%s</span>', esc_attr( (string) $key ), $key === $way ? '' : ' hidden', $parts[ $key ] ?? '' );
 		}
-		// The whole address the way chosen gives, as the views work it out; the script of the forms keeps it as it is chosen
-		$final = FormView::finalUrl( $field, array( 'way' => $way ) + $value );
+		// The whole address as the grid has it, as the views work it out, not as the way the form offers would make it: an
+		// address not set shows none (its default when one is used all the same); the script of the forms keeps it as it is chosen
+		$final = FormView::finalUrl( $field, is_array( $field['read'] ?? null ) ? $field['read'] : array( 'way' => $way ) + $value );
 
 		'' === $final && $final = $default;
 
