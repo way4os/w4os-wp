@@ -154,6 +154,15 @@ final class Shortcodes {
 	}
 
 	/**
+	 * What every page has, of the site and of its admin, whatever it shows: a teleport link may be anywhere (a menu, a text, a
+	 * block, a shortcode, a widget of the theme).
+	 */
+	public static function everywhere(): void {
+		add_action( 'wp_enqueue_scripts', array( self::class, 'teleportLinks' ) );
+		add_action( 'admin_enqueue_scripts', array( self::class, 'teleportLinks' ) );
+	}
+
+	/**
 	 * Queues the style and the script of the teleport links (TeleportLink::ASSETS of the views): common to the site, on each of
 	 * its pages, since a link shows wherever a block, a shortcode or a text kept in a cache puts one.
 	 */

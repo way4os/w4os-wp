@@ -91,6 +91,13 @@ describe('shortcodes', function () {
             ->and(dirname(__DIR__, 2).'/vendor/way4os/w4os-views/assets/js/tp-link.js')->toBeFile();
     });
 
+    test('they are queued on every page, of the site and of its admin, whatever the page shows', function () {
+        Shortcodes::everywhere();
+
+        expect(has_action('wp_enqueue_scripts', [Shortcodes::class, 'teleportLinks']))->not->toBeFalse()
+            ->and(has_action('admin_enqueue_scripts', [Shortcodes::class, 'teleportLinks']))->not->toBeFalse();
+    });
+
     test('a block that cannot be read shows nothing to a visitor', function () {
         helpers_answer(503, '');
 
