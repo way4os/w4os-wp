@@ -858,14 +858,23 @@ describe('sections of a settings page', function () {
 });
 
 describe('groups of a form on the site', function () {
-    test('are tabs of a profile as the views draw them, each a link of the form, never the links of the admin of WordPress', function () {
-        Functions\when('is_admin')->justReturn(false);
-        $tabs = Fields::tabs(['inworld' => 'In-world', 'web' => 'Web']);
+    test('are a Tabs block of WordPress: a button for each group, a panel for each, no tab script of the plugin', function () {
+        Functions\when('sanitize_html_class')->returnArg();
+        $block = Fields::tabsBlock(['inworld' => ['label' => 'In-world', 'html' => '<table id="a"></table>'], 'web' => ['label' => 'Web', 'html' => '<table id="b"></table>']]);
 
-        expect($tabs)->toBe('<nav class="w4os-profile-tabs w4os-groups"><ul><li><a href="#w4os-group-inworld" data-w4os-group-link="inworld">In-world</a></li><li><a href="#w4os-group-web" data-w4os-group-link="web">Web</a></li></ul></nav>')
-            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/groups.js'))->toContain("'.w4os-groups'", "'aria-current', 'page'")
-            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/admin.js'))->not->toContain('data-w4os-group-link')
-            ->and(file_get_contents(dirname(__DIR__, 2).'/src/Front/Profile.php'))->toContain("wp_enqueue_script( 'w4os-groups'")
-            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/w4os.css'))->toContain('.w4os-tabbed .w4os-group > h2.title { display: none; }');
+        expect($block)->toStartWith('<!-- wp:tabs --><div class="wp-block-tabs"><!-- wp:tab-list --><div class="wp-block-tab-list" role="tablist"><button type="button" role="tab">In-world</button><button type="button" role="tab">Web</button></div><!-- /wp:tab-list -->')
+            ->toContain('<!-- wp:tab-panel {"label":"Web","anchor":"w4os-group-web"} --><div class="wp-block-tab-panel" id="w4os-group-web" role="tabpanel"><table id="b"></table></div><!-- /wp:tab-panel -->')
+            ->toEndWith('</div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->')
+            ->and(file_get_contents(dirname(__DIR__, 2).'/src/Front/Profile.php'))->not->toContain('w4os-groups')
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/admin.js'))->not->toContain('data-w4os-group-link');
+    });
+
+    test('where WordPress has no Tabs block, each group shows under its title, with no link list and nothing written between them', function () {
+        Functions\when('is_admin')->justReturn(false);
+        $form = contract()->itemOf('avatars');
+        $html = Fields::table(FormView::of($form, ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace'], null, true, 250), [], [], '', true);
+
+        expect(Fields::siteTabs(['a' => ['label' => 'A', 'html' => '']]))->toBeNull()
+            ->and($html)->toContain('<h2 class="title">')->not->toContain('w4os-groups', 'subsubsub', ' |</li>', 'data-w4os-group-link');
     });
 });

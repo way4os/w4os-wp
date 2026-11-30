@@ -117,15 +117,16 @@ final class Profile {
 		if ( '' !== $name ) {
 			$mine = '' !== $own && 0 === strcasecmp( $own, $name ) && ItemPage::changeable( 'avatars', null, ItemPage::MINE ) && ItemPage::changeable( 'avatars', (string) Access::uuid() );
 
-			$links = $mine ? '<a href="' . esc_url( add_query_arg( self::EDIT, 1, Routes::profileUrl() ) ) . '">' . esc_html( Texts::t( (string) ItemPage::page( 'avatars', ItemPage::MINE )['label'] ) ) . '</a>' : '';
+			// What its own avatar may do from its profile: a list of links, read as one without styles
+			$links = $mine ? array( '<a href="' . esc_url( add_query_arg( self::EDIT, 1, Routes::profileUrl() ) ) . '">' . esc_html( Texts::t( (string) ItemPage::page( 'avatars', ItemPage::MINE )['label'] ) ) . '</a>' ) : array();
 			// An avatar signed in alone leaves from its own profile, in the words of WordPress
 			if ( '' !== $own && 0 === strcasecmp( $own, $name ) && Viewer::alone() ) {
-				$links .= ( '' === $links ? '' : ' · ' ) . '<a href="' . esc_url( add_query_arg( self::LEAVE, wp_create_nonce( self::LEAVE ), Routes::profileUrl() ) ) . '">' . esc_html__( 'Log out' ) . '</a>'; // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- the words of WordPress
+				$links[] = '<a href="' . esc_url( add_query_arg( self::LEAVE, wp_create_nonce( self::LEAVE ), Routes::profileUrl() ) ) . '">' . esc_html__( 'Log out' ) . '</a>'; // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- the words of WordPress
 			}
 
 			$mine = '' !== $own && 0 === strcasecmp( $own, $name );
 
-			return self::page( $name ) . ( '' === $links ? '' : '<p class="w4os-account-link">' . $links . '</p>' ) . ( $mine ? self::owned() : '' );
+			return self::page( $name ) . ( array() === $links ? '' : '<ul class="w4os-account-links"><li>' . implode( '</li><li>', $links ) . '</li></ul>' ) . ( $mine ? self::owned() : '' );
 		}
 		// Signed in without an avatar: the form that makes one
 		if ( is_user_logged_in() ) {
@@ -178,8 +179,6 @@ final class Profile {
 	/** The form of an avatar on the profile page, for who it is. */
 	private static function edit( string $uuid ): string {
 		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
-		// Its groups one at a time, by their tabs
-		wp_enqueue_script( 'w4os-groups', plugins_url( 'assets/groups.js', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/groups.js' ), true );
 		ob_start();
 		ItemPage::render( 'avatars', $uuid, ItemPage::MINE );
 

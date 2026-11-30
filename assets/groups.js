@@ -1,5 +1,5 @@
-/* The groups of a form shown one at a time, by their links (the admin and the form of one's own avatar on the site): without
-   this script every group shows under its title. */
+/* The groups of a form of the admin shown one at a time, by their links: without this script every group shows under its
+   title. */
 ( function () {
 	'use strict';
 

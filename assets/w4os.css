@@ -31,6 +31,8 @@
 .w4os-choices input:checked + figure img { outline: 3px solid currentColor; }
 .w4os-choices input:focus-visible + figure img { outline: 3px dashed currentColor; }
 @media (max-width: 36em) { .w4os-account .w4os-form th, .w4os-account .w4os-form td { display: block; width: auto; padding: .25em 0; } }
-/* The form of one's own avatar: its groups one at a time under the tabs of the profile, its fields the width of their column */
-.w4os-tabbed .w4os-group > h2.title { display: none; }
+/* The form of one's own avatar: its fields the width of their column */
 .w4os-account .w4os-form textarea, .w4os-account .w4os-form select, .w4os-account .w4os-form input[type="url"] { width: 100%; box-sizing: border-box; font: inherit; }
+/* The links of one's own profile: a list in a row, what parts them drawn here, never written between them */
+.w4os-account-links { list-style: none; display: flex; flex-wrap: wrap; gap: .25em 0; padding: 0; margin: 1em 0; }
+.w4os-account-links li + li::before { content: "·"; margin: 0 .6em; opacity: .6; }

@@ -62,6 +62,15 @@ final class Fields {
 	 */
 	public static function table( FormView $view, array $fixed = array(), array $bases = array(), string $scope = '', bool $item = false ): string {
 		[ $html, $sections ] = self::sections( $view, $fixed, $bases, $scope, $item );
+		// On the site, the groups of an item are tabs of WordPress itself where it has them (its Tabs block); without it, each
+		// group under its title
+		if ( $item && count( $sections ) > 1 && ! is_admin() ) {
+			$tabs = self::siteTabs( $sections );
+			if ( null !== $tabs ) {
+				return $html . $tabs;
+			}
+			$item = false;
+		}
 		// The groups of an item as sub-tabs, one shown at a time (all of them without the script)
 		$tabbed = $item && count( $sections ) > 1;
 		$tabbed && $html .= self::tabs( array_map( static fn ( array $section ): string => $section['label'], $sections ) );
@@ -77,21 +86,50 @@ final class Fields {
 	}
 
 	/**
+	 * The groups of a form as the Tabs block of WordPress draws them (its tab list, a panel for each group, its own script and
+	 * styles); null where WordPress has no such block.
+	 *
+	 * @param array<string,array{label: string, html: string}> $sections by key
+	 */
+	public static function siteTabs( array $sections ): ?string {
+		return class_exists( \WP_Block_Type_Registry::class ) && \WP_Block_Type_Registry::get_instance()->is_registered( 'core/tabs' ) ? do_blocks( self::tabsBlock( $sections ) ) : null;
+	}
+
+	/**
+	 * The groups of a form written as a Tabs block of WordPress: a button for each in its tab list, then its panels.
+	 *
+	 * @param array<string,array{label: string, html: string}> $sections by key
+	 */
+	public static function tabsBlock( array $sections ): string {
+		$tabs   = '';
+		$panels = '';
+		foreach ( $sections as $key => $section ) {
+			$label   = '' === $section['label'] ? (string) $key : $section['label'];
+			$id      = 'w4os-group-' . sanitize_html_class( (string) $key );
+			$tabs   .= '<button type="button" role="tab">' . esc_html( $label ) . '</button>';
+			$panels .= sprintf(
+				'<!-- wp:tab-panel %s --><div class="wp-block-tab-panel" id="%s" role="tabpanel">%s</div><!-- /wp:tab-panel -->',
+				(string) wp_json_encode(
+					array(
+						'label'  => $label,
+						'anchor' => $id,
+					)
+				),
+				esc_attr( $id ),
+				$section['html']
+			);
+		}
+
+		return ( '<!-- wp:tabs --><div class="wp-block-tabs"><!-- wp:tab-list --><div class="wp-block-tab-list" role="tablist">' . $tabs . '</div><!-- /wp:tab-list --><!-- wp:tab-panels --><div class="wp-block-tab-panels">' . $panels . '</div><!-- /wp:tab-panels --></div><!-- /wp:tabs -->' );
+	}
+
+	/**
 	 * The sections of a form as links, each by its key, in the look WordPress gives the views of a list: one section shown at
 	 * a time by the script of the forms.
 	 *
 	 * @param array<string,string> $labels by key
 	 */
 	public static function tabs( array $labels ): string {
-		// On the site: the tabs of a profile, as the views draw and style them (the form of an avatar is on its profile page)
-		if ( ! is_admin() ) {
-			$tabs = '';
-			foreach ( $labels as $key => $label ) {
-				$tabs .= sprintf( '<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a></li>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ) );
-			}
-
-			return '<nav class="w4os-profile-tabs w4os-groups"><ul>' . $tabs . '</ul></nav>';
-		}
 		$links = '';
 		foreach ( $labels as $key => $label ) {
 			$links .= sprintf( '%3$s<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ), '' === $links ? '' : ' |</li>' );
