@@ -50,7 +50,7 @@ final class BlockTypes {
 			foreach ( (array) ( $shortcode['parameters'] ?? array() ) as $parameter ) {
 				$type                     = self::TYPES[ (string) ( $parameter['type'] ?? '' ) ] ?? 'string';
 				$attribute                = self::attribute( (string) $parameter['name'] );
-				$attributes[ $attribute ] = array( 'type' => $type ) + ( 'boolean' === $type ? array( 'default' => false ) : array() );
+				$attributes[ $attribute ] = array( 'type' => $type ) + ( 'boolean' === $type ? array( 'default' => ! empty( $parameter['default'] ) ) : array() );
 				$options[]                = array(
 					'name'    => $attribute,
 					'type'    => $type,
@@ -72,7 +72,7 @@ final class BlockTypes {
 						'align' => array( 'wide', 'full' ),
 					),
 					'editor_script'   => 'w4os-blocks',
-					'render_callback' => static fn ( array $given ): string => self::aligned( Shortcodes::render( $shortcode, self::given( array_diff_key( $given, array( 'align' => 1 ) ) ) ), (string) ( $given['align'] ?? '' ) ),
+					'render_callback' => static fn ( array $given ): string => self::aligned( Shortcodes::render( $shortcode, self::given( array_diff_key( $given, array( 'align' => 1 ) ), $shortcode ) ), (string) ( $given['align'] ?? '' ) ),
 				)
 			);
 			$editor[] = array(
@@ -93,12 +93,22 @@ final class BlockTypes {
 	}
 
 	/**
-	 * The attributes of a block as the parameters of its shortcode: a box left unchecked is no parameter.
+	 * The attributes of a block as the parameters of its shortcode: a box left unchecked is no parameter, unless it is on
+	 * by default (then it says no).
 	 *
 	 * @param array<string,mixed> $attributes
+	 * @param array<string,mixed> $shortcode  the shortcode of the block, as the contract describes it
 	 * @return array<string,mixed>
 	 */
-	public static function given( array $attributes ): array {
-		return array_map( static fn ( $value ) => true === $value ? '1' : $value, array_filter( $attributes, static fn ( $value ) => false !== $value && null !== $value && '' !== $value ) );
+	public static function given( array $attributes, array $shortcode = array() ): array {
+		$off = array();
+		foreach ( (array) ( $shortcode['parameters'] ?? array() ) as $parameter ) {
+			$name = self::attribute( (string) $parameter['name'] );
+			if ( 'boolean' === ( $parameter['type'] ?? '' ) && ! empty( $parameter['default'] ) && false === ( $attributes[ $name ] ?? null ) ) {
+				$off[ $name ] = '0';
+			}
+		}
+
+		return $off + array_map( static fn ( $value ) => true === $value ? '1' : $value, array_filter( $attributes, static fn ( $value ) => false !== $value && null !== $value && '' !== $value ) );
 	}
 }

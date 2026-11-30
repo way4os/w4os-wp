@@ -344,6 +344,14 @@ describe('editor blocks', function () {
         expect(BlockTypes::given(['title' => 'Places', 'max' => 5, 'include_hypergrid' => true, 'include_landsales' => false, 'level' => '']))
             ->toBe(['title' => 'Places', 'max' => 5, 'include_hypergrid' => '1']);
     });
+
+    test('a box that is on by default says no when it is unchecked, nothing when it is left on', function () {
+        $guide = ['parameters' => [['name' => 'title', 'type' => 'string'], ['name' => 'include-hypergrid', 'type' => 'boolean', 'default' => true], ['name' => 'other', 'type' => 'boolean']]];
+
+        expect(BlockTypes::given(['title' => 'Guide', 'include_hypergrid' => false, 'other' => false], $guide))->toBe(['include_hypergrid' => '0', 'title' => 'Guide'])
+            ->and(BlockTypes::given(['include_hypergrid' => true], $guide))->toBe(['include_hypergrid' => '1'])
+            ->and(W4OS\Engine\Api\Shortcodes::argumentsOf(['parameters' => [['name' => 'include-hypergrid', 'type' => 'boolean', 'default' => true, 'argument' => 'include_hypergrid']]], ['include_hypergrid' => '0'])['include_hypergrid'] ?? null)->toBe('0');
+    });
 });
 
 describe('pictures of the grid', function () {

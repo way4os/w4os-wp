@@ -657,8 +657,16 @@ describe('address set on Grid Info, on the page of its service', function () {
         preg_match('/<tr[^>]*data-w4os-field="webSearchUrl".*?<\/tr>/s', $html, $row);
 
         expect($field['type'])->toBe('value')
-            ->and($row[0])->toContain('<span class="w4os-value">https://site.test/helpers/search</span>', sprintf(Texts::t('value_set_on'), Texts::t($field['place']['title'])), '#w4os-field-webSearchUrl">'.Texts::t($field['place']['title']).'</a>')
-            ->not->toContain('<input', '<select', 'w4os-ways', '%s');
+            ->and($row[0])->toContain('<a class="w4os-value" href="https://site.test/helpers/search">https://site.test/helpers/search</a>')
+            ->toContain(sprintf(Texts::t('value_set_on'), '<a class="w4os-place-link" href="https://site.test/wp-admin/admin.php?page=w4os-grid#w4os-field-webSearchUrl">'.Texts::t($field['place']['title']).'</a>'))
+            ->not->toContain('<input', '<select', 'w4os-ways', '%s', 'w4os-place"');
+
+        // A value with no text for where it is set (the economy on Grid Info): its page linked under its label; nothing set, nothing shown
+        $economy = array_column(contract()->settingsOf('gridinfo')['fields'], null, 'name')['economyUrl'];
+        preg_match('/<tr[^>]*data-w4os-field="economyUrl".*?<\/tr>/s', Fields::table(FormView::of(contract()->settingsOf('gridinfo'), ['economyUrl' => null], null, true, 250)), $row);
+
+        expect($economy['type'])->toBe('value')
+            ->and($row[0])->toContain('<p class="description w4os-place"><a href="', Texts::t($economy['place']['title']).'</a>')->not->toContain('w4os-value');
     });
 
     test('the search engine stays on while the helpers serve the web search page: shown on and disabled, why said; free otherwise', function () {

@@ -155,7 +155,12 @@ final class Fields {
 		if ( 'value' === $field['type'] ) {
 			$said = is_array( $value ) ? FormView::finalUrl( $field, $value ) : trim( (string) ( $value ?? '' ) );
 
-			return sprintf( '<tr class="w4os-row w4os-row-shown" data-w4os-field="%s"%s><th scope="row">%s%s</th><td><span class="w4os-value">%s</span>%s</td></tr>', esc_attr( $key ), $hidden, $label, self::places( $field ), esc_html( $said ), self::help( $field ) );
+			$help = self::help( $field );
+			// Where it is set: named in its text when the text has a place for it, else linked under its label
+			$under = str_contains( $help, 'w4os-place-link' ) ? '' : self::places( $field );
+			$shown = preg_match( '#^https?://#', $said ) ? sprintf( '<a class="w4os-value" href="%s">%s</a>', esc_url( $said ), esc_html( $said ) ) : '<span class="w4os-value">' . esc_html( $said ) . '</span>';
+
+			return sprintf( '<tr class="w4os-row w4os-row-shown" data-w4os-field="%s"%s><th scope="row">%s%s</th><td>%s%s</td></tr>', esc_attr( $key ), $hidden, $label, $under, '' === $said ? '' : $shown, $help );
 		}
 		// One that must stay on now: shown on and disabled, why said under it
 		$forced = $editable && FormView::forced( $field, $view->item );
@@ -205,10 +210,18 @@ final class Fields {
 	private static function help( array $field ): string {
 		$keys = array_values( array_filter( array_map( 'strval', (array) ( $field['description'] ?? array() ) ), static fn ( string $key ) => '' !== $key ) );
 
-		// A text that names the page a value is set on takes its title
-		$named = isset( $field['place']['title'] ) ? array( Texts::t( (string) $field['place']['title'] ) ) : array();
+		// A text that names the page a value is set on takes a link to it, named by its title
+		$to    = $field['place'] ?? null;
+		$named = is_array( $to ) && is_array( $to['part'] ?? null ) && isset( $to['title'] )
+			? sprintf( '<a class="w4os-place-link" href="%s">%s</a>', esc_url( Layout::url( (array) $to['part'] ) . ( isset( $to['field'] ) ? '#w4os-field-' . rawurlencode( (string) $to['field'] ) : '' ) ), esc_html( Texts::t( (string) $to['title'] ) ) )
+			: '';
+		$said  = static function ( string $key ) use ( $named ): string {
+			$text = \W4OS\Views\Notice::html( Texts::t( $key ) );
 
-		return array() === $keys ? '' : '<p class="description">' . implode( ' ', array_map( static fn ( string $key ) => \W4OS\Views\Notice::html( Texts::t( $key, $named ) ), $keys ) ) . '</p>';
+			return '' !== $named && str_contains( $text, '%s' ) ? str_replace( '%s', $named, $text ) : $text;
+		};
+
+		return array() === $keys ? '' : '<p class="description">' . implode( ' ', array_map( $said, $keys ) ) . '</p>';
 	}
 
 	/**
