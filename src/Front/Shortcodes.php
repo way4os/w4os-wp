@@ -43,6 +43,19 @@ final class Shortcodes {
 	}
 
 	/**
+	 * The address of the page being shown, with one more parameter in its query: the page of the post in the loop, else the
+	 * address asked without its query.
+	 */
+	public static function here( string $parameter, string $value ): string {
+		$page = (string) ( get_permalink() ?: '' );
+		if ( '' === $page ) {
+			$page = home_url( (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '/' ), PHP_URL_PATH ) );
+		}
+
+		return $page . ( str_contains( $page, '?' ) ? '&' : '?' ) . $parameter . '=' . $value;
+	}
+
+	/**
 	 * Whether the plugin draws a shortcode of the contract: a block of the helpers, a value, or a part of the site it knows.
 	 *
 	 * @param array<string,mixed> $shortcode
@@ -228,6 +241,8 @@ final class Shortcodes {
 		if ( 'search' === $name ) {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a search is read
 			$args += array_intersect_key( wp_unslash( $_GET ), array_flip( Blocks::searchParameters() ) );
+			// The block links to the page it is on, the kind of search in its query: WordPress routes no path under a page
+			$args += array( 'search_url' => self::here( 'topic', '{topic}' ) );
 		}
 		try {
 			$html = Connection::get()->block( $name, $args );

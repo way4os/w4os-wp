@@ -135,6 +135,17 @@ describe('shortcodes', function () {
             ->and(has_action('admin_enqueue_scripts', [Shortcodes::class, 'shared']))->not->toBeFalse();
     });
 
+    test('the search block is given the page it is on, the kind of search in its query, with plain addresses too', function () {
+        Functions\when('get_permalink')->justReturn('https://site.test/search/');
+        expect(Shortcodes::here('topic', '{topic}'))->toBe('https://site.test/search/?topic={topic}');
+        Functions\when('get_permalink')->justReturn('https://site.test/?page_id=12');
+        expect(Shortcodes::here('topic', '{topic}'))->toBe('https://site.test/?page_id=12&topic={topic}');
+        Functions\when('get_permalink')->justReturn(false);
+        Functions\when('wp_parse_url')->alias(fn ($url, $part = -1) => parse_url($url, $part));
+        $_SERVER['REQUEST_URI'] = '/somewhere/?q=x';
+        expect(Shortcodes::here('topic', '{topic}'))->toBe('https://site.test/somewhere/?topic={topic}');
+    });
+
     test('a block that cannot be read shows nothing to a visitor', function () {
         helpers_answer(503, '');
 
