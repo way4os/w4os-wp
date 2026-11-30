@@ -83,6 +83,15 @@ final class Fields {
 	 * @param array<string,string> $labels by key
 	 */
 	public static function tabs( array $labels ): string {
+		// On the site: the tabs of a profile, as the views draw and style them (the form of an avatar is on its profile page)
+		if ( ! is_admin() ) {
+			$tabs = '';
+			foreach ( $labels as $key => $label ) {
+				$tabs .= sprintf( '<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a></li>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ) );
+			}
+
+			return '<nav class="w4os-profile-tabs w4os-groups"><ul>' . $tabs . '</ul></nav>';
+		}
 		$links = '';
 		foreach ( $labels as $key => $label ) {
 			$links .= sprintf( '%3$s<li><a href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ), '' === $links ? '' : ' |</li>' );

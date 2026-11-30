@@ -269,6 +269,7 @@ describe('settings WordPress has of its own', function () {
         connected_site();
         [, $sections] = Fields::sections(OwnSettings::view('avatars'), [], [], 'site');
 
+        Functions\when('is_admin')->justReturn(true);
         expect($sections)->not->toBe([])
             ->and(Fields::tabs(['s0-avatars' => 'Avatars', 's1-wordpress' => 'WordPress']))->toContain('<ul class="subsubsub w4os-groups">', 'data-w4os-group-link="s0-avatars"', '>Avatars</a>', 'href="#w4os-group-s1-wordpress"');
     });
@@ -356,6 +357,7 @@ describe('item of a list', function () {
     });
 
     test('the groups of an item are sub-tabs, each a panel of the one form', function () {
+        Functions\when('is_admin')->justReturn(true);
         $form = contract()->itemOf('avatars');
         $html = Fields::table(FormView::of($form, ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace'], null, true, 250), [], [], '', true);
 
@@ -844,6 +846,7 @@ describe('sections of a settings page', function () {
         $panels = ['s0-connection' => ['label' => 'Connection', 'html' => '<table id="a"></table>'], 's1-robust' => ['label' => 'Robust', 'html' => '<table id="b"></table>']];
         $titled = '<h2 class="title">Connection</h2><table id="a"></table><h2 class="title">Robust</h2><table id="b"></table>';
 
+        Functions\when('is_admin')->justReturn(true);
         expect(W4OS\WP\Admin\SettingsPage::body($panels, ''))->toBe($titled)
             ->and(W4OS\WP\Admin\SettingsPage::body($panels, 'tabs'))->toBe($titled)
             ->and(W4OS\WP\Admin\SettingsPage::body($panels, 'links'))->toContain('<ul class="subsubsub w4os-groups">', 'data-w4os-group-link="s1-robust"', '<div class="w4os-group" id="w4os-group-s1-robust" data-w4os-group="s1-robust"><table id="b">')->not->toContain('<h2', 'nav-tab')
@@ -851,5 +854,18 @@ describe('sections of a settings page', function () {
             // The group named as its tab has no title of its own: its fields, then the other groups under theirs
             ->and(W4OS\WP\Admin\SettingsPage::body($panels, 'titles', ['Connection']))->toBe('<table id="a"></table><h2 class="title">Robust</h2><table id="b"></table>')
             ->and(file_get_contents(dirname(__DIR__, 2).'/src/Admin/Fields.php').file_get_contents(dirname(__DIR__, 2).'/assets/admin.css'))->not->toContain('nav-tab-wrapper w4os-groups', '.w4os-groups .nav-tab');
+    });
+});
+
+describe('groups of a form on the site', function () {
+    test('are tabs of a profile as the views draw them, each a link of the form, never the links of the admin of WordPress', function () {
+        Functions\when('is_admin')->justReturn(false);
+        $tabs = Fields::tabs(['inworld' => 'In-world', 'web' => 'Web']);
+
+        expect($tabs)->toBe('<nav class="w4os-profile-tabs w4os-groups"><ul><li><a href="#w4os-group-inworld" data-w4os-group-link="inworld">In-world</a></li><li><a href="#w4os-group-web" data-w4os-group-link="web">Web</a></li></ul></nav>')
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/groups.js'))->toContain("'.w4os-groups'", "'aria-current', 'page'")
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/admin.js'))->not->toContain('data-w4os-group-link')
+            ->and(file_get_contents(dirname(__DIR__, 2).'/src/Front/Profile.php'))->toContain("wp_enqueue_script( 'w4os-groups'")
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/w4os.css'))->toContain('.w4os-tabbed .w4os-group > h2.title { display: none; }');
     });
 });

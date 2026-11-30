@@ -178,6 +178,8 @@ final class Profile {
 	/** The form of an avatar on the profile page, for who it is. */
 	private static function edit( string $uuid ): string {
 		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
+		// Its groups one at a time, by their tabs
+		wp_enqueue_script( 'w4os-groups', plugins_url( 'assets/groups.js', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/groups.js' ), true );
 		ob_start();
 		ItemPage::render( 'avatars', $uuid, ItemPage::MINE );
 
