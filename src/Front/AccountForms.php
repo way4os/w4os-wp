@@ -189,7 +189,9 @@ final class AccountForms {
 			. wp_login_form(
 				array(
 					'echo'           => false,
-					'redirect'       => self::url(),
+					// Where WordPress was sending the visitor when it asked to sign in, else the page itself
+					// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated as a redirect
+					'redirect'       => wp_validate_redirect( isset( $_GET['redirect_to'] ) ? (string) wp_unslash( $_GET['redirect_to'] ) : '', self::url() ),
 					'label_username' => Texts::t( (string) ( $labels['name'] ?? 'login' ) ),
 					'label_password' => Texts::t( (string) ( $labels['password'] ?? 'password' ) ),
 					'label_log_in'   => Texts::t( (string) ( $form['submit'] ?? 'log_in' ) ),

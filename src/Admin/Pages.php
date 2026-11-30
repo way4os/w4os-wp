@@ -103,7 +103,7 @@ final class Pages {
 				self::$tables[ $slug ]->prepare_items();
 				break;
 			case 'form':
-				self::avatars( $parts ) && AccountsPanel::act();
+				self::ours( $slug, $tab ) && AccountsPanel::act();
 				SettingsPage::save( "$slug-$tab", self::forms( $parts ) );
 				break;
 			case 'dashboard':
@@ -176,7 +176,7 @@ final class Pages {
 				break;
 			case 'form':
 				SettingsPage::render( "$slug-$tab", self::forms( $parts ), Texts::t( (string) ( Layout::tabs( $slug )[ $tab ]['label'] ?? $pages[ $slug ]['label'] ?? '' ) ) );
-				self::avatars( $parts ) && AccountsPanel::settings();
+				self::ours( $slug, $tab ) && AccountsPanel::settings();
 				// What the page shows after its settings (the shortcodes they are for)
 				in_array( 'shortcodes', array_column( $parts, 'kind' ), true ) && ShortcodesPage::render();
 				break;
@@ -203,13 +203,9 @@ final class Pages {
 		return array_values( array_filter( $parts, static fn ( array $part ): bool => in_array( $part['kind'] ?? '', array( 'settings', 'site' ), true ) ) );
 	}
 
-	/**
-	 * Whether a page shows the settings of the avatars: what WordPress has of its own about them goes with it.
-	 *
-	 * @param list<array<string,mixed>> $parts
-	 */
-	private static function avatars( array $parts ): bool {
-		return in_array( 'avatars', array_column( $parts, 'group' ), true ) && Access::manager();
+	/** Whether a page is where the settings WordPress has of its own go: the page of the site, its first tab, for a manager. */
+	private static function ours( string $slug, string $tab ): bool {
+		return Layout::slug( 'site' ) === $slug && (string) array_key_first( Layout::tabs( $slug ) ) === $tab && Access::manager();
 	}
 
 	/** A list page: its views, search, table. */
@@ -239,24 +235,31 @@ final class Pages {
 	}
 
 	/**
+	 * The notices the engine has for every page of the admin now, for who manages the grid; none when it cannot tell.
+	 *
+	 * @return list<array<string,mixed>>
+	 */
+	public static function standing(): array {
+		$connection = Connection::get();
+		if ( ! $connection->configured() || ! Access::manager() ) {
+			return array();
+		}
+		try {
+			$listed = $connection->contract()->adminOf()['notices'] ?? null;
+
+			return is_array( $listed ) && isset( $listed['path'] ) ? \W4OS\Views\Notice::listed( $connection->engine()->call( (string) ( $listed['method'] ?? 'GET' ), (string) $listed['path'] ) ) : array();
+		} catch ( \W4OS\Engine\Client\EngineException ) {
+			// An engine that cannot tell has no notice; what is wrong with it is told elsewhere
+			return array();
+		}
+	}
+
+	/**
 	 * The notices the engine has for every page of the admin (`x-admin.notices`: a restart that is needed...), for who manages
 	 * the grid: each a notice of WordPress under the name of the plugin, in the words of the catalog, a command shown as code.
 	 */
 	public static function engineNotices(): string {
-		$connection = Connection::get();
-		if ( ! $connection->configured() || ! Access::manager() ) {
-			return '';
-		}
-		try {
-			$listed = $connection->contract()->adminOf()['notices'] ?? null;
-			if ( ! is_array( $listed ) || ! isset( $listed['path'] ) ) {
-				return '';
-			}
-			$notices = \W4OS\Views\Notice::listed( $connection->engine()->call( (string) ( $listed['method'] ?? 'GET' ), (string) $listed['path'] ) );
-		} catch ( \W4OS\Engine\Client\EngineException ) {
-			// An engine that cannot tell has no notice; what is wrong with it is told elsewhere
-			return '';
-		}
+		$notices = self::standing();
 		$html = '';
 		foreach ( $notices as $notice ) {
 			$html .= sprintf( '<div class="notice notice-%s w4os-engine-notice"><p><strong>w4os:</strong> %s</p>%s</div>', esc_attr( $notice['level'] ), \W4OS\Views\Notice::html( Texts::notice( $notice ) ), self::noticeButton( $notice ) );
@@ -312,7 +315,7 @@ final class Pages {
 			if ( is_array( $reminder ) && isset( $reminder['code'] ) && is_array( $reminder['action'] ?? null ) ) {
 				$actions[ (string) $reminder['code'] ] = $reminder['action'];
 			}
-			Notices::add( 'warning', \W4OS\Views\Notice::html( Texts::notice( is_array( $reminder ) ? $reminder : (string) $reminder ) ), true, is_array( $reminder ) ? self::noticeButton( $reminder ) : '' );
+			Notices::add( 'warning', \W4OS\Views\Notice::html( Texts::notice( is_array( $reminder ) ? $reminder : (string) $reminder ) ), true, is_array( $reminder ) ? self::noticeButton( $reminder ) : '', is_array( $reminder ) ? (string) ( $reminder['code'] ?? '' ) : '' );
 		}
 		array() === $actions || set_transient( self::kept(), $actions + (array) get_transient( self::kept() ), HOUR_IN_SECONDS );
 	}
@@ -355,6 +358,8 @@ final class Pages {
 		$screen = get_current_screen();
 		$ours   = null !== $screen && str_contains( (string) $screen->id, 'w4os' );
 		if ( $ours ) {
+			// What a save left to do is told once: by the notice the engine keeps for every page, when it has it
+			Notices::without( array_column( self::standing(), 'code' ) );
 			echo Notices::take(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Notices
 			echo self::engineNotices(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by engineNotices()
 			// The notices the contract gives its dashboard, on that page

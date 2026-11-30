@@ -4,6 +4,7 @@ namespace W4OS\WP\Admin;
 
 use W4OS\Engine\Client\EngineException;
 use W4OS\WP\Access;
+use W4OS\WP\Front\SitePages;
 use W4OS\WP\Notices;
 use W4OS\WP\Texts;
 use W4OS\WP\Users\Links;
@@ -32,6 +33,7 @@ final class AccountsPanel {
 			if ( 'settings' === $asked ) {
 				update_option( Viewer::OPTION, Viewer::LINKED === sanitize_key( wp_unslash( $_POST['w4os_accounts_mode'] ?? '' ) ) ? Viewer::LINKED : Viewer::SEPARATE );
 				update_option( Scan::AUTO, ! empty( $_POST['w4os_accounts_auto'] ) );
+				update_option( SitePages::PRIORITY, max( 1, min( 9999, absint( wp_unslash( $_POST['w4os_pages_priority'] ?? 10 ) ) ) ) );
 				Scan::schedule();
 				Notices::add( 'success', Texts::t( 'settings_saved' ) );
 			} elseif ( 'check' === $asked ) {
@@ -52,7 +54,7 @@ final class AccountsPanel {
 
 	/** The setting, shown with the settings of the avatars. */
 	public static function settings(): void {
-		echo '<form method="post" class="w4os-settings w4os-accounts"><h2 class="title">' . esc_html__( 'WordPress accounts', 'w4os' ) . '</h2>';
+		echo '<form method="post" class="w4os-settings w4os-accounts"><h2 class="title">WordPress</h2>';
 		wp_nonce_field( self::NONCE );
 		echo '<input type="hidden" name="w4os_accounts" value="settings"><table class="form-table w4os-form" role="presentation"><tbody><tr class="w4os-row"><th scope="row">' . esc_html__( 'Avatars and accounts', 'w4os' ) . '</th><td><fieldset>';
 		foreach ( array(
@@ -63,6 +65,8 @@ final class AccountsPanel {
 		}
 		echo '</fieldset></td></tr><tr class="w4os-row"><th scope="row">' . esc_html__( 'Synchronization', 'w4os' ) . '</th><td>';
 		printf( '<label><input type="checkbox" name="w4os_accounts_auto" value="1"%s> %s</label><p class="description">%s</p>', checked( Scan::auto(), true, false ), esc_html__( 'Synchronize links automatically, once a day', 'w4os' ), esc_html__( 'Otherwise links are checked and synchronized from the Diagnostics page.', 'w4os' ) );
+		echo '</td></tr><tr class="w4os-row"><th scope="row"><label for="w4os-pages-priority">' . esc_html__( 'Pages priority', 'w4os' ) . '</label></th><td>';
+		printf( '<input type="number" class="small-text" id="w4os-pages-priority" name="w4os_pages_priority" min="1" max="9999" value="%d"><p class="description">%s</p>', (int) SitePages::priority(), esc_html__( 'The login, registration and profile pages replace the ones of WordPress at this filter priority (default 10). Raise it when another plugin sets its own pages and these should win; lower it to let the other plugin win.', 'w4os' ) );
 		echo '</td></tr></tbody></table><p class="submit"><button type="submit" class="button button-primary">' . esc_html( Texts::t( 'action_save_changes' ) ) . '</button></p></form>';
 	}
 

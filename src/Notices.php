@@ -12,15 +12,26 @@ final class Notices {
 	private static array $notices = array();
 
 	/** @param string $level success, info, warning, error */
-	public static function add( string $level, string $text, bool $html = false, string $after = '' ): void {
+	public static function add( string $level, string $text, bool $html = false, string $after = '', string $code = '' ): void {
 		$notice = array(
 			'level' => in_array( $level, array( 'success', 'info', 'warning', 'error' ), true ) ? $level : 'info',
 			'text'  => $text,
 			'html'  => $html,
 			// What the plugin itself adds under the text (a button), already escaped
 			'after' => $after,
+			// What it is about, for a notice the page may have from elsewhere too (a restart the engine keeps telling)
+			'code'  => $code,
 		);
 		'' === trim( $text ) || in_array( $notice, self::$notices, true ) || self::$notices[] = $notice;
+	}
+
+	/**
+	 * Forgets the notices about what the page tells by itself (their codes): told once.
+	 *
+	 * @param list<string> $codes
+	 */
+	public static function without( array $codes ): void {
+		self::$notices = array_values( array_filter( self::$notices, static fn ( array $notice ): bool => '' === ( $notice['code'] ?? '' ) || ! in_array( $notice['code'], $codes, true ) ) );
 	}
 
 	/** The notices as HTML, then forgotten. */
