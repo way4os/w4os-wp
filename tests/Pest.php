@@ -33,6 +33,7 @@ uses()->beforeEach(function () {
         'plugins_url' => fn ($path = '', $plugin = '') => 'https://site.test/wp-content/plugins/w4os/'.ltrim($path, '/'),
         'home_url' => fn ($path = '') => 'https://site.test'.$path,
         'site_url' => fn ($path = '') => 'https://site.test/'.ltrim((string) $path, '/'),
+        'wp_register_style' => fn () => true,
         'get_feed_link' => fn () => 'https://site.test/feed/',
         'get_bloginfo' => fn () => 'Site',
         'get_categories' => fn () => [],

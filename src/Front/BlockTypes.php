@@ -74,6 +74,8 @@ final class BlockTypes {
 						'align' => array( 'wide', 'full' ),
 					),
 					'editor_script'   => 'w4os-blocks',
+					// Drawn in the editor as on the page: the same styles, loaded by WordPress in both
+					'style_handles'   => Shortcodes::styles( \W4OS\Views\Blocks::name( (string) $shortcode['block'] ) ),
 					'render_callback' => static fn ( array $given ): string => self::aligned( Shortcodes::render( $shortcode, self::given( array_diff_key( $given, array( 'align' => 1 ) ), $shortcode ) ), (string) ( $given['align'] ?? '' ) ),
 				)
 			);

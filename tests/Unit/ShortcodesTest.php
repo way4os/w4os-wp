@@ -340,6 +340,22 @@ describe('editor blocks', function () {
             ->and(file_get_contents(dirname(__DIR__, 2).'/assets/blocks.js'))->toContain("align: [ 'wide', 'full' ]");
     });
 
+    test('a block is drawn in the editor as on the page: its styles are the ones of the views, of its block and of the plugin, in that order', function () {
+        $registered = [];
+        Functions\when('wp_register_style')->alias(function ($handle, $source) use (&$registered) {
+            $registered[$handle] = $source;
+
+            return true;
+        });
+        $handles = W4OS\WP\Front\Shortcodes::styles('search');
+
+        expect($handles)->toBe(array_keys($registered))
+            ->and($handles[0])->toStartWith('w4os-views-')
+            ->and(end($handles))->toBe('w4os')
+            ->and(array_values(array_filter($handles, fn ($handle) => str_contains($handle, 'search'))))->not->toBe([])
+            ->and($registered[$handles[0]])->toContain('/vendor/way4os/w4os-views/assets/');
+    });
+
     test('a box left unchecked is no option', function () {
         expect(BlockTypes::given(['title' => 'Places', 'max' => 5, 'include_hypergrid' => true, 'include_landsales' => false, 'level' => '']))
             ->toBe(['title' => 'Places', 'max' => 5, 'include_hypergrid' => '1']);

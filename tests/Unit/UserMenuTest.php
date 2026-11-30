@@ -35,15 +35,16 @@ describe('menu of the visitor', function () {
             ->and($items[0]['children'][0]['url'])->toBe('https://site.test/profile/?w4os_register=1');
     });
 
-    test('an account of WordPress without an avatar: its own name, and the way out by WordPress, nothing to edit', function () {
+    test('an account of WordPress without an avatar: its own name, the making of its avatar, and the way out by WordPress; nothing to edit', function () {
         menu_site((object) ['ID' => 7, 'display_name' => 'Ada Site']);
         $items = UserMenu::items();
 
         expect(UserMenu::visitor())->toBe(['signedIn' => true, 'name' => 'Ada Site', 'avatar' => false, 'level' => 0])
             ->and(array_column($items, 'name'))->toBe(['me'])
             ->and($items[0]['label'])->toBe('Ada Site')
-            ->and(array_column($items[0]['children'], 'name'))->toBe(['logout'])
-            ->and($items[0]['children'][0]['url'])->toContain('action=logout', rawurlencode('https://site.test/news/'));
+            ->and(array_column($items[0]['children'], 'name'))->toBe(['create', 'logout'])
+            ->and($items[0]['children'][0]['url'])->toBe('https://site.test/profile/?w4os_register=1')
+            ->and($items[0]['children'][1]['url'])->toContain('action=logout', rawurlencode('https://site.test/news/'));
     });
 
     test('an item with items under it is a submenu of WordPress, one without is a link; each named for its theme', function () {

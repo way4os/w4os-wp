@@ -272,13 +272,35 @@ final class Shortcodes {
 			return;
 		}
 		$files = View::blockFiles( $name, 'browser' );
-		foreach ( array( 'css/blocks.css', ...$files['css'] ) as $file ) {
-			wp_enqueue_style( 'w4os-' . sanitize_title( $file ), self::asset( $file ), array(), W4OS_VERSION );
-		}
+		array_map( 'wp_enqueue_style', self::styles( $name ) );
 		foreach ( $scripts ? $files['js'] : array() as $file ) {
 			wp_enqueue_script( 'w4os-' . sanitize_title( $file ), self::asset( $file ), array(), W4OS_VERSION, true );
 		}
-		wp_enqueue_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
+	}
+
+	/**
+	 * The styles a block is drawn with, registered under their names: the ones of what the views draw anywhere, the ones the
+	 * helpers say for the block, then the plugin's own. The same on a page and in the editor (the `style` of its block type).
+	 *
+	 * @return list<string> their handles, in the order they load
+	 */
+	public static function styles( string $name ): array {
+		if ( ! class_exists( View::class ) ) {
+			return array();
+		}
+		$handles = array();
+		foreach ( \W4OS\Views\Assets::page( 'browser' )['css'] as $file ) {
+			$handles[] = 'w4os-views-' . sanitize_title( $file );
+			wp_register_style( end( $handles ), self::asset( View::VIEWS . $file ), array(), W4OS_VERSION );
+		}
+		foreach ( array( 'css/blocks.css', ...View::blockFiles( $name, 'browser' )['css'] ) as $file ) {
+			$handles[] = 'w4os-' . sanitize_title( $file );
+			wp_register_style( end( $handles ), self::asset( $file ), array(), W4OS_VERSION );
+		}
+		$handles[] = 'w4os';
+		wp_register_style( 'w4os', plugins_url( 'assets/w4os.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/w4os.css' ) );
+
+		return array_values( array_unique( $handles ) );
 	}
 
 	/**
