@@ -32,27 +32,3 @@ describe('version of a build', function () {
         expect(stamped('2.9.5-beta-9+305.g4bf9a243', '3.0.0-dev'))->toBe('0|'.$source);
     });
 });
-
-describe('tasks of the grid', function () {
-    test('WordPress runs them every five minutes while the site serves a grid, through the helpers, and forgets them when the plugin is turned off', function () {
-        $schedules = W4OS\WP\Front\Helpers::every([]);
-        $plugin = (string) file_get_contents(dirname(__DIR__, 2).'/w4os.php');
-        $helpers = (string) file_get_contents(dirname(__DIR__, 2).'/src/Front/Helpers.php');
-
-        expect($schedules[W4OS\WP\Front\Helpers::EVERY]['interval'])->toBe(300)
-            ->and($helpers)->toContain('Embedded::tasks( $grid )', 'wp_schedule_event( time(), self::EVERY, self::TASKS )')
-            ->and($plugin)->toContain("register_deactivation_hook( __FILE__, array( W4OS\\WP\\Front\\Helpers::class, 'unschedule' ) );")
-            ->and(method_exists(W4OS\Helpers\Embedded::class, 'tasks'))->toBeTrue();
-    });
-
-    test('a site not connected to a grid has no event of its tasks, and runs nothing', function () {
-        site_options([]);
-        Brain\Monkey\Functions\when('wp_next_scheduled')->justReturn(false);
-        Brain\Monkey\Functions\expect('wp_schedule_event')->never();
-        W4OS\WP\Connection::reset();
-        W4OS\WP\Front\Helpers::schedule();
-        W4OS\WP\Front\Helpers::tasks();
-
-        expect(true)->toBeTrue();
-    });
-});

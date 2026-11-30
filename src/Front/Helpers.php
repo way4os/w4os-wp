@@ -12,67 +12,8 @@ use W4OS\WP\Connection;
  */
 final class Helpers {
 
-	/** The event of WordPress that runs the due tasks of the grid (its search, its events, its guide, its health). */
-	public const TASKS = 'w4os_tasks';
-
-	/** How often it comes: the helpers decide what is due, and throttle themselves. */
-	public const EVERY = 'w4os_five_minutes';
-
 	public static function register(): void {
 		add_action( 'init', array( self::class, 'serve' ), 4 );
-		add_filter( 'cron_schedules', array( self::class, 'every' ) );
-		add_action( self::TASKS, array( self::class, 'tasks' ) );
-		add_action( 'init', array( self::class, 'schedule' ), 5 );
-	}
-
-	/**
-	 * The interval of the tasks, among the ones WordPress knows.
-	 *
-	 * @param array<string,array{interval: int, display: string}> $schedules
-	 * @return array<string,array{interval: int, display: string}>
-	 */
-	public static function every( $schedules ) {
-		$schedules[ self::EVERY ] = array(
-			'interval' => 5 * MINUTE_IN_SECONDS,
-			'display'  => 'w4os: every five minutes',
-		);
-
-		return $schedules;
-	}
-
-	/** The grid the site serves the helpers of, null when it serves none (not connected, or without the helpers). */
-	private static function grid(): ?\W4OS\Engine\Models\Grid {
-		$connection = Connection::get();
-		if ( ! class_exists( Embedded::class ) || ! $connection->configured() ) {
-			return null;
-		}
-		try {
-			return $connection->bundled()?->grid();
-		} catch ( \Throwable ) {
-			return null;
-		}
-	}
-
-	/** Keeps the event of the tasks while the site serves a grid, removes it otherwise. */
-	public static function schedule(): void {
-		$planned = wp_next_scheduled( self::TASKS );
-		if ( false === $planned && null !== self::grid() ) {
-			wp_schedule_event( time(), self::EVERY, self::TASKS );
-		} elseif ( false !== $planned && ! Connection::get()->configured() ) {
-			wp_clear_scheduled_hook( self::TASKS );
-		}
-	}
-
-	/** Runs the tasks of the grid that are due, as the helpers say. */
-	public static function tasks(): void {
-		$grid = self::grid();
-		null === $grid || Embedded::tasks( $grid );
-	}
-
-	/** The plugin turned off: no task of its own left in WordPress. */
-	public static function unschedule(): void {
-		wp_clear_scheduled_hook( self::TASKS );
-		wp_clear_scheduled_hook( \W4OS\WP\Users\Scan::HOOK );
 	}
 
 	/** The slug the helpers are under (option `w4os_helpers_slug` of 2.x). */
