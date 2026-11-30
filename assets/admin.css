@@ -82,4 +82,13 @@
 /* The whole address of a web address under its field; the address of a page under its name in its chooser */
 .w4os-final-url { display: block; margin-top: .35em; font-family: monospace; }
 .w4os-option-address { font-size: .85em; opacity: .7; }
-.w4os-web-address .ts-wrapper { display: inline-block; min-width: 25em; vertical-align: middle; }
+/* The chooser of a page (Tom Select) as a field of the admin of WordPress: its width, its height when nothing is chosen, its list as wide as its addresses need */
+.w4os-admin .ts-wrapper { display: inline-block; width: 25em; max-width: 100%; vertical-align: middle; }
+.w4os-admin .ts-wrapper .ts-control { min-height: 30px; padding: 0 24px 0 8px; border-color: #8c8f94; border-radius: 4px; font-size: 14px; line-height: 2; box-shadow: none; }
+.w4os-admin .ts-wrapper .ts-control { flex-wrap: nowrap; overflow: hidden; background: #fff url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%206l5%205%205-5%202%201-7%207-7-7%202-1z%22%20fill%3D%22%23555%22%2F%3E%3C%2Fsvg%3E") no-repeat right 5px top 55%; background-size: 16px 16px; cursor: pointer; }
+.w4os-admin .ts-wrapper .ts-control .item { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.w4os-admin .ts-wrapper.focus .ts-control { border-color: #2271b1; box-shadow: 0 0 0 1px #2271b1; }
+.w4os-admin .ts-wrapper .ts-control input, .w4os-admin .ts-wrapper .ts-control input:focus { min-height: 0; padding: 0; border: 0; box-shadow: none; background: transparent; font-size: 14px; line-height: 2; }
+.w4os-admin .ts-wrapper .ts-dropdown { width: max-content; min-width: 100%; max-width: min(42em, 90vw); font-size: 14px; z-index: 100; }
+.w4os-admin .ts-wrapper .ts-dropdown .option { padding: 6px 8px; }
+.w4os-option-address { overflow-wrap: anywhere; }
