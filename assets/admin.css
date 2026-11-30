@@ -102,3 +102,5 @@
 /* A locked setting: its padlock beside it */
 .w4os-locked { display: inline-flex; align-items: center; gap: .5em; }
 .w4os-unlock .dashicons { vertical-align: text-bottom; }
+/* A page chosen by typing: while its list is open the field shows what is typed only, its value or its empty choice back when it closes */
+.w4os-admin .ts-wrapper.single.dropdown-active .ts-control .item { display: none; }
