@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Writes the version of a build in the plugin file WordPress reads (its header and W4OS_VERSION), as the packages of the suite
+# carry theirs; the source keeps the version in progress. Never a version of a series below the one in progress (a branch
+# whose last version tag is of a former series): the file is then left as it is.
+#
+#   stamp-version FILE VERSION IN_PROGRESS
+
+set -e
+file=$1 version=$2 progress=$3
+base() { local v=${1%%[-+~]*}; echo "$v"; }
+lowest=$(printf '%s\n%s\n' "$(base "$progress")" "$(base "$version")" | sort -V | head -n 1)
+if [[ $(base "$version") != "$(base "$progress")" && $lowest == "$(base "$version")" ]]; then
+	echo "version $version is below the one in progress ($progress): $file keeps its own" >&2
+	exit 0
+fi
+sed -e "s|^\( \* Version: *\).*$|\1$version|" -e "s|^define( 'W4OS_VERSION', '[^']*' );$|define( 'W4OS_VERSION', '$version' );|" "$file" >"$file.stamped"
+mv "$file.stamped" "$file"
