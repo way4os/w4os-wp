@@ -563,14 +563,6 @@ final class Fields {
 		$posted = wp_unslash( $posted );
 		foreach ( $view->fields as $field ) {
 			$name = (string) $field['name'];
-			// An address not set, with no way offered, shows its first way with nothing in it (a way is always checked):
-			// posted as it was shown, it is still not set. A way offered (`defaultWay`) is written, as the contract says.
-			if ( 'web-address' === ( $field['type'] ?? '' ) && is_array( $posted[ $name ] ?? null ) && '' === (string) ( $view->values[ $name ]['way'] ?? '' ) ) {
-				$part = array( 'helpers' => 'path', 'page' => 'page', 'url' => 'url' )[ (string) ( $posted[ $name ]['way'] ?? '' ) ] ?? '';
-				if ( '' !== $part && '' === trim( (string) ( $posted[ $name ][ $part ] ?? '' ) ) ) {
-					$posted[ $name ]['way'] = '';
-				}
-			}
 			if ( ! empty( $field['multiple'] ) && in_array( $field['type'] ?? '', array( 'url', 'string', 'avatar' ), true ) && is_string( $posted[ $name ] ?? null ) ) {
 				$posted[ $name ] = array_values( array_filter( array_map( 'trim', (array) preg_split( '/\R/', $posted[ $name ] ) ), static fn ( $line ) => '' !== $line ) );
 			}
