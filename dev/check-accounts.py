@@ -78,7 +78,7 @@ class Visitor:
         answer = self.open(urllib.request.Request(LOGIN, data=urllib.parse.urlencode({'log': name, 'pwd': password, 'redirect_to': PROFILE, 'wp-submit': 'Log In'}).encode()))
         page = answer.read().decode()
         names = {cookie.name for cookie in self.jar if cookie.value}
-        error = re.search(r'<div id="login_error"[^>]*>(.*?)</div>', page, re.S)
+        error = re.search(r'<div[^>]*id="login_error"[^>]*>(.*?)</div>', page, re.S)
         return {'wordpress': any(n.startswith('wordpress_logged_in') for n in names), 'alone': 'w4os_avatar' in names, 'profile': name in page and 'w4os_edit=1' in page,
                 'error': re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', error.group(1)))).strip() if error else ''}
 
