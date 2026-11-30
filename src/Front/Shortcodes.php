@@ -289,7 +289,7 @@ final class Shortcodes {
 			return array();
 		}
 		$handles = array();
-		foreach ( \W4OS\Views\Assets::page( 'browser' )['css'] as $file ) {
+		foreach ( self::viewFiles()['css'] as $file ) {
 			$handles[] = 'w4os-views-' . sanitize_title( $file );
 			wp_register_style( end( $handles ), self::asset( View::VIEWS . $file ), array(), W4OS_VERSION );
 		}
@@ -312,9 +312,25 @@ final class Shortcodes {
 		add_action( 'admin_enqueue_scripts', array( self::class, 'shared' ), 5 );
 	}
 
-	/** Queues the files the views say a page of a browser has (Assets::page()). */
-	public static function shared(): void {
+	/**
+	 * The files of what the views draw, on every page: the ones they say a page of a browser has (Assets::page()) and the ones
+	 * of a list with its detail (the results of a search), which a site loads itself.
+	 *
+	 * @return array{css: list<string>, js: list<string>}
+	 */
+	public static function viewFiles(): array {
 		$files = \W4OS\Views\Assets::page( 'browser' );
+		$lists = class_exists( \W4OS\Views\ListDetailView::class ) ? \W4OS\Views\ListDetailView::ASSETS : array();
+
+		return array(
+			'css' => array_values( array_unique( array( ...$files['css'], ...(array) ( $lists['css'] ?? array() ) ) ) ),
+			'js'  => array_values( array_unique( array( ...$files['js'], ...(array) ( $lists['js'] ?? array() ) ) ) ),
+		);
+	}
+
+	/** Queues the files of what the views draw (viewFiles()). */
+	public static function shared(): void {
+		$files = self::viewFiles();
 		foreach ( $files['css'] as $file ) {
 			wp_enqueue_style( 'w4os-views-' . sanitize_title( $file ), self::asset( View::VIEWS . $file ), array(), W4OS_VERSION );
 		}

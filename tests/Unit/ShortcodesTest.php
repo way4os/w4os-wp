@@ -110,7 +110,7 @@ describe('shortcodes', function () {
             ->and($query)->toMatchArray(['count' => '5', 'include_hypergrid' => '1', 'client' => 'browser', 'assets' => 'https://site.test/assets']);
     });
 
-    test('every page of the site has the style and the script of the teleport links, the ones the views declare', function () {
+    test('every page of the site has the style and the script of the teleport links and of a list with its detail, the ones the views declare', function () {
         helpers_answer(200, '<span class="w4os-tp" data-w4os-tp><a href="hop://yourgrid.org:8002/">yourgrid.org:8002</a></span>');
         $queued = ['css' => [], 'js' => []];
         Functions\when('wp_enqueue_style')->alias(function ($handle, $src = '') use (&$queued) {
@@ -121,7 +121,9 @@ describe('shortcodes', function () {
         });
         Shortcodes::shared();
 
-        expect([count($queued['css']), count($queued['js'])])->toBe([count(W4OS\Views\Assets::page('browser')['css']), count(W4OS\Views\Assets::page('browser')['js'])])
+        expect([count($queued['css']), count($queued['js'])])->toBe([count(Shortcodes::viewFiles()['css']), count(Shortcodes::viewFiles()['js'])])
+            ->and($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/css/list.css')
+            ->and($queued['js'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/js/list-detail.js')
             ->and(implode(' ', $queued['css']))->toContain('views.css', 'views.web.css')->not->toContain('viewer')
             ->and($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/css/tp-link.css')
             ->and($queued['js'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/js/tp-link.js')
@@ -390,4 +392,14 @@ describe('pictures of the grid', function () {
     test('another address asks none', function (string $path) {
         expect(Pictures::asked($path, 'assets'))->toBeNull();
     })->with(['/assets/', '/assets/not-a-uuid.jpg', '/other/7670c6d0-c6e6-43bc-9c20-d92ff0f45d68.jpg', '/assets/7670c6d0-c6e6-43bc-9c20-d92ff0f45d68.php']);
+});
+
+describe('files of what the views draw', function () {
+    test('every page gets the ones of a page and the ones of a list with its detail, each once', function () {
+        $files = W4OS\WP\Front\Shortcodes::viewFiles();
+
+        expect($files['css'])->toContain(...W4OS\Views\Assets::page('browser')['css'], ...W4OS\Views\ListDetailView::ASSETS['css'])
+            ->and($files['js'])->toContain(...W4OS\Views\Assets::page('browser')['js'], ...W4OS\Views\ListDetailView::ASSETS['js'])
+            ->and($files['css'])->toBe(array_values(array_unique($files['css'])));
+    });
 });
