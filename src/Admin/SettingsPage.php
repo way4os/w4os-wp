@@ -177,7 +177,8 @@ final class SettingsPage {
 				'site'    => home_url( '/' ),
 				'helpers' => (string) ( $service['prefix'] ?? home_url( '/helpers/' ) ),
 			);
-			$add( $at, Fields::sections( $view, (array) ( $meta['fixed'] ?? array() ), $bases ), isset( $part['label'] ) ? Texts::t( (string) $part['label'] ) : $title );
+			// A form with no groups of its own is one section, named as the part says, else by its own title
+			$add( $at, Fields::sections( $view, (array) ( $meta['fixed'] ?? array() ), $bases ), isset( $part['label'] ) ? Texts::t( (string) $part['label'] ) : ( '' !== (string) ( $described['title'] ?? '' ) ? Texts::t( (string) $described['title'] ) : $title ) );
 			$conditions += Fields::conditions( $view );
 			$changeable  = $changeable || $view->changeable;
 			$mixed || $submit = Texts::t( (string) $described['submit'] );

@@ -156,12 +156,12 @@ final class Fields {
 			$more .= '' === trim( (string) ( $line['text'] ?? '' ) ) ? '' : self::snippet( (string) ( $line['file'] ?? '' ), (string) $line['text'] );
 		}
 
-		// Under its label: the link to where a value shown here is set (its `place`, named as it says, else in the words of the
-		// engine), and the link to the page that holds the other settings of its service (`settings`, named by its title)
+		// Under its label: the link to where a value shown here is set (its `place`), and the link to the page that holds the
+		// other settings of its service (`settings`), each named by its title
 		foreach ( array( 'place', 'settings' ) as $linked ) {
 			$to = $field[ $linked ] ?? null;
-			if ( is_array( $to ) && is_array( $to['part'] ?? null ) ) {
-				$text = isset( $to['title'] ) ? Texts::t( (string) $to['title'] ) : Texts::t( 'setting_set_on_page' );
+			if ( is_array( $to ) && is_array( $to['part'] ?? null ) && isset( $to['title'] ) ) {
+				$text = Texts::t( (string) $to['title'] );
 				$tip .= sprintf( '<p class="description w4os-place"><a href="%s">%s</a></p>', esc_url( Layout::url( (array) $to['part'] ) . ( isset( $to['field'] ) ? '#w4os-field-' . rawurlencode( (string) $to['field'] ) : '' ) ), esc_html( $text ) );
 			}
 		}

@@ -155,14 +155,14 @@ describe('settings of the site', function () {
 });
 
 describe('address shown on a page and set on another', function () {
-    test('it links to its field on the page where it is set, in the words of the engine', function () {
+    test('it links to its field on the page where it is set, named as the engine names that page', function () {
         connected_site();
         Functions\when('admin_url')->alias(fn ($path = '') => 'https://site.test/wp-admin/'.$path);
         $form = ['fields' => [['name' => 'webSearchUrl', 'type' => 'url', 'label' => 'setting_web_search_url', 'readOnly' => true, 'group' => '', 'access' => ['level' => 200],
-            'place' => ['part' => ['kind' => 'settings', 'group' => 'search'], 'field' => 'webSearchUrl']]]];
+            'place' => ['part' => ['kind' => 'settings', 'group' => 'search'], 'field' => 'webSearchUrl', 'title' => 'settings_search']]]];
         $html = Fields::table(FormView::of($form, ['webSearchUrl' => 'https://site.test/search/'], null, true, 250));
 
-        expect($html)->toContain('class="description w4os-place"', '#w4os-field-webSearchUrl', '>'.Texts::t('setting_set_on_page').'</a>')
+        expect($html)->toContain('class="description w4os-place"', '#w4os-field-webSearchUrl', '>'.Texts::t('settings_search').'</a>')
             ->toMatch('/href="[^"]*page=w4os-services[^"]*tab=search[^"]*#w4os-field-webSearchUrl"/');
     });
 });
