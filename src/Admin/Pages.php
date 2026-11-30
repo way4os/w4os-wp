@@ -193,7 +193,9 @@ final class Pages {
 				}
 				break;
 			case 'form':
-				SettingsPage::render( "$slug-$tab", self::forms( $parts ), self::named( Layout::tabs( $slug )[ $tab ] ?? $pages[ $slug ] ?? array() ) );
+				$shown = (array) ( Layout::tabs( $slug )[ $tab ] ?? $pages[ $slug ] ?? array() );
+				// The names the tab goes by (its label, the one of its own entry): a group named so has no title of its own
+				SettingsPage::render( "$slug-$tab", self::forms( $parts ), self::named( $shown ), Layout::headings( $shown ), array_values( array_unique( array_filter( array( self::named( $shown ), isset( $shown['own'] ) ? Texts::t( (string) $shown['own'] ) : '' ) ) ) ) );
 				// What the page shows after its settings (the shortcodes they are for)
 				in_array( 'shortcodes', array_column( $parts, 'kind' ), true ) && ShortcodesPage::render();
 				break;

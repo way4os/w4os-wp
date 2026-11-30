@@ -21,16 +21,21 @@ final class Layout {
 		self::$pages = null;
 	}
 
-	/** The slug of a page of the contract. */
-	/** How the sections of a settings page show, as the layout of the engine says (`tabs`: each a tab under the title); '' for one under another. */
-	public static function sections(): string {
+	/**
+	 * How a tab shows the groups of its parts (page › sections, its tabs › headings): `links` where the page, else the layout,
+	 * asks for links under the tabs; titles otherwise.
+	 *
+	 * @param array<string,mixed> $page the page or the tab shown
+	 */
+	public static function headings( array $page = array() ): string {
 		try {
-			return (string) ( Connection::get()->contract()->adminOf()['sections'] ?? '' );
+			return (string) ( $page['headings'] ?? Connection::get()->contract()->adminOf()['headings'] ?? '' );
 		} catch ( \Throwable ) {
 			return '';
 		}
 	}
 
+	/** The slug of a page of the contract. */
 	public static function slug( string $name ): string {
 		return 'dashboard' === $name ? 'w4os' : 'w4os-' . $name;
 	}

@@ -106,7 +106,7 @@ final class SettingsPage {
 	 * @param list<array<string,mixed>> $parts
 	 * @param string                    $title the title the page has already
 	 */
-	public static function render( string $page, array $parts, string $title = '' ): void {
+	public static function render( string $page, array $parts, string $title = '', string $headings = '', array $names = array() ): void {
 		$mixed      = count( $parts ) > 1;
 		$top        = '';
 		$hidden     = '';
@@ -198,7 +198,7 @@ final class SettingsPage {
 				}
 			}
 		}
-		$body = self::body( $panels, Layout::sections() );
+		$body = self::body( $panels, $headings, $names );
 		echo '<div class="w4os-columns"><div class="w4os-main">';
 		echo $top; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
 		printf( '<form method="post" class="w4os-settings" data-w4os-conditions="%s">', esc_attr( (string) wp_json_encode( $conditions ) ) );
@@ -216,15 +216,16 @@ final class SettingsPage {
 	 * a time, only where the layout of the engine asks for them (`links`); one alone has neither.
 	 *
 	 * @param array<string,array{label: string, html: string}> $panels by key
-	 * @param string                                           $layout how the engine says sections show
+	 * @param string                                           $layout how the engine says the groups of a tab show
+	 * @param list<string>                                     $names  the names the tab goes by: a group named so has no title
 	 */
-	public static function body( array $panels, string $layout ): string {
+	public static function body( array $panels, string $layout, array $names = array() ): string {
 		$several = count( $panels ) > 1;
 		$linked  = $several && 'links' === $layout;
 		$body    = $linked ? Fields::tabs( array_map( static fn ( array $panel ): string => $panel['label'], $panels ) ) : '';
 		foreach ( $panels as $key => $panel ) {
 			$body .= $linked ? '<div class="w4os-group" id="w4os-group-' . esc_attr( $key ) . '" data-w4os-group="' . esc_attr( $key ) . '">' : '';
-			$several && ! $linked && '' !== $panel['label'] && $body .= '<h2 class="title">' . esc_html( $panel['label'] ) . '</h2>';
+			$several && ! $linked && '' !== $panel['label'] && ! in_array( $panel['label'], $names, true ) && $body .= '<h2 class="title">' . esc_html( $panel['label'] ) . '</h2>';
 			$body .= $panel['html'] . ( $linked ? '</div>' : '' );
 		}
 
