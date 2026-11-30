@@ -143,5 +143,63 @@ describe('notice of the connection of the site', function () {
 
         expect((string) ob_get_clean())->toContain('notice-error');
     });
+
 });
 
+describe('pages of WordPress the site may keep', function () {
+    test('each page of WordPress stays its own when the site says not to override it', function (string $purpose, string $kept, callable $asked) {
+        pages_site([SitePages::OVERRIDES => [$purpose => false]]);
+        Links::add(7, 'aaaaaaaa-0000-4000-8000-000000000001', Links::MANUAL);
+        Functions\when('user_can')->justReturn(false);
+
+        expect($asked())->toBe($kept)
+            ->and(SitePages::overrides($purpose))->toBeFalse();
+    })->with([
+        'login' => ['login', 'https://site.test/wp-login.php', fn () => SitePages::login('https://site.test/wp-login.php')],
+        'register' => ['register', 'https://site.test/wp-login.php?action=register', fn () => SitePages::registration('https://site.test/wp-login.php?action=register')],
+        'password' => ['password', 'https://site.test/wp-login.php?action=lostpassword', fn () => SitePages::password('https://site.test/wp-login.php?action=lostpassword')],
+        'profile' => ['profile', 'https://site.test/wp-admin/profile.php', fn () => SitePages::profile('https://site.test/wp-admin/profile.php', 7)],
+    ]);
+
+    test('each page is overridden without a word of the site, and when it says so', function (array $said) {
+        pages_site($said);
+        Links::add(7, 'aaaaaaaa-0000-4000-8000-000000000001', Links::MANUAL);
+        Functions\when('user_can')->justReturn(false);
+
+        expect(SitePages::login('https://site.test/wp-login.php'))->toBe('https://site.test/profile/')
+            ->and(SitePages::registration('https://site.test/wp-login.php?action=register'))->toBe('https://site.test/profile/?w4os_register=1')
+            ->and(SitePages::password('https://site.test/wp-login.php?action=lostpassword'))->toBe('https://site.test/profile/?w4os_forgot=1')
+            ->and(SitePages::profile('https://site.test/wp-admin/profile.php', 7))->toBe('https://site.test/profile/');
+    })->with([
+        'nothing said' => [[]],
+        'all said' => [[SitePages::OVERRIDES => ['login' => true, 'register' => true, 'password' => true, 'profile' => true]]],
+    ]);
+
+    test('the page of WordPress chosen as the login page keeps the address of WordPress', function () {
+        pages_site(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://yourgrid.org/api', 'login_page' => 'https://site.test/wp-login.php']]);
+
+        expect(SitePages::native('login'))->toBe('https://site.test/wp-login.php')
+            ->and(SitePages::native('register'))->toBe('https://site.test/wp-login.php?action=register')
+            ->and(SitePages::native('password'))->toBe('https://site.test/wp-login.php?action=lostpassword')
+            ->and(SitePages::native('help'))->toBeNull()
+            ->and(SitePages::login('https://site.test/wp-login.php?x=1', 'https://site.test/wp-admin/'))->toBe('https://site.test/wp-login.php?x=1');
+    });
+
+    test('what the boxes of a form say is kept by purpose, the rest left as it was', function () {
+        $options = [SitePages::OVERRIDES => ['login' => false]];
+        Functions\when('get_option')->alias(function (string $name, $default = false) use (&$options) {
+            return $options[$name] ?? $default;
+        });
+        Functions\when('update_option')->alias(function (string $name, $value) use (&$options) {
+            $options[$name] = $value;
+
+            return true;
+        });
+        SitePages::keep(['register' => '', 'profile' => '1', 'unknown' => '1']);
+
+        expect($options[SitePages::OVERRIDES])->toBe(['login' => false, 'register' => false, 'profile' => true])
+            ->and(SitePages::overrides('register'))->toBeFalse()
+            ->and(SitePages::overrides('profile'))->toBeTrue()
+            ->and(SitePages::overrides('password'))->toBeTrue();
+    });
+});

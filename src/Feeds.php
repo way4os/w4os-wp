@@ -40,4 +40,23 @@ final class Feeds {
 
 		return $id > 0 && term_exists( $id, 'category' ) ? $id : 0;
 	}
+
+	/**
+	 * The feeds of the site a grid may announce as its status feed, in the language of the site: the one of the category made
+	 * at the installation first, then the one of all its posts, then the ones of its other categories.
+	 *
+	 * @return array<string,string> address => name
+	 */
+	public static function offered(): array {
+		$feeds = array();
+		$first = self::category();
+		$first > 0 && $feeds[ (string) get_category_feed_link( $first ) ] = (string) get_cat_name( $first );
+		$feeds[ (string) get_feed_link() ] = (string) get_bloginfo( 'name' );
+		foreach ( get_categories( array( 'hide_empty' => false, 'lang' => Languages::original() ) ) as $category ) {
+			$feeds += array( (string) get_category_feed_link( (int) $category->term_id ) => (string) $category->name );
+		}
+		unset( $feeds[''] );
+
+		return $feeds;
+	}
 }

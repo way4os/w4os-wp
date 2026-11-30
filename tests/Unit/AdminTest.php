@@ -567,3 +567,56 @@ describe('texts', function () {
         expect(Texts::notice(['code' => 'never-heard-of', 'detail' => 'Something was done.']))->toBe('Something was done.');
     });
 });
+
+describe('address that says what it is for', function () {
+    /** A registration address as the engine describes it, with what the grid has of it. */
+    function purpose_html(array $value, array $options = []): string
+    {
+        connected_site();
+        Functions\when('get_option')->alias(fn (string $name, $default = false) => $options[$name] ?? $default);
+        Functions\when('get_pages')->justReturn([]);
+        $form = ['fields' => [['name' => 'registerPage', 'type' => 'web-address', 'label' => 'setting_register', 'purpose' => 'register', 'empty' => 'value_none',
+            'override' => ['label' => 'web_address_override', 'default' => true], 'ways' => ['page' => 'web_address_page', 'url' => 'web_address_url'], 'group' => '', 'access' => ['level' => 200]],
+            ['name' => 'helpPage', 'type' => 'web-address', 'label' => 'setting_help', 'purpose' => 'help', 'empty' => 'value_none', 'ways' => ['page' => 'web_address_page', 'url' => 'web_address_url'], 'group' => '', 'access' => ['level' => 200]]]];
+
+        return Fields::table(FormView::of($form, ['registerPage' => $value, 'helpPage' => ['way' => '', 'url' => '']], null, true, 250));
+    }
+
+    test('the page WordPress has of its own is a choice, named as the catalog says; none where it has no such page', function () {
+        $html = purpose_html(['way' => 'page', 'url' => 'https://site.test/wp-login.php?action=register']);
+
+        expect($html)->toContain('<option value="https://site.test/wp-login.php?action=register" selected>WordPress page</option>')
+            ->and(substr_count($html, 'WordPress page</option>'))->toBe(1);
+    });
+
+    test('its box to override WordPress is checked without a word of the site, unchecked when the site says no; a page WordPress has none of has no box', function () {
+        $box = '<input type="checkbox" name="w4os_override[register]" value="1"';
+
+        expect(purpose_html(['way' => '', 'url' => '']))->toContain($box.' checked> Override WordPress defaults')
+            ->and(purpose_html(['way' => '', 'url' => ''], ['w4os_override' => ['register' => false]]))->toContain($box.'> Override WordPress defaults')
+            ->and(substr_count(purpose_html(['way' => '', 'url' => '']), 'w4os-override'))->toBe(1);
+    });
+
+    test('not set, what is used all the same is shown in place of nothing; set, only what is set', function () {
+        $default = 'https://site.test/profile?register=1';
+
+        expect(purpose_html(['way' => '', 'url' => '', 'default' => $default]))->toContain('data-w4os-placeholder="'.$default.'"', 'data-w4os-default="'.$default.'">'.$default.'</span>')
+            ->and(purpose_html(['way' => 'url', 'url' => 'https://other.test/join', 'default' => $default]))->toContain('<span class="description w4os-final-url">https://other.test/join</span>');
+    });
+
+    test('the feed of the status of the grid offers the feeds of the site, its own category first, any address still taken', function () {
+        connected_site();
+        Functions\when('get_option')->alias(fn (string $name, $default = false) => ['w4os_grid_status_category' => 5][$name] ?? $default);
+        Functions\when('term_exists')->justReturn(['term_id' => 5]);
+        Functions\when('get_cat_name')->justReturn('Grid Status');
+        Functions\when('get_category_feed_link')->alias(fn (int $id) => "https://site.test/category/$id/feed/");
+        Functions\when('get_feed_link')->justReturn('https://site.test/feed/');
+        Functions\when('get_bloginfo')->justReturn('Site');
+        Functions\when('get_categories')->justReturn([(object) ['term_id' => 5, 'name' => 'Grid Status'], (object) ['term_id' => 6, 'name' => 'News']]);
+        $form = ['fields' => [['name' => 'gridStatusRss', 'type' => 'url', 'label' => 'setting_grid_status_rss', 'purpose' => 'status_feed', 'group' => '', 'access' => ['level' => 200]]]];
+        $html = Fields::table(FormView::of($form, ['gridStatusRss' => 'https://other.test/feed'], null, true, 250));
+
+        expect(array_keys(W4OS\WP\Feeds::offered()))->toBe(['https://site.test/category/5/feed/', 'https://site.test/feed/', 'https://site.test/category/6/feed/'])
+            ->and($html)->toContain('type="url"', 'value="https://other.test/feed"', 'list="w4os-field-gridStatusRss-feeds"', '<option value="https://site.test/category/5/feed/" label="Grid Status">');
+    });
+});

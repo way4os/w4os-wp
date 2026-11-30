@@ -61,7 +61,30 @@ final class AccountForms {
 
 	/** The address of the page of the site itself that shows a form (its profile page with the parameter of the form). */
 	public static function own( string $name ): string {
+		if ( 'forgot' === $name ) {
+			$set = self::announced( 'passwordPage' );
+			if ( '' !== $set ) {
+				return \W4OS\WP\Languages::url( $set );
+			}
+		}
+
 		return self::url( array( self::PAGES[ $name ] ?? $name => 1 ) );
+	}
+
+	/** An address the grid announces as its settings have it (a page a manager chose), '' when none is set; kept a short while. */
+	public static function announced( string $field ): string {
+		$known = get_transient( 'w4os_announced' );
+		if ( ! is_array( $known ) ) {
+			try {
+				$known = array_filter( Connection::get()->engine()->settings( 'gridinfo' ), 'is_array' );
+			} catch ( \Throwable ) {
+				return '';
+			}
+			set_transient( 'w4os_announced', $known, 5 * MINUTE_IN_SECONDS );
+		}
+		$set = (array) ( $known[ $field ] ?? array() );
+
+		return '' !== (string) ( $set['way'] ?? '' ) ? trim( (string) ( $set['url'] ?? '' ) ) : '';
 	}
 
 	/** The address a mail of the engine links to, `{token}` where it puts its token. */

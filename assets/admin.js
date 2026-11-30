@@ -120,6 +120,8 @@
 			} else if ( way === 'url' && url ) {
 				whole = url.value.trim();
 			}
+			// Nothing set: what is used all the same
+			whole = whole || shown.dataset.w4osDefault || '';
 			shown.textContent = whole;
 			shown.hidden = whole === '';
 		}

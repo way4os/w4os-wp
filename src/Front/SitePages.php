@@ -20,8 +20,55 @@ final class SitePages {
 		return (int) get_option( self::PRIORITY, 10 );
 	}
 
+	/** The option that says, by purpose, whether the page of the grid replaces the one of WordPress (true without a word). */
+	public const OVERRIDES = 'w4os_override';
+
+	/** The purposes a page of WordPress exists for: the ones the grid may be given, and the site may keep. */
+	public const PURPOSES = array( 'login', 'register', 'password', 'profile' );
+
+	/** The page WordPress has of its own for a purpose (its login, its registration, its lost password), null for none. */
+	public static function native( string $purpose ): ?string {
+		return match ( $purpose ) {
+			'login'    => site_url( 'wp-login.php' ),
+			'register' => site_url( 'wp-login.php?action=register' ),
+			'password' => site_url( 'wp-login.php?action=lostpassword' ),
+			default    => null,
+		};
+	}
+
+	/** Whether an address is a page WordPress has of its own (chosen as the page of a purpose: its own address stays as it is). */
+	public static function kept( string $page ): bool {
+		return str_starts_with( $page, site_url( 'wp-login.php' ) );
+	}
+
+	/** The page of the grid, or the address of WordPress when that page is its own. */
+	private static function unlessKept( string $page, string $url ): string {
+		return self::kept( $page ) ? $url : $page;
+	}
+
+	/** Whether the page of the grid for a purpose replaces the one of WordPress: yes unless the site says no. */
+	public static function overrides( string $purpose ): bool {
+		$said = (array) get_option( self::OVERRIDES, array() );
+
+		return ! array_key_exists( $purpose, $said ) || (bool) $said[ $purpose ];
+	}
+
+	/**
+	 * Keeps what a form says of it, by purpose.
+	 *
+	 * @param array<string,mixed> $posted purpose => '1' or ''
+	 */
+	public static function keep( array $posted ): void {
+		$said = (array) get_option( self::OVERRIDES, array() );
+		foreach ( array_intersect_key( $posted, array_flip( self::PURPOSES ) ) as $purpose => $value ) {
+			$said[ $purpose ] = in_array( $value, array( '1', 1, true, 'on' ), true );
+		}
+		update_option( self::OVERRIDES, $said );
+	}
+
 	public static function register(): void {
 		$priority = self::priority();
+		add_filter( 'lostpassword_url', array( self::class, 'password' ), $priority, 2 );
 		add_filter( 'login_url', array( self::class, 'login' ), $priority, 3 );
 		add_filter( 'register_url', array( self::class, 'registration' ), $priority );
 		add_filter( 'edit_profile_url', array( self::class, 'profile' ), $priority, 2 );
@@ -42,10 +89,13 @@ final class SitePages {
 	 * @param bool   $reauth
 	 */
 	public static function login( $url, $redirect = '', $reauth = false ) {
-		if ( ! self::ready() || $reauth ) {
+		if ( ! self::ready() || $reauth || ! self::overrides( 'login' ) ) {
 			return $url;
 		}
 		$page = AccountForms::pageOf( 'signIn' );
+		if ( self::kept( $page ) ) {
+			return $url;
+		}
 
 		return '' === (string) $redirect ? $page : add_query_arg( 'redirect_to', rawurlencode( (string) $redirect ), $page );
 	}
@@ -56,7 +106,17 @@ final class SitePages {
 	 * @param string $url
 	 */
 	public static function registration( $url ) {
-		return self::ready() && AccountForms::open() ? AccountForms::pageOf( 'register' ) : $url;
+		return self::ready() && self::overrides( 'register' ) && AccountForms::open() ? self::unlessKept( AccountForms::pageOf( 'register' ), (string) $url ) : $url;
+	}
+
+	/**
+	 * The page where a password is asked again: the one the grid is given, else the form of the site.
+	 *
+	 * @param string $url
+	 * @param string $redirect
+	 */
+	public static function password( $url, $redirect = '' ) {
+		return self::ready() && self::overrides( 'password' ) ? self::unlessKept( AccountForms::pageOf( 'forgot' ), (string) $url ) : $url;
 	}
 
 	/**
@@ -66,7 +126,7 @@ final class SitePages {
 	 * @param int    $user
 	 */
 	public static function profile( $url, $user = 0 ) {
-		return self::ready() && null !== Access::uuid( (int) $user ) && ! user_can( (int) $user, 'edit_posts' ) ? Routes::profileUrl() : $url;
+		return self::ready() && self::overrides( 'profile' ) && null !== Access::uuid( (int) $user ) && ! user_can( (int) $user, 'edit_posts' ) ? Routes::profileUrl() : $url;
 	}
 
 	/**
@@ -78,7 +138,7 @@ final class SitePages {
 	 * @param \WP_User|\WP_Error $user
 	 */
 	public static function signedIn( $redirect, $requested = '', $user = null ) {
-		if ( ! self::ready() || '' !== (string) $requested || ! $user instanceof \WP_User || user_can( $user, 'edit_posts' ) ) {
+		if ( ! self::ready() || ! self::overrides( 'profile' ) || '' !== (string) $requested || ! $user instanceof \WP_User || user_can( $user, 'edit_posts' ) ) {
 			return $redirect;
 		}
 
@@ -92,6 +152,6 @@ final class SitePages {
 	 * @param string $requested
 	 */
 	public static function signedOut( $redirect, $requested = '' ) {
-		return self::ready() && '' === (string) $requested ? AccountForms::pageOf( 'signIn' ) : $redirect;
+		return self::ready() && self::overrides( 'login' ) && '' === (string) $requested ? AccountForms::pageOf( 'signIn' ) : $redirect;
 	}
 }

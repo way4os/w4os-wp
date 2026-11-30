@@ -50,6 +50,10 @@ final class SettingsPage {
 			return;
 		}
 		check_admin_referer( 'w4os-settings-' . $page );
+		// The pages put in place of the ones of WordPress, as the boxes of the form say
+		if ( is_array( $_POST[ \W4OS\WP\Front\SitePages::OVERRIDES ] ?? null ) ) {
+			\W4OS\WP\Front\SitePages::keep( array_map( 'sanitize_text_field', wp_unslash( $_POST[ \W4OS\WP\Front\SitePages::OVERRIDES ] ) ) );
+		}
 		$saved = Texts::t( 'settings_saved' );
 		$mixed = count( $parts ) > 1;
 		$wrong = false;

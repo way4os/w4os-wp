@@ -32,6 +32,7 @@ uses()->beforeEach(function () {
         'sanitize_title' => fn ($value) => strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', $value)),
         'plugins_url' => fn ($path = '', $plugin = '') => 'https://site.test/wp-content/plugins/w4os/'.ltrim($path, '/'),
         'home_url' => fn ($path = '') => 'https://site.test'.$path,
+        'site_url' => fn ($path = '') => 'https://site.test/'.ltrim((string) $path, '/'),
         'user_trailingslashit' => fn ($path) => rtrim($path, '/').'/',
         'wp_enqueue_style' => null,
         'wp_enqueue_script' => null,

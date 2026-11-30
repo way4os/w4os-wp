@@ -150,7 +150,7 @@ final class Fields {
 		}
 		// The values of the site are its own, its secrets too
 		$value = $editable && '' === $scope ? ( $view->values[ $name ] ?? null ) : ( $view->item[ $name ] ?? null );
-		$input = self::input( $field, $value, $id, $editable, $bases, $posted );
+		$input = self::input( $field, $value, $id, $editable, $bases, $posted ) . self::override( $field, $editable );
 		$more  = self::help( $field );
 		if ( null !== $line ) {
 			$more  = '<p class="description">' . esc_html( Texts::notice( is_array( $line['reason'] ?? null ) ? $line['reason'] : (string) ( $line['reason'] ?? '' ) ) ) . '</p>';
@@ -207,7 +207,7 @@ final class Fields {
 		$disabled = $editable ? '' : ' disabled';
 		// A page of the site, chosen among its pages: its address; left empty, the default the field names
 		if ( 'page' === $type ) {
-			return self::pages( (string) ( $value ?? '' ), $name, $id, $disabled, isset( $bases[ (string) ( $field['default'] ?? '' ) ] ) ? (string) $bases[ (string) $field['default'] ] : '' );
+			return self::pages( (string) ( $value ?? '' ), $name, $id, $disabled, isset( $bases[ (string) ( $field['default'] ?? '' ) ] ) ? (string) $bases[ (string) $field['default'] ] : '', true, '', self::native( $field ) );
 		}
 		// The address of a page for people: a page of the site, the helpers and their path, or another address
 		if ( 'web-address' === $type ) {
@@ -325,6 +325,16 @@ final class Fields {
 			case 'number':
 				return sprintf( '<input type="number" class="small-text" value="%s"%s>', esc_attr( (string) ( $value ?? '' ) ), $common );
 			case 'url':
+				if ( 'status_feed' === ( $field['purpose'] ?? '' ) ) {
+					// The feeds of the site offered as it is typed, any other address still taken
+					$feeds = '';
+					foreach ( \W4OS\WP\Feeds::offered() as $address => $title ) {
+						$feeds .= sprintf( '<option value="%s" label="%s">', esc_attr( $address ), esc_attr( $title ) );
+					}
+
+					return sprintf( '<input type="url" class="regular-text code" value="%s" list="%s-feeds"%s><datalist id="%s-feeds">%s</datalist>', esc_attr( (string) ( $value ?? '' ) ), esc_attr( $id ), $common, esc_attr( $id ), $feeds );
+				}
+				// no break
 			case 'email':
 				return sprintf( '<input type="%s" class="regular-text code" value="%s"%s>', esc_attr( $type ), esc_attr( (string) ( $value ?? '' ) ), $common );
 			default:
@@ -355,8 +365,10 @@ final class Fields {
 		$way   = isset( $ways[ $way ] ) ? $way : (string) array_key_first( $ways );
 		$url   = (string) ( $value['url'] ?? '' );
 		$parts = array();
+		// Not set, what is used all the same: shown in place of nothing
+		$default = '' === (string) ( $value['way'] ?? '' ) ? trim( (string) ( $value['default'] ?? '' ) ) : '';
 		if ( isset( $ways['page'] ) ) {
-			$parts['page'] = self::pages( 'page' === ( $value['way'] ?? '' ) ? $url : '', $name . '[page]', $id . '-page', $disabled, '', true, Texts::t( (string) ( $field['empty'] ?? $ways['page'] ) ) );
+			$parts['page'] = self::pages( 'page' === ( $value['way'] ?? '' ) ? $url : '', $name . '[page]', $id . '-page', $disabled, '', true, '' === $default ? Texts::t( (string) ( $field['empty'] ?? $ways['page'] ) ) : self::named( $default ), self::native( $field ) );
 		}
 		if ( isset( $ways['helpers'] ) ) {
 			// The path under the helpers; the whole address shows under the field
@@ -386,16 +398,60 @@ final class Fields {
 		// The whole address the way chosen gives, as the views work it out; the script of the forms keeps it as it is chosen
 		$final = FormView::finalUrl( $field, array( 'way' => $way ) + $value );
 
-		return $html . sprintf( '<span class="description w4os-final-url"%s>%s</span>', '' === $final ? ' hidden' : '', esc_html( $final ) ) . '</span>';
+		'' === $final && $final = $default;
+
+		return $html . sprintf( '<span class="description w4os-final-url"%s%s>%s</span>', '' === $default ? '' : ' data-w4os-default="' . esc_attr( $default ) . '"', '' === $final ? ' hidden' : '', esc_html( $final ) ) . '</span>';
+	}
+
+	/**
+	 * The page WordPress has of its own for what a field is for, '' when it has none.
+	 *
+	 * @param array<string,mixed> $field
+	 */
+	private static function native( array $field ): string {
+		return (string) \W4OS\WP\Front\SitePages::native( (string) ( $field['purpose'] ?? '' ) );
+	}
+
+	/** An address as a chooser names it: the title of the page of the site it is, else the address itself. */
+	private static function named( string $address ): string {
+		$page = \W4OS\WP\Languages::page( $address );
+
+		return $page > 0 && untrailingslashit( (string) get_permalink( $page ) ) === untrailingslashit( $address ) ? get_the_title( $page ) : $address;
+	}
+
+	/**
+	 * The box that puts the page of a field in place of the one of WordPress, kept by the site; '' for a field that has none.
+	 *
+	 * @param array<string,mixed> $field
+	 */
+	private static function override( array $field, bool $editable ): string {
+		$purpose = (string) ( $field['purpose'] ?? '' );
+		if ( ! is_array( $field['override'] ?? null ) || ! in_array( $purpose, \W4OS\WP\Front\SitePages::PURPOSES, true ) ) {
+			return '';
+		}
+		$posted = \W4OS\WP\Front\SitePages::OVERRIDES . '[' . $purpose . ']';
+
+		return sprintf(
+			'<p class="w4os-override"><label><input type="hidden" name="%1$s" value=""%4$s><input type="checkbox" name="%1$s" value="1"%2$s%4$s> %3$s</label></p>',
+			esc_attr( $posted ),
+			\W4OS\WP\Front\SitePages::overrides( $purpose ) ? ' checked' : '',
+			esc_html( sprintf( Texts::t( (string) ( $field['override']['label'] ?? 'web_address_override' ) ), 'WordPress' ) ),
+			$editable ? '' : ' disabled'
+		);
 	}
 
 	/**
 	 * The pages of the site as a menu, each by its address: the one chosen selected; an address that is no page of the list
 	 * stays what it is; what an empty choice means shown as its text.
 	 */
-	private static function pages( string $chosen, string $name, string $id, string $disabled, string $empty = '', bool $searchable = true, string $placeholder = '' ): string {
+	private static function pages( string $chosen, string $name, string $id, string $disabled, string $empty = '', bool $searchable = true, string $placeholder = '', string $native = '' ): string {
 		$options = '<option value="">' . esc_html( $empty ) . '</option>';
 		$found   = false;
+		// The page WordPress has of its own for it, first of the choices
+		if ( '' !== $native ) {
+			$found    = $chosen === $native;
+			$options .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $native ), $found ? ' selected' : '', esc_html( sprintf( Texts::t( 'web_address_native' ), 'WordPress' ) ) );
+		}
 		// A page and its translations are one choice: the original page, in the language of the site by default (else the first
 		// language that has it); what is kept is that page, each visitor is shown its own language
 		$language = \W4OS\WP\Languages::original();
@@ -404,7 +460,7 @@ final class Fields {
 		$picked   = $picked > 0 ? \W4OS\WP\Languages::standing( $picked, $language ) : 0;
 		foreach ( $pages as $page ) {
 			$address  = (string) get_permalink( $page );
-			$selected = '' !== $chosen && ( $page === $picked || untrailingslashit( $address ) === untrailingslashit( $chosen ) );
+			$selected = '' !== $chosen && $chosen !== $native && ( $page === $picked || untrailingslashit( $address ) === untrailingslashit( $chosen ) );
 			$found    = $found || $selected;
 			$other    = \W4OS\WP\Languages::of( $page );
 			// Its language said when it is not the one of the list
