@@ -156,9 +156,9 @@ final class Fields {
 			$more .= '' === trim( (string) ( $line['text'] ?? '' ) ) ? '' : self::snippet( (string) ( $line['file'] ?? '' ), (string) $line['text'] );
 		}
 
-		// A value shown here and set on another page (its `place`): the link to its field there
+		// A value shown here and set on another page (its `place`): the link to its field there, under its label
 		if ( is_array( $field['place']['part'] ?? null ) ) {
-			$more .= sprintf( '<p class="description w4os-place"><a href="%s">%s</a></p>', esc_url( Layout::url( (array) $field['place']['part'] ) . ( isset( $field['place']['field'] ) ? '#w4os-field-' . rawurlencode( (string) $field['place']['field'] ) : '' ) ), esc_html( Texts::t( 'setting_set_on_page' ) ) );
+			$tip .= sprintf( '<p class="description w4os-place"><a href="%s">%s</a></p>', esc_url( Layout::url( (array) $field['place']['part'] ) . ( isset( $field['place']['field'] ) ? '#w4os-field-' . rawurlencode( (string) $field['place']['field'] ) : '' ) ), esc_html( Texts::t( 'setting_set_on_page' ) ) );
 		}
 
 		return sprintf(
@@ -350,7 +350,7 @@ final class Fields {
 		$url   = (string) ( $value['url'] ?? '' );
 		$parts = array();
 		if ( isset( $ways['page'] ) ) {
-			$parts['page'] = self::pages( 'page' === ( $value['way'] ?? '' ) ? $url : '', $name . '[page]', $id . '-page', $disabled );
+			$parts['page'] = self::pages( 'page' === ( $value['way'] ?? '' ) ? $url : '', $name . '[page]', $id . '-page', $disabled, '', true, Texts::t( (string) $ways['page'] ) );
 		}
 		if ( isset( $ways['helpers'] ) ) {
 			// The path under the helpers; the whole address shows under the field
@@ -387,7 +387,7 @@ final class Fields {
 	 * The pages of the site as a menu, each by its address: the one chosen selected; an address that is no page of the list
 	 * stays what it is; what an empty choice means shown as its text.
 	 */
-	private static function pages( string $chosen, string $name, string $id, string $disabled, string $empty = '', bool $searchable = true ): string {
+	private static function pages( string $chosen, string $name, string $id, string $disabled, string $empty = '', bool $searchable = true, string $placeholder = '' ): string {
 		$options = '<option value="">' . esc_html( $empty ) . '</option>';
 		$found   = false;
 		// A page and its translations are one choice: the original page, in the language of the site by default (else the first
@@ -408,7 +408,7 @@ final class Fields {
 		$found || '' === $chosen || $options .= sprintf( '<option value="%1$s" selected>%1$s</option>', esc_attr( $chosen ) );
 
 		// Chosen by typing a part of its name, each shown with its address by the script of the forms (two pages may have one name)
-		return sprintf( '<select id="%s" name="%s"%s%s>%s</select>', esc_attr( $id ), esc_attr( $name ), $searchable ? ' data-w4os-searchable' : '', $disabled, $options );
+		return sprintf( '<select id="%s" name="%s"%s%s>%s</select>', esc_attr( $id ), esc_attr( $name ), $searchable ? ' data-w4os-searchable' . ( '' === $placeholder ? '' : ' data-w4os-placeholder="' . esc_attr( $placeholder ) . '"' ) : '', $disabled, $options );
 	}
 
 	/**

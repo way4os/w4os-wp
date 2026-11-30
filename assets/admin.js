@@ -136,13 +136,15 @@
 		new window.TomSelect( select, {
 			maxOptions: null,
 			allowEmptyOption: true,
+			placeholder: select.dataset.w4osPlaceholder || '',
 			searchField: [ 'text', 'value' ],
 			render: {
 				option: function ( data, escape ) {
 					return data.value === '' ? '<div>&nbsp;</div>' : '<div><div>' + escape( data.text ) + '</div><div class="w4os-option-address">' + escape( data.value ) + '</div></div>';
 				},
 				item: function ( data, escape ) {
-					return '<div>' + escape( data.text ) + '</div>';
+					// Nothing chosen: what the menu is for, greyed, in place of an empty line
+					return data.value === '' ? '<div class="w4os-placeholder">' + escape( data.text || select.dataset.w4osPlaceholder || '' ) + '</div>' : '<div>' + escape( data.text ) + '</div>';
 				}
 			}
 		} );
