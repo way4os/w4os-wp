@@ -51,6 +51,12 @@ final class Shortcodes {
 		return isset( $shortcode['block'] ) || isset( $shortcode['value'] ) || in_array( $shortcode['part'] ?? null, self::PARTS, true );
 	}
 
+	/** The classes WordPress gives a button, by kind: added to the ones of the views, so the theme of the site styles them. */
+	public const BUTTONS = array(
+		'primary' => 'wp-element-button',
+		'button'  => 'wp-element-button is-style-outline',
+	);
+
 	/** The parts of the site (`part` of a shortcode) the plugin draws. */
 	public const PARTS = array( 'start', 'teleport', 'hypergrid' );
 
@@ -126,6 +132,7 @@ final class Shortcodes {
 							'level'    => (string) ( $args['level'] ?? 'h2' ),
 							'content'  => wp_kses_post( (string) ( $args['content'] ?? '' ) ),
 							'footer'   => wp_kses_post( (string) ( $args['footer'] ?? '' ) ),
+							'buttons'  => self::BUTTONS,
 						),
 						$t
 					);
