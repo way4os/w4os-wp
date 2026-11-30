@@ -185,14 +185,7 @@ final class ListTable extends \WP_List_Table {
 			if ( 'indicators' === $column->type ) {
 				return $this->indicators( $row, $name );
 			}
-			$value = $row->item[ $name ] ?? null;
-			// A role or a status without labels of its own in the list: the words of the catalog for it
-			if ( in_array( $column->type, array( 'role', 'status' ), true ) && is_string( $value ) && ! isset( $column->definition['values'] ) ) {
-				$key  = 'role' === $column->type ? \W4OS\Engine\I18n\Catalog::roleKey( $value ) : \W4OS\Engine\I18n\Catalog::statusKey( $value );
-				$html = esc_html( Texts::has( $key ) ? Texts::t( $key ) : $value );
-			} else {
-				$html = ListHtml::cell( $column->definition, $row->item, self::options() );
-			}
+			$html = ListHtml::cell( $column->definition, $row->item, self::options() );
 			if ( $name !== ( $this->view->columns[0]->name ?? '' ) ) {
 				return $html;
 			}
