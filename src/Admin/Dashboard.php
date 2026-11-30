@@ -11,7 +11,8 @@ use W4OS\WP\Texts;
 
 /**
  * The dashboard as the contract of the engine describes it (the part `dashboard` of `x-admin`): its notices, shown in the notice
- * area of WordPress, then its cards in their order. A card is a block of the helpers, how many rows of a list a filter keeps of all it has, the counts of a list
+ * area of WordPress, then its cards in their order, each a box of WordPress (a meta box: folded, moved, hidden and kept per user
+ * by WordPress), on the page of the plugin and on the Dashboard of WordPress. A card is a block of the helpers, how many rows of a list a filter keeps of all it has, the counts of a list
  * by filter, or the first rows of a list. Nothing here says which cards there are.
  */
 final class Dashboard {
@@ -21,11 +22,85 @@ final class Dashboard {
 	 */
 	public static function render( array $part ): void {
 		UpgradePanel::render();
-		echo '<div class="w4os-cards">';
-		foreach ( (array) ( $part['cards'] ?? array() ) as $card ) {
-			echo self::card( (array) $card ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by card()
+		// As the Dashboard of WordPress lays its boxes out: its holder, its four columns, its nonces
+		$screen  = get_current_screen();
+		$columns = absint( $screen->get_columns() );
+		echo '<div id="dashboard-widgets-wrap"><div id="dashboard-widgets" class="metabox-holder' . ( $columns > 0 ? ' columns-' . (int) $columns : '' ) . '">';
+		foreach ( self::CONTEXTS as $position => $context ) {
+			printf( '<div id="postbox-container-%d" class="postbox-container">', (int) $position + 1 );
+			do_meta_boxes( $screen->id, $context, $part );
+			echo '</div>';
 		}
 		echo '</div>';
+		wp_nonce_field( 'closedpostboxes', 'closedpostboxesnonce', false );
+		wp_nonce_field( 'meta-box-order', 'meta-box-order-nonce', false );
+		echo '</div>';
+	}
+
+	/** The columns of a dashboard of WordPress, in their order. */
+	private const CONTEXTS = array( 'normal', 'side', 'column3', 'column4' );
+
+	/**
+	 * The boxes of the cards on the page of the plugin, the first two columns filled in turn, and the script that folds and
+	 * moves them.
+	 *
+	 * @param array<string,mixed> $part the part of the contract
+	 */
+	public static function boxes( array $part ): void {
+		$screen = get_current_screen();
+		foreach ( self::cards( $part ) as $position => $card ) {
+			add_meta_box( $card['id'], $card['title'], array( self::class, 'box' ), $screen, self::CONTEXTS[ $position % 2 ], 'default', $card['card'] );
+		}
+		wp_enqueue_script( 'postbox' );
+		wp_add_inline_script( 'postbox', 'jQuery( function () { postboxes.add_postbox_toggles( pagenow ); } );' );
+	}
+
+	/** The same boxes on the Dashboard of WordPress, for who manages the grid. */
+	public static function widgets(): void {
+		if ( ! current_user_can( Pages::CAPABILITY ) || ! Connection::get()->configured() ) {
+			return;
+		}
+		try {
+			$part = Layout::parts( 'w4os' )[0] ?? array();
+		} catch ( \Throwable ) {
+			return;
+		}
+		if ( 'dashboard' !== ( $part['kind'] ?? '' ) ) {
+			return;
+		}
+		foreach ( self::cards( (array) $part ) as $position => $card ) {
+			wp_add_dashboard_widget( $card['id'], $card['title'], array( self::class, 'box' ), null, $card['card'], self::CONTEXTS[ $position % 2 ] );
+		}
+	}
+
+	/**
+	 * The cards of the dashboard as boxes: an id of its own for each (what it shows, of what), its title.
+	 *
+	 * @param array<string,mixed> $part the part of the contract
+	 * @return list<array{id: string, title: string, card: array<string,mixed>}>
+	 */
+	public static function cards( array $part ): array {
+		$boxes = array();
+		foreach ( (array) ( $part['cards'] ?? array() ) as $card ) {
+			$card    = (array) $card;
+			$boxes[] = array(
+				'id'    => 'w4os_' . sanitize_key( str_replace( '-', '_', ( $card['kind'] ?? '' ) . '_' . ( $card['block'] ?? $card['type'] ?? '' ) ) ),
+				'title' => Texts::t( (string) ( $card['title'] ?? '' ) ),
+				'card'  => $card,
+			);
+		}
+
+		return $boxes;
+	}
+
+	/**
+	 * What a box holds: the card it was made for.
+	 *
+	 * @param mixed               $given what the screen was drawn with
+	 * @param array<string,mixed> $box   the box, its card in `args`
+	 */
+	public static function box( $given, array $box ): void {
+		echo self::card( (array) ( $box['args'] ?? array() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by card()
 	}
 
 	/**
@@ -62,7 +137,8 @@ final class Dashboard {
 	}
 
 	/**
-	 * A card: its title, its content, the link to its list at its foot. Nothing for a list the engine does not describe.
+	 * A card: its content, the link to its list at its foot (its title is the one of its box). An empty box for a list the
+	 * engine does not describe.
 	 *
 	 * @param array<string,mixed> $card
 	 */
@@ -92,9 +168,8 @@ final class Dashboard {
 		}
 
 		return sprintf(
-			'<div class="postbox w4os-card w4os-card-%s"><h2 class="w4os-card-title">%s</h2>%s%s</div>',
+			'<div class="w4os-card w4os-card-%s">%s%s</div>',
 			esc_attr( (string) $card['kind'] ),
-			esc_html( Texts::t( (string) ( $card['title'] ?? '' ) ) ),
 			$body,
 			'' === $url ? '' : sprintf( '<p class="w4os-card-foot w4os-more"><a href="%s">%s</a></p>', esc_url( $url ), esc_html( Texts::t( 'see_all' ) ) )
 		);

@@ -298,7 +298,7 @@ describe('dashboard', function () {
         W4OS\WP\Connection::reset();
         $html = Dashboard::card(['kind' => 'block', 'block' => 'grid-info', 'title' => 'dashboard_grid_info']);
 
-        expect($html)->toContain('<h2 class="w4os-card-title">'.Texts::t('dashboard_grid_info').'</h2>', '<td>Test Grid</td>')
+        expect($html)->toContain('<div class="w4os-card w4os-card-block">', '<td>Test Grid</td>')->not->toContain('<h2', 'postbox')
             ->and($asked[0])->toContain('/blocks/grid-info', 'title=')
             ->and(Dashboard::card(['kind' => 'unknown']))->toBe('');
     });
@@ -686,7 +686,7 @@ describe('address set on Grid Info, on the page of its service', function () {
 });
 
 describe('address not set, its form saved untouched', function () {
-    test('is still not set when no way is offered for it; the way offered is written, as the contract says; a page kept without its last slash is no change', function () {
+    test('writes nothing: an address not set stays not set, with a way offered or not; a page kept without its last slash is no change', function () {
         Functions\when('untrailingslashit')->alias(fn ($text) => rtrim($text, '/'));
         $form = contract()->settingsOf('gridinfo');
         $item = ['welcomePage' => ['way' => '', 'url' => '', 'path' => 'splash', 'base' => 'https://site.test/helpers/'],
@@ -701,8 +701,84 @@ describe('address not set, its form saved untouched', function () {
             'webSearchUrl' => ['way' => 'helpers', 'path' => 'search', 'page' => '', 'url' => '']];
         $changes = fn (array $posted) => array_keys(array_intersect_key($view->changes(Fields::posted($view, $posted)), $shown));
 
-        expect($changes($shown))->toBe(['welcomePage'])
+        expect($changes($shown))->toBe([])
+            ->and($changes(['welcomePage' => ['way' => 'helpers', 'path' => 'hello', 'page' => '', 'url' => '']] + $shown))->toContain('welcomePage')
             ->and($changes(['registerPage' => ['way' => 'page', 'page' => 'https://site.test/join/', 'url' => '']] + $shown))->toContain('registerPage')
             ->and($changes(['webSearchUrl' => ['way' => 'page', 'path' => '', 'page' => '', 'url' => '']] + $shown))->toContain('webSearchUrl');
+    });
+});
+
+describe('dashboard in the boxes of WordPress', function () {
+    /** The dashboard part of the contract. */
+    function dashboard_part(): array
+    {
+        foreach (contract()->adminOf()['pages'] as $page) {
+            foreach ((array) ($page['parts'] ?? []) as $part) {
+                if ('dashboard' === ($part['kind'] ?? '')) {
+                    return $part;
+                }
+            }
+        }
+
+        return [];
+    }
+
+    test('each card of the contract is a box: an id of its own, its title, its card', function () {
+        Functions\when('sanitize_key')->alias(fn ($key) => strtolower(preg_replace('/[^a-zA-Z0-9_\-]/', '', $key)));
+        $part = dashboard_part();
+        $boxes = Dashboard::cards($part);
+
+        expect(count($boxes))->toBe(count($part['cards']))
+            ->and(array_unique(array_column($boxes, 'id')))->toHaveCount(count($boxes))
+            ->and($boxes[0])->toBe(['id' => 'w4os_block_grid_info', 'title' => Texts::t('dashboard_grid_info'), 'card' => $part['cards'][0]]);
+    });
+
+    test('the page of the plugin registers them on its screen, the first two columns in turn, with the script of the boxes', function () {
+        Functions\when('sanitize_key')->alias(fn ($key) => strtolower(preg_replace('/[^a-zA-Z0-9_\-]/', '', $key)));
+        $added = [];
+        $scripts = [];
+        Functions\when('get_current_screen')->justReturn((object) ['id' => 'toplevel_page_w4os']);
+        Functions\when('add_meta_box')->alias(function ($id, $title, $callback, $screen, $context, $priority, $args) use (&$added) {
+            $added[] = [$id, $screen->id, $context, is_callable($callback), $args['kind']];
+        });
+        Functions\when('wp_enqueue_script')->alias(function ($handle) use (&$scripts) {
+            $scripts[] = $handle;
+        });
+        Functions\when('wp_add_inline_script')->alias(function ($handle, $script) use (&$scripts) {
+            $scripts[] = $script;
+        });
+        Dashboard::boxes(dashboard_part());
+
+        expect(array_column($added, 2))->toBe(array_map(fn ($position) => 0 === $position % 2 ? 'normal' : 'side', array_keys($added)))
+            ->and($added[0])->toBe(['w4os_block_grid_info', 'toplevel_page_w4os', 'normal', true, 'block'])
+            ->and($scripts[0])->toBe('postbox')
+            ->and($scripts[1])->toContain('postboxes.add_postbox_toggles( pagenow )');
+    });
+
+    test('the Dashboard of WordPress gets the same boxes for who manages the grid, none for anyone else', function () {
+        connected_site();
+        Functions\when('sanitize_key')->alias(fn ($key) => strtolower(preg_replace('/[^a-zA-Z0-9_\-]/', '', $key)));
+        $added = [];
+        $columns = [];
+        Functions\when('wp_add_dashboard_widget')->alias(function ($id, $title, $callback, $control, $args, $context) use (&$added, &$columns) {
+            $added[] = $id;
+            $columns[] = $context;
+        });
+        Functions\when('current_user_can')->justReturn(false);
+        Dashboard::widgets();
+        expect($added)->toBe([]);
+
+        Functions\when('current_user_can')->justReturn(true);
+        Dashboard::widgets();
+        expect($added)->toBe(array_column(Dashboard::cards(dashboard_part()), 'id'))
+            ->and(array_slice($columns, 0, 2))->toBe(['normal', 'side']);
+    });
+
+    test('a box holds its card, with no title of its own', function () {
+        connected_site();
+        ob_start();
+        Dashboard::box(null, ['args' => ['kind' => 'unknown']]);
+
+        expect(ob_get_clean())->toBe('');
     });
 });

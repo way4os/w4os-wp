@@ -27,6 +27,7 @@ final class Pages {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 		add_action( 'admin_notices', array( self::class, 'notices' ) );
+		add_action( 'wp_dashboard_setup', array( Dashboard::class, 'widgets' ) );
 		add_filter( 'set-screen-option', static fn ( $keep, $option, $value ) => 'w4os_per_page' === $option ? (int) $value : $keep, 10, 3 );
 	}
 
@@ -109,6 +110,7 @@ final class Pages {
 				break;
 			case 'dashboard':
 				UpgradePanel::act();
+				Connection::get()->configured() && Dashboard::boxes( (array) ( $parts[0] ?? array() ) );
 				break;
 			case 'health':
 				AccountsPanel::act();
@@ -226,6 +228,10 @@ final class Pages {
 	}
 
 	public static function assets( string $hook ): void {
+		// On the Dashboard of WordPress: the style of the cards its boxes hold, nothing else
+		if ( 'index.php' === $hook && current_user_can( self::CAPABILITY ) ) {
+			wp_enqueue_style( 'w4os-admin', plugins_url( 'assets/admin.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/admin.css' ) );
+		}
 		if ( ! str_contains( $hook, 'w4os' ) ) {
 			return;
 		}
