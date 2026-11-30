@@ -55,3 +55,4 @@ if ( ! is_file( __DIR__ . '/vendor/autoload.php' ) ) {
 require_once __DIR__ . '/vendor/autoload.php';
 
 W4OS\WP\Plugin::boot( __FILE__ );
+register_deactivation_hook( __FILE__, array( W4OS\WP\Front\Helpers::class, 'unschedule' ) );
