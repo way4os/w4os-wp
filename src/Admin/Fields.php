@@ -390,9 +390,9 @@ final class Fields {
 	private static function pages( string $chosen, string $name, string $id, string $disabled, string $empty = '', bool $searchable = true ): string {
 		$options = '<option value="">' . esc_html( $empty ) . '</option>';
 		$found   = false;
-		// A page and its translations are one choice: the page in the language the admin is filtered on, else in the one of the site
-		// by default; what is kept is that page, each visitor is shown its own language
-		$language = \W4OS\WP\Languages::current() ?: \W4OS\WP\Languages::original();
+		// A page and its translations are one choice: the original page, in the language of the site by default (else the first
+		// language that has it); what is kept is that page, each visitor is shown its own language
+		$language = \W4OS\WP\Languages::original();
 		$pages    = \W4OS\WP\Languages::grouped( array_map( static fn ( $page ): int => (int) $page->ID, get_pages() ), $language );
 		$picked   = '' === $chosen ? 0 : \W4OS\WP\Languages::page( $chosen );
 		$picked   = $picked > 0 ? \W4OS\WP\Languages::standing( $picked, $language ) : 0;
