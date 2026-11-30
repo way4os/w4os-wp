@@ -79,7 +79,12 @@
 				open( link.dataset.w4osGroupLink );
 			}
 		} );
-		open( location.hash.replace( '#w4os-group-', '' ) );
+		// The address names a section, or a field: the section that field is in, then the field in view
+		var asked = location.hash.replace( '#w4os-group-', '' );
+		var field = location.hash.indexOf( '#w4os-field-' ) === 0 ? ( document.getElementById( location.hash.slice( 1 ) ) || form.querySelector( '[data-w4os-field="' + decodeURIComponent( location.hash.slice( 12 ) ) + '"]' ) ) : null;
+		var section = field && field.closest( '[data-w4os-group]' );
+		open( section ? section.dataset.w4osGroup : asked );
+		section && field.scrollIntoView && field.scrollIntoView( { block: 'center' } );
 	} );
 
 	// The address of a page: what the way chosen takes is shown, the rest hidden
