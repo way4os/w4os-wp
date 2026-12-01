@@ -67,6 +67,18 @@
                     "shasum": "23fae724e282fa25745aff82ca4d394748db7d8d"
                 }
             }
+        },
+        {
+            "type": "package",
+            "package": {
+                "name": "anyape/updatepulse-server-integration",
+                "version": "dev-main",
+                "source": {
+                    "type": "git",
+                    "url": "https://github.com/Anyape/updatepulse-server-integration.git",
+                    "reference": "60a01d96566019e5cb087a1f6899b77644d2693f"
+                }
+            }
         }
     ],
     "require": {
@@ -82,7 +94,14 @@
         }
     },
     "scripts": {
-        "test": "pest"
+        "test": "pest",
+        "sync-updater": "packaging/sync-updater",
+        "post-install-cmd": [
+            "@sync-updater"
+        ],
+        "post-update-cmd": [
+            "@sync-updater"
+        ]
     },
     "config": {
         "allow-plugins": {
@@ -99,6 +118,7 @@
     "require-dev": {
         "pestphp/pest": "^3.8",
         "magicoli/build-tools": "^0.2.0",
-        "brain/monkey": "^2.8"
+        "brain/monkey": "^2.8",
+        "anyape/updatepulse-server-integration": "dev-main"
     }
 }

@@ -32,3 +32,19 @@ describe('version of a build', function () {
         expect(stamped('2.9.5-beta-9+305.g4bf9a243', '3.0.0-dev'))->toBe('0|'.$source);
     });
 });
+
+describe('updates of the plugin', function () {
+    test('come from its own update server, as mum wires a package: never from wordpress.org', function () {
+        $root = dirname(__DIR__, 2);
+        $plugin = (string) file_get_contents($root.'/w4os.php');
+        $settings = json_decode((string) file_get_contents($root.'/updatepulse.json'), true);
+
+        expect($plugin)->toContain(' * Update URI:        https://packages.magiiic.com/', "require_once __DIR__ . '/lib/package-updater.php';", 'updatepulse_package_updater( __FILE__ )')
+            ->and($settings)->toBe(['server' => 'https://packages.magiiic.com'])
+            ->and($root.'/lib/updatepulse-updater/class-updatepulse-updater.php')->toBeFile()
+            ->and($root.'/lib/plugin-update-checker/plugin-update-checker.php')->toBeFile()
+            ->and(file_get_contents($root.'/lib/package-updater.php'))->toBe(file_get_contents($root.'/packaging/updater/package-updater.php'))
+            // The zip leaves none of it out
+            ->and((string) file_get_contents($root.'/.distignore'))->not->toContain('/lib', 'updatepulse.json');
+    });
+});

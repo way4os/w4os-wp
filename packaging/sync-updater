@@ -1,0 +1,21 @@
+#!/bin/sh
+#
+# Writes into lib/ what the plugin does not author: the updater of its update server and the two libraries upstream owns,
+# as mum's demo packages do (mum/lib/mum-demo-packages/dev/sync-examples). Run by composer on install and update.
+#
+#   packaging/updater/package-updater.php        ->  lib/package-updater.php
+#   vendor .../dummy-plugin/lib/plugin-update-checker  ->  lib/plugin-update-checker
+#   vendor .../dummy-plugin/lib/updatepulse-updater    ->  lib/updatepulse-updater
+
+set -u
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+UPSTREAM="$ROOT/vendor/anyape/updatepulse-server-integration"
+
+[ -d "$UPSTREAM/dummy-plugin/lib" ] || { echo "sync-updater: upstream's lib is missing, run composer install" >&2; exit 1; }
+mkdir -p "$ROOT/lib"
+cp "$ROOT/packaging/updater/package-updater.php" "$ROOT/lib/package-updater.php" || exit 1
+for library in plugin-update-checker updatepulse-updater; do
+	rm -rf "$ROOT/lib/$library"
+	cp -Rp "$UPSTREAM/dummy-plugin/lib/$library" "$ROOT/lib/" || exit 1
+done
+echo "sync-updater: lib/ written"

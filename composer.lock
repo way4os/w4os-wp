@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b614549e7cb4d8ce9d58e86d578db559",
+    "content-hash": "aa190b30036db8dc85969ce1fc143733",
     "packages": [
         {
             "name": "carbonphp/carbon-doctrine-types",
@@ -3421,7 +3421,7 @@
             "dist": {
                 "type": "path",
                 "url": "../opensim-engine",
-                "reference": "4f762ab48d5cfeff671b52239757882007a87653"
+                "reference": "afc53fd8144ed8050875f738bc2459f4ef526408"
             },
             "require": {
                 "egulias/email-validator": "^4.0",
@@ -3514,7 +3514,7 @@
             "dist": {
                 "type": "path",
                 "url": "../opensim-helpers",
-                "reference": "0b51ab01f188044ab6bb4992ff84521a10fa65bc"
+                "reference": "8d7827d525c55db4460200fd0a569fa77017ffc7"
             },
             "require": {
                 "ext-curl": "*",
@@ -3603,7 +3603,7 @@
             "dist": {
                 "type": "path",
                 "url": "../w4os-views",
-                "reference": "003d1a667c07556941acf916d3cb474e3eb61f19"
+                "reference": "ef15e4a98517b7cd18026054e90da672e8310c86"
             },
             "require": {
                 "ext-intl": "*",
@@ -3697,6 +3697,16 @@
                 "source": "https://github.com/antecedent/patchwork/tree/2.2.5"
             },
             "time": "2026-11-10T09:08:20+00:00"
+        },
+        {
+            "name": "anyape/updatepulse-server-integration",
+            "version": "dev-main",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Anyape/updatepulse-server-integration.git",
+                "reference": "60a01d96566019e5cb087a1f6899b77644d2693f"
+            },
+            "type": "library"
         },
         {
             "name": "brain/monkey",
@@ -7499,6 +7509,7 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
+        "anyape/updatepulse-server-integration": 20,
         "way4os/opensim-rest-php": 20,
         "way4os/w4os-engine": 20,
         "way4os/w4os-helpers": 20,

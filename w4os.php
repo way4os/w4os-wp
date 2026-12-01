@@ -6,6 +6,7 @@
  * Version:           3.0.0-dev
  * Requires at least: 6.5
  * Requires PHP:      8.2
+ * Update URI:        https://packages.magiiic.com/
  * Author:            Speculoos World
  * Author URI:        https://speculoos.world/
  * License:           AGPL-3.0-or-later
@@ -55,3 +56,10 @@ if ( ! is_file( __DIR__ . '/vendor/autoload.php' ) ) {
 require_once __DIR__ . '/vendor/autoload.php';
 
 W4OS\WP\Plugin::boot( __FILE__ );
+
+// Its updates come from its own update server (updatepulse.json), not from wordpress.org
+if ( file_exists( __DIR__ . '/lib/package-updater.php' ) ) {
+	require_once __DIR__ . '/lib/package-updater.php';
+
+	$w4os_updater = updatepulse_package_updater( __FILE__ );
+}
