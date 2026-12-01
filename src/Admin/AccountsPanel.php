@@ -35,19 +35,8 @@ final class AccountsPanel {
 			} elseif ( 'sync' === $asked ) {
 				$done = Scan::apply( Scan::run() );
 				Scan::run();
-				/* translators: 1: number of avatars linked, 2: number of links to avatars not found, kept */
-				Notices::add( 'success', sprintf( __( 'Links synchronized: %1$d added. %2$d links to avatars not found on the grid are kept; remove them one by one below if they are really gone.', 'w4os' ), $done['linked'], $done['missing'] ) );
-			} elseif ( 'release' === $asked && isset( $_POST['w4os_release'] ) ) {
-				$uuid = Links::uuid( sanitize_text_field( wp_unslash( $_POST['w4os_release'] ) ) );
-				$name = self::avatarName( $uuid );
-				if ( Scan::release( $uuid ) ) {
-					Scan::run();
-					/* translators: %s: the name or UUID of an avatar */
-					Notices::add( 'success', sprintf( __( 'Link to %s removed.', 'w4os' ), $name ) );
-				} else {
-					/* translators: %s: the name or UUID of an avatar */
-					Notices::add( 'warning', sprintf( __( 'Link to %s kept: the grid still has this avatar, or could not say.', 'w4os' ), $name ) );
-				}
+				/* translators: 1: number of avatars linked, 2: number of links removed */
+				Notices::add( 'success', sprintf( __( 'Links synchronized: %1$d added, %2$d removed.', 'w4os' ), $done['linked'], $done['removed'] ) );
 			}
 		} catch ( EngineException $e ) {
 			Notices::add( 'error', Texts::error( $e ) );
@@ -55,21 +44,6 @@ final class AccountsPanel {
 		Notices::keep();
 		wp_safe_redirect( remove_query_arg( 'settings-updated' ) );
 		exit;
-	}
-
-	/** The name an avatar had (kept by w4os 2.x with its owner), else its UUID. */
-	private static function avatarName( string $uuid ): string {
-		$owner = Links::owner( $uuid );
-		$name  = null === $owner ? '' : trim( (string) get_user_meta( $owner, 'w4os_firstname', true ) . ' ' . (string) get_user_meta( $owner, 'w4os_lastname', true ) );
-
-		return '' !== $name ? $name : $uuid;
-	}
-
-	/** The button that takes back the link to one avatar, in a form of its own. */
-	private static function releaseButton( string $uuid ): string {
-		return '<form method="post" class="w4os-accounts-release">' . wp_nonce_field( self::NONCE, '_wpnonce', true, false )
-			. '<input type="hidden" name="w4os_release" value="' . esc_attr( $uuid ) . '">'
-			. '<button class="button" name="w4os_accounts" value="release">' . esc_html__( 'Remove this link', 'w4os' ) . '</button></form>';
 	}
 
 	/** A user of the site, as a link to its account. */
@@ -130,9 +104,9 @@ final class AccountsPanel {
 			array_map( static fn ( array $row ): array => array( esc_html( (string) $row['name'] ), esc_html( (string) $row['email'] ), self::user( (int) $row['user'] ) ), $found['proposed'] )
 		);
 		self::listed(
-			__( 'Links to avatars not found on the grid (kept until removed one by one)', 'w4os' ),
-			array( __( 'Avatar', 'w4os' ), __( 'Avatar UUID', 'w4os' ), __( 'Account', 'w4os' ), '' ),
-			array_map( static fn ( array $row ): array => array( esc_html( self::avatarName( (string) $row['uuid'] ) ), '<code>' . esc_html( (string) $row['uuid'] ) . '</code>', self::user( (int) $row['user'] ), self::releaseButton( (string) $row['uuid'] ) ), $found['missing'] )
+			__( 'Links to avatars no longer on the grid', 'w4os' ),
+			array( __( 'Avatar UUID', 'w4os' ), __( 'Account', 'w4os' ) ),
+			array_map( static fn ( array $row ): array => array( '<code>' . esc_html( (string) $row['uuid'] ) . '</code>', self::user( (int) $row['user'] ) ), $found['missing'] )
 		);
 		self::listed(
 			__( 'Avatars claimed by a second account in w4os 2.x', 'w4os' ),
