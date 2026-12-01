@@ -92,3 +92,56 @@ describe('check of the links against the grid', function () {
             ->and($found['proposed'])->toBe([]);
     });
 });
+
+/** A site on the engine API of a grid that lists no avatar and answers 404 for each one asked, but $there. */
+function grid_without_avatars(array $there = []): void
+{
+    site_options(['w4os_connection' => ['engine' => 'remote', 'api_url' => 'https://grid.test/api', 'grid' => 'test'], 'w4os_secrets' => ['api_key' => 'secret-key']]);
+    Brain\Monkey\Functions\when('is_wp_error')->justReturn(false);
+    Brain\Monkey\Functions\when('wp_remote_retrieve_headers')->justReturn([]);
+    Brain\Monkey\Functions\when('wp_remote_request')->alias(function (string $url) use ($there) {
+        if (preg_match('#/avatars/([0-9a-f-]{36})#', $url, $m)) {
+            return in_array($m[1], $there, true)
+                ? ['code' => 200, 'body' => json_encode(['data' => ['type' => 'avatars', 'id' => $m[1], 'attributes' => ['name' => 'Still There']]])]
+                : ['code' => 404, 'body' => json_encode(['errors' => [['status' => '404', 'title' => 'Not Found']]])];
+        }
+
+        return ['code' => 200, 'body' => json_encode(['data' => [], 'meta' => ['total' => 0]])];
+    });
+    Brain\Monkey\Functions\when('wp_remote_retrieve_response_code')->alias(fn ($answer) => $answer['code']);
+    Brain\Monkey\Functions\when('wp_remote_retrieve_body')->alias(fn ($answer) => $answer['body']);
+    Brain\Monkey\Functions\when('get_user_by')->justReturn(false);
+    Brain\Monkey\Functions\when('update_option')->justReturn(true);
+    W4OS\WP\Connection::reset();
+}
+
+describe('links never taken back by a sync', function () {
+    test('a grid that answers 404 for every avatar keeps every link after a sync: the links are only told missing', function () {
+        grid_without_avatars();
+        Links::add(7, ADA, Links::IMPORTED);
+        Links::add(8, BOB, Links::IMPORTED);
+        $done = W4OS\WP\Users\Scan::sync();
+
+        expect(Links::owner(ADA))->toBe(7)->and(Links::owner(BOB))->toBe(8)
+            ->and($done)->toBe(['linked' => 0, 'missing' => 2]);
+    });
+
+    test('nor when a manager applies a check that lists them missing', function () {
+        grid_without_avatars();
+        Links::add(7, ADA, Links::IMPORTED);
+        $done = W4OS\WP\Users\Scan::apply(['proposed' => [], 'missing' => [['uuid' => ADA, 'user' => 7]]]);
+
+        expect(Links::owner(ADA))->toBe(7)->and($done)->toBe(['linked' => 0, 'missing' => 1]);
+    });
+
+    test('a manager takes one back by hand, only once the grid says that avatar is not there', function () {
+        grid_without_avatars([BOB]);
+        Links::add(7, ADA, Links::IMPORTED);
+        Links::add(8, BOB, Links::IMPORTED);
+
+        expect(W4OS\WP\Users\Scan::release(ADA))->toBeTrue()
+            ->and(Links::owner(ADA))->toBeNull()
+            ->and(W4OS\WP\Users\Scan::release(BOB))->toBeFalse()
+            ->and(Links::owner(BOB))->toBe(8);
+    });
+});

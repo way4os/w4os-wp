@@ -9,7 +9,8 @@ use W4OS\WP\Connection;
 /**
  * The check of the links between the users of the site and the avatars of the grid: what does not match is listed, nothing is
  * changed until a manager asks (or the site is set to do it by itself). An avatar nobody owns is proposed to the user that has
- * its email; the email only fills that gap, the link itself is by UUID.
+ * its email; the email only fills that gap, the link itself is by UUID. A link to an avatar not found is never taken back by a
+ * check: only by a manager, for that avatar.
  */
 final class Scan {
 
@@ -185,28 +186,40 @@ final class Scan {
 	}
 
 	/**
-	 * Applies a check: each avatar proposed is given to its user, each link to an avatar gone is taken back.
+	 * Applies a check: each avatar proposed is given to its user. A link to an avatar the grid did not find is only told, never
+	 * taken back: a grid that answers wrong (another grid, one being rebuilt) would otherwise wipe the links of the site. A
+	 * manager takes one back by hand (release()).
 	 *
 	 * @param array<string,mixed> $found
-	 * @return array{linked: int, removed: int}
+	 * @return array{linked: int, missing: int}
 	 */
 	public static function apply( array $found ): array {
-		$done = array(
-			'linked'  => 0,
-			'removed' => 0,
-		);
+		$linked = 0;
 		foreach ( (array) ( $found['proposed'] ?? array() ) as $avatar ) {
-			$done['linked'] += (int) SignIn::link( (int) $avatar['user'], (array) $avatar, Links::BY_EMAIL );
-		}
-		foreach ( (array) ( $found['missing'] ?? array() ) as $link ) {
-			SignIn::unlink( (string) $link['uuid'] );
-			++$done['removed'];
+			$linked += (int) SignIn::link( (int) $avatar['user'], (array) $avatar, Links::BY_EMAIL );
 		}
 
-		return $done;
+		return array(
+			'linked'  => $linked,
+			'missing' => count( (array) ( $found['missing'] ?? array() ) ),
+		);
 	}
 
-	/** The check made and applied in one go: the daily event, and the button of a manager. */
+	/**
+	 * Takes back the link to one avatar, as a manager asks for that avatar: only once the grid says it has not got it.
+	 *
+	 * @return bool whether the link was taken back
+	 */
+	public static function release( string $uuid ): bool {
+		if ( null === Links::owner( $uuid ) || ! self::gone( Links::uuid( $uuid ) ) ) {
+			return false;
+		}
+		SignIn::unlink( $uuid );
+
+		return true;
+	}
+
+	/** The check made and applied in one go (links added, none taken back): the daily event, and the button of a manager. */
 	public static function sync(): array {
 		try {
 			$done = self::apply( self::run() );
@@ -218,7 +231,7 @@ final class Scan {
 
 			return array(
 				'linked'  => 0,
-				'removed' => 0,
+				'missing' => 0,
 			);
 		}
 	}
