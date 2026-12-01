@@ -30,7 +30,8 @@ if [[ -n $zip ]]; then
 	uploads=$(wp eval 'echo wp_upload_dir()["basedir"];')
 	wp eval 'file_put_contents(wp_upload_dir()["basedir"]."/'"$name"'", file_get_contents("php://stdin"));' <"$zip"
 	wp plugin install "$uploads/$name" --force --activate
-	wp eval 'unlink(wp_upload_dir()["basedir"]."/'"$name"'");'
+	# Without plugins, so that a plugin that breaks the site never leaves the zip behind
+	wp eval --skip-plugins --skip-themes 'unlink(wp_upload_dir()["basedir"]."/'"$name"'");'
 fi
 
 [[ $(wp config get WP_DEBUG 2>/dev/null) == 1 && $(wp config get WP_DEBUG_LOG 2>/dev/null) == 1 ]] ||
