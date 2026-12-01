@@ -881,3 +881,19 @@ describe('groups of a form on the site', function () {
             ->and($html)->toContain('<h2 class="title">')->not->toContain('w4os-groups', 'subsubsub', ' |</li>', 'data-w4os-group-link');
     });
 });
+
+describe('plugin on the Plugins page', function () {
+    test('its first link is its settings: the grid settings once connected, where it connects otherwise', function () {
+        Functions\when('admin_url')->alias(fn ($path = '') => 'https://site.test/wp-admin/'.$path);
+        connected_site();
+        $links = W4OS\WP\Admin\Pages::settingsLink(['deactivate' => '<a href="#">Deactivate</a>']);
+
+        expect(array_keys($links))->toBe(['settings', 'deactivate'])
+            ->and($links['settings'])->toContain('page=w4os-grid', '>Settings</a>')->not->toContain('tab=');
+
+        site_options([]);
+        W4OS\WP\Connection::reset();
+        W4OS\WP\Admin\Layout::reset();
+        expect(W4OS\WP\Admin\Pages::settingsLink([])['settings'])->toContain('href="'.W4OS\WP\Admin\OwnSettings::url().'"');
+    });
+});

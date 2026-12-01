@@ -23,11 +23,25 @@ final class Pages {
 	/** @var array<string,ListTable> the lists of its own the page of an item shows, by type */
 	private static array $owned = array();
 
+	/**
+	 * On the Plugins page, first of its links: its settings, in the words of WordPress. The grid's own settings (Grid Info),
+	 * or where the site is connected to its grid while it is not.
+	 *
+	 * @param array<string,string> $links
+	 * @return array<string,string>
+	 */
+	public static function settingsLink( $links ) {
+		$to = Connection::get()->configured() ? Routes::admin( 'w4os-grid' ) : OwnSettings::url();
+
+		return array( 'settings' => '<a href="' . esc_url( $to ) . '">' . esc_html__( 'Settings' ) . '</a>' ) + (array) $links; // phpcs:ignore WordPress.WP.I18n.MissingArgDomain -- the words of WordPress
+	}
+
 	public static function register(): void {
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 		add_action( 'admin_notices', array( self::class, 'notices' ) );
 		add_action( 'wp_dashboard_setup', array( Dashboard::class, 'widgets' ) );
+		add_filter( 'plugin_action_links_' . plugin_basename( W4OS_PLUGIN_FILE ), array( self::class, 'settingsLink' ) );
 		add_filter( 'set-screen-option', static fn ( $keep, $option, $value ) => 'w4os_per_page' === $option ? (int) $value : $keep, 10, 3 );
 	}
 
