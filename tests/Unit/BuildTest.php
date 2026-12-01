@@ -39,7 +39,7 @@ describe('updates of the plugin', function () {
         $plugin = (string) file_get_contents($root.'/w4os.php');
         $settings = json_decode((string) file_get_contents($root.'/updatepulse.json'), true);
 
-        expect($plugin)->toContain(' * Update URI:        https://packages.magiiic.com/', "require_once __DIR__ . '/lib/package-updater.php';", 'updatepulse_package_updater( __FILE__ )')
+        expect($plugin)->toContain(' * Update URI:        https://packages.magiiic.com/', "require_once __DIR__ . '/lib/package-updater.php';", 'w4os_updater( __FILE__ )', 'return updatepulse_package_updater( $file );', 'new WP_Filesystem_Direct( null )', '$wp_filesystem = $kept;')
             ->and($settings)->toBe(['server' => 'https://packages.magiiic.com'])
             ->and($root.'/lib/updatepulse-updater/class-updatepulse-updater.php')->toBeFile()
             ->and($root.'/lib/plugin-update-checker/plugin-update-checker.php')->toBeFile()
