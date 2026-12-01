@@ -18,9 +18,7 @@ final class Updates {
 	);
 
 	/**
-	 * Starts the updater of the plugin, null when it cannot start. It reads its settings through WordPress' file access, which
-	 * another plugin may have set up before it with a method that cannot read here (FTP without credentials, for wp-cli run by
-	 * another user): it then reads them directly, as WordPress does on this server.
+	 * Starts the updater of the plugin, null when it cannot start: an optional part, never a failure of the site.
 	 *
 	 * @param string         $file the main file of the plugin
 	 * @param callable|null  $wire what wires the updater (the one of lib/package-updater.php when not given)
@@ -40,34 +38,14 @@ final class Updates {
 		require_once $dir . '/lib/package-updater.php';
 		$wire ??= 'updatepulse_package_updater';
 		try {
-			$updater = $wire( $file );
-		} catch ( \Throwable $e ) {
-			$updater = self::direct( $wire, $file, $e );
-		}
-		null === $updater || self::$state['status'] = 'ok';
+			$updater                = $wire( $file );
+			self::$state['status'] = 'ok';
 
-		return $updater;
-	}
-
-	/** The updater started again with WordPress' direct file access; null, its failure kept, when it cannot start either. */
-	private static function direct( callable $wire, string $file, \Throwable $first ): ?object {
-		self::$state = array_merge( self::$state, array( 'status' => 'failed', 'message' => $first->getMessage() ) );
-		if ( ! defined( 'ABSPATH' ) || ! is_readable( ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php' ) ) {
-			return null;
-		}
-		global $wp_filesystem;
-		$kept = $wp_filesystem;
-		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
-		$wp_filesystem = new \WP_Filesystem_Direct( null ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- given back below
-		try {
-			return $wire( $file );
+			return $updater;
 		} catch ( \Throwable $e ) {
-			self::$state['message'] = $e->getMessage();
+			self::$state = array_merge( self::$state, array( 'status' => 'failed', 'message' => $e->getMessage() ) );
 
 			return null;
-		} finally {
-			$wp_filesystem = $kept; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- given back
 		}
 	}
 
