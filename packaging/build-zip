@@ -8,8 +8,8 @@ tools=vendor/magicoli/build-tools
 eval "$("$tools/libexec/version")"
 rm -rf build/zip/w4os-wp
 "$tools/libexec/stage" build/zip/w4os-wp zip
-# The plugin says the version of this build, the source the one in progress
-packaging/stamp-version build/zip/w4os-wp/w4os.php "$VERSION" "$(tr -d '[:space:]' <.version)"
+# The plugin says the version of this build, the source the one in progress; the zip is named after the plugin's
+VERSION=$(packaging/stamp-version build/zip/w4os-wp/w4os.php "$VERSION" "$(tr -d '[:space:]' <.version)")
 mkdir -p dist
 rm -f "dist/w4os-wp-$VERSION.zip"
 (cd build/zip && zip -qr "$OLDPWD/dist/w4os-wp-$VERSION.zip" w4os-wp)

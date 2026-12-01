@@ -73,7 +73,9 @@ vendor/bin/build-tools build zip
 
 `dist/w4os-wp-<version>.zip`, from the last commit, with its `vendor` folder: what WordPress installs. Its folder is `w4os-wp`, the slug
 of the plugin (`packaging/build-zip`), which is also its package id on its update server (packages.magiiic.com, named in
-`updatepulse.json`).
+`updatepulse.json`). `<version>` is the one the plugin says (its header and `W4OS_VERSION`): the last version tag with the commits
+since, or, while that tag is of a former series, the version in progress (`.version`) with the commits since, e.g.
+`3.0.0-dev+318.g7c1d5c04`.
 
 ## Options
 
