@@ -122,11 +122,11 @@ describe('shortcodes', function () {
         Shortcodes::shared();
 
         expect([count($queued['css']), count($queued['js'])])->toBe([count(Shortcodes::viewFiles()['css']), count(Shortcodes::viewFiles()['js'])])
-            ->and($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/css/list.css')
-            ->and($queued['js'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/js/list-detail.js')
+            ->and($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os-wp/vendor/way4os/w4os-views/assets/css/list.css')
+            ->and($queued['js'])->toContain('https://site.test/wp-content/plugins/w4os-wp/vendor/way4os/w4os-views/assets/js/list-detail.js')
             ->and(implode(' ', $queued['css']))->toContain('views.css', 'views.web.css')->not->toContain('viewer')
-            ->and($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/css/tp-link.css')
-            ->and($queued['js'])->toContain('https://site.test/wp-content/plugins/w4os/vendor/way4os/w4os-views/assets/js/tp-link.js')
+            ->and($queued['css'])->toContain('https://site.test/wp-content/plugins/w4os-wp/vendor/way4os/w4os-views/assets/css/tp-link.css')
+            ->and($queued['js'])->toContain('https://site.test/wp-content/plugins/w4os-wp/vendor/way4os/w4os-views/assets/js/tp-link.js')
             ->and(dirname(__DIR__, 2).'/vendor/way4os/w4os-views/assets/js/tp-link.js')->toBeFile();
     });
 

@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# The zip WordPress installs: its folder is the slug of the plugin (w4os), whatever the repository is called.
+# The zip WordPress installs: its folder is the slug of the plugin, w4os-wp (the name of the repository and of the composer
+# package), which is also its package id on its update server.
 
 set -e
 cd "$(dirname "$0")/.."
 tools=vendor/magicoli/build-tools
 eval "$("$tools/libexec/version")"
-rm -rf build/zip/w4os
-"$tools/libexec/stage" build/zip/w4os zip
+rm -rf build/zip/w4os-wp
+"$tools/libexec/stage" build/zip/w4os-wp zip
 # The plugin says the version of this build, the source the one in progress
-packaging/stamp-version build/zip/w4os/w4os.php "$VERSION" "$(tr -d '[:space:]' <.version)"
+packaging/stamp-version build/zip/w4os-wp/w4os.php "$VERSION" "$(tr -d '[:space:]' <.version)"
 mkdir -p dist
-rm -f "dist/w4os-$VERSION.zip"
-(cd build/zip && zip -qr "$OLDPWD/dist/w4os-$VERSION.zip" w4os)
-echo "dist/w4os-$VERSION.zip"
+rm -f "dist/w4os-wp-$VERSION.zip"
+(cd build/zip && zip -qr "$OLDPWD/dist/w4os-wp-$VERSION.zip" w4os-wp)
+echo "dist/w4os-wp-$VERSION.zip"

@@ -44,7 +44,7 @@ shortcodes and blocks, what it keeps of a 2.x site. No WordPress is started.
 On a test WordPress (never a live site), the admin pages are walked for PHP notices and errors, in the pages and in the debug log:
 
 ```bash
-WP="wp --path=/var/www/site" URL=https://site.test dev/check-admin.sh --zip dist/w4os-<version>.zip
+WP="wp --path=/var/www/site" URL=https://site.test dev/check-admin.sh --zip dist/w4os-wp-<version>.zip
 ```
 
 The registration of an avatar is played there too, with and without an account of WordPress of that name or email, where
@@ -63,7 +63,7 @@ WP="wp --path=/var/www/site" URL=https://site.test dev/check-pages.py [PATH...]
 ```
 
 
-`dev/sync.sh host:path/to/plugins/w4os` copies the working files to a test site that has the zip installed.
+`dev/sync.sh host:path/to/plugins/w4os-wp` copies the working files to a test site that has the zip installed.
 
 ## Build
 
@@ -71,8 +71,9 @@ WP="wp --path=/var/www/site" URL=https://site.test dev/check-pages.py [PATH...]
 vendor/bin/build-tools build zip
 ```
 
-`dist/w4os-<version>.zip`, from the last commit, with its `vendor` folder: what WordPress installs. Its folder is `w4os`, the slug
-of the plugin (`packaging/build-zip`).
+`dist/w4os-wp-<version>.zip`, from the last commit, with its `vendor` folder: what WordPress installs. Its folder is `w4os-wp`, the slug
+of the plugin (`packaging/build-zip`), which is also its package id on its update server (packages.magiiic.com, named in
+`updatepulse.json`).
 
 ## Options
 

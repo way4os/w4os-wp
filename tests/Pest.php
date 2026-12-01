@@ -30,7 +30,7 @@ uses()->beforeEach(function () {
         'number_format_i18n' => fn ($number) => (string) $number,
         'wp_unslash' => fn ($value) => $value,
         'sanitize_title' => fn ($value) => strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', $value)),
-        'plugins_url' => fn ($path = '', $plugin = '') => 'https://site.test/wp-content/plugins/w4os/'.ltrim($path, '/'),
+        'plugins_url' => fn ($path = '', $plugin = '') => 'https://site.test/wp-content/plugins/w4os-wp/'.ltrim($path, '/'),
         'home_url' => fn ($path = '') => 'https://site.test'.$path,
         'site_url' => fn ($path = '') => 'https://site.test/'.ltrim((string) $path, '/'),
         'wp_register_style' => fn () => true,

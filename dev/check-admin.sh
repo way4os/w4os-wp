@@ -2,7 +2,7 @@
 # Walks the admin pages of the plugin on a test WordPress and fails on a PHP notice, warning or error, in the page or in the debug
 # log. Optionally installs a release zip first. Never on a live site: it makes an administrator of its own (w4os-check).
 #
-#   WP="wp --path=/var/www/site" URL=https://site.test dev/check-admin.sh [--zip dist/w4os-<version>.zip] [--out DIR] [PAGE...]
+#   WP="wp --path=/var/www/site" URL=https://site.test dev/check-admin.sh [--zip dist/w4os-wp-<version>.zip] [--out DIR] [PAGE...]
 #
 # WP is the WP-CLI command of the site (a container: WP="podman exec -u www-data NAME wp --path=w"), URL the address of WordPress
 # (where wp-admin is). The site must log its errors (WP_DEBUG and WP_DEBUG_LOG on). With --out, the HTML of each page is kept.

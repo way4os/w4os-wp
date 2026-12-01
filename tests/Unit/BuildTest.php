@@ -44,6 +44,9 @@ describe('updates of the plugin', function () {
             ->and($root.'/lib/updatepulse-updater/class-updatepulse-updater.php')->toBeFile()
             ->and($root.'/lib/plugin-update-checker/plugin-update-checker.php')->toBeFile()
             ->and(file_get_contents($root.'/lib/package-updater.php'))->toBe(file_get_contents($root.'/packaging/updater/package-updater.php'))
+            // Its folder is the package id the updater sends: w4os-wp, the name of the repository and of the composer package
+            ->and((string) file_get_contents($root.'/packaging/build-zip'))->toContain('"$tools/libexec/stage" build/zip/w4os-wp zip', 'w4os-wp-$VERSION.zip" w4os-wp)')
+            ->and(json_decode((string) file_get_contents($root.'/composer.json'), true)['name'])->toBe('way4os/w4os-wp')
             // The zip leaves none of it out
             ->and((string) file_get_contents($root.'/.distignore'))->not->toContain('/lib', 'updatepulse.json');
     });
