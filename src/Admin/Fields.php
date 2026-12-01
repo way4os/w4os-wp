@@ -43,11 +43,14 @@ final class Fields {
 			$groups[ (string) ( $field['group'] ?? '' ) ][] = $item && ! $editable ? self::shown( $field, $view ) : self::row( $field, $view, $editable, $fixed[ $name ] ?? null, $bases, $scope, $locked[ $name ] ?? null );
 		}
 		$titles   = array_column( (array) ( $view->form['groups'] ?? array() ), 'label', 'name' );
+		$helps    = array_column( (array) ( $view->form['groups'] ?? array() ), 'description', 'name' );
 		$sections = array();
 		foreach ( $groups as $group => $rows ) {
 			$sections[ (string) $group ] = array(
 				'label' => isset( $titles[ $group ] ) ? Texts::t( (string) $titles[ $group ] ) : '',
-				'html'  => '<table class="form-table w4os-form" role="presentation"><tbody>' . implode( '', $rows ) . '</tbody></table>',
+				// What the fields of the group are, said once above them
+				'html'  => ( isset( $helps[ $group ] ) ? '<p class="description w4os-group-help">' . esc_html( Texts::t( (string) $helps[ $group ] ) ) . '</p>' : '' )
+					. '<table class="form-table w4os-form" role="presentation"><tbody>' . implode( '', $rows ) . '</tbody></table>',
 			);
 		}
 
@@ -601,11 +604,32 @@ final class Fields {
 	}
 
 	/**
-	 * What an empty field shows: its default as it is, an example said as one, else a text of the catalog.
+	 * A form whose fields show, when left empty, what the engine says they are for this grid (`meta.placeholders` of its page: the
+	 * login URI for the addresses of the login).
+	 *
+	 * @param array<string,mixed>  $form
+	 * @param array<string,string> $placeholders by field
+	 * @return array<string,mixed>
+	 */
+	public static function withPlaceholders( array $form, array $placeholders ): array {
+		foreach ( (array) ( $form['fields'] ?? array() ) as $i => $field ) {
+			$name = (string) ( $field['name'] ?? '' );
+			isset( $placeholders[ $name ] ) && is_scalar( $placeholders[ $name ] ) && $form['fields'][ $i ]['placeholderValue'] = (string) $placeholders[ $name ];
+		}
+
+		return $form;
+	}
+
+	/**
+	 * What an empty field shows: what the engine says it is for this grid, its default as it is, an example said as one, else a
+	 * text of the catalog.
 	 *
 	 * @param array<string,mixed> $field
 	 */
 	private static function placeholder( array $field ): ?string {
+		if ( isset( $field['placeholderValue'] ) ) {
+			return (string) $field['placeholderValue'];
+		}
 		if ( isset( $field['default'] ) && is_scalar( $field['default'] ) && ! is_bool( $field['default'] ) ) {
 			return (string) $field['default'];
 		}

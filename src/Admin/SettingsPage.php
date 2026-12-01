@@ -30,8 +30,8 @@ final class SettingsPage {
 		if ( null === $described || ! Access::allows( $described['read'] ) ) {
 			return null;
 		}
-		$described = \W4OS\Views\Contract::partForm( $described, $part );
 		$page      = Connection::get()->engine()->settingsPage( $group );
+		$described = Fields::withPlaceholders( \W4OS\Views\Contract::partForm( $described, $part ), (array) ( $page['meta']['placeholders'] ?? array() ) );
 
 		return array(
 			'described' => $described,

@@ -329,13 +329,15 @@ final class Pages {
 			$ways .= sprintf( '<label><input type="radio" name="w4os_choice" value="%s"%s> %s</label> ', esc_attr( (string) $choice['name'] ), empty( $choice['default'] ) ? '' : ' checked', esc_html( Texts::t( (string) ( $choice['label'] ?? $choice['name'] ) ) ) );
 		}
 
+		// One line above the ways says what they do; the button names what restarts (a simulator by its name: its labelParams)
 		return sprintf(
-			'<form method="post" class="w4os-notice-action"><input type="hidden" name="w4os_notice" value="%s">%s<p>%s<button type="submit" class="button"%s>%s</button></p></form>',
+			'<form method="post" class="w4os-notice-action"><input type="hidden" name="w4os_notice" value="%s">%s%s<p>%s<button type="submit" class="button"%s>%s</button></p></form>',
 			esc_attr( (string) ( $notice['code'] ?? '' ) ),
 			wp_nonce_field( self::NOTICE_NONCE, '_wpnonce', true, false ),
+			'' === $ways || ! isset( $action['choicesHelp'] ) ? '' : '<p class="w4os-choices-help">' . esc_html( Texts::t( (string) $action['choicesHelp'] ) ) . '</p>',
 			$ways,
 			isset( $action['ask'] ) ? ' data-w4os-ask="' . esc_attr( Texts::t( (string) $action['ask'] ) ) . '"' : '',
-			esc_html( Texts::t( (string) ( $action['label'] ?? 'action_restart' ) ) )
+			esc_html( Texts::t( (string) ( $action['label'] ?? 'action_restart' ), array_map( 'strval', (array) ( $action['labelParams'] ?? array() ) ) ) )
 		);
 	}
 

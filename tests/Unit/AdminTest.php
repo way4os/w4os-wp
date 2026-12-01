@@ -289,6 +289,22 @@ describe('ways of a restart', function () {
             ->and(W4OS\Views\Notice::request($action, 'anything')['data']['attributes']['now'])->toBeFalse()
             ->and(Pages::noticeButton(['code' => 'restart-robust', 'action' => ['choices' => []] + $action]))->not->toContain('w4os_choice');
     });
+
+    test('one line above the ways says what they do; the button names what restarts (its labelParams)', function () {
+        Functions\when('is_user_logged_in')->justReturn(true);
+        Functions\when('current_user_can')->justReturn(true);
+        Functions\when('wp_nonce_field')->justReturn('');
+        $action = ['label' => 'action_restart_named', 'labelParams' => ['Alpha <1>'], 'method' => 'POST', 'path' => '/instances/{name}/restart', 'name' => 'alpha', 'attributes' => [],
+            'access' => ['level' => 200, 'self' => false], 'choicesHelp' => 'restart_choices_help',
+            'choices' => [['name' => 'wait', 'label' => 'restart_choice_wait', 'attributes' => ['now' => false], 'default' => true], ['name' => 'now', 'label' => 'restart_choice_now', 'attributes' => ['now' => true]]]];
+        $html = Pages::noticeButton(['code' => 'restart-simulator', 'action' => $action]);
+
+        expect($html)->toContain('<p class="w4os-choices-help">'.esc_html(Texts::t('restart_choices_help')).'</p>', '>'.esc_html(Texts::t('action_restart_named', ['Alpha <1>'])).'</button>')
+            ->and(Texts::t('action_restart_named', ['Alpha']))->toContain('Alpha')
+            ->and(strpos($html, 'w4os-choices-help'))->toBeLessThan(strpos($html, 'w4os_choice'))
+            // No ways, no line for them
+            ->and(Pages::noticeButton(['code' => 'restart-simulator', 'action' => ['choices' => []] + $action]))->not->toContain('w4os-choices-help');
+    });
 });
 
 describe('own avatar form', function () {
@@ -652,6 +668,31 @@ describe('address that says what it is for', function () {
         expect(array_keys(W4OS\WP\Feeds::offered()))->toBe(['https://site.test/category/5/feed/', 'https://site.test/feed/', 'https://site.test/category/6/feed/'])
             ->and($html)->toContain('type="url"', 'value="https://other.test/feed"', 'list="w4os-field-gridStatusRss-feeds"', '<option value="https://site.test/category/5/feed/" label="Grid Status">');
     });
+});
+
+describe('a section of the settings of the grid', function () {
+    test('says once above its fields what they are (the description of its group), none on each field', function () {
+        connected_site();
+        $form = Contract::partForm((array) contract()->settingsOf('grid'), ['kind' => 'settings', 'group' => 'grid', 'sections' => ['login']]);
+        [, $sections] = Fields::sections(FormView::of($form, [], null, true, 250));
+        $html = $sections['login']['html'];
+
+        expect(array_keys($sections))->toBe(['login'])
+            ->and($sections['login']['label'])->toBe(Texts::t('group_login_service'))
+            ->and($html)->toStartWith('<p class="description w4os-group-help">'.esc_html(Texts::t('login_service_help')).'</p>')
+            ->and(substr_count($html, 'w4os-group-help'))->toBe(1)
+            ->and($html)->toContain('name="w4os[srvHomeUri]"', 'name="w4os[srvGroupsServerUri]"');
+
+        return $form;
+    });
+
+    test('shows in a field left empty what it is then, as the engine says it (meta.placeholders: the login URI)', function (array $form) {
+        connected_site();
+        [, $sections] = Fields::sections(FormView::of(Fields::withPlaceholders($form, ['srvHomeUri' => 'http://grid.example.org:8002']), [], null, true, 250));
+
+        expect($sections['login']['html'])->toMatch('/<input[^>]*name="w4os\[srvHomeUri\]"[^>]*placeholder="http:\/\/grid.example.org:8002"|placeholder="http:\/\/grid.example.org:8002"[^>]*name="w4os\[srvHomeUri\]"/')
+            ->and(substr_count($sections['login']['html'], 'grid.example.org'))->toBe(1);
+    })->depends('says once above its fields what they are (the description of its group), none on each field');
 });
 
 describe('locked setting', function () {
