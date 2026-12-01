@@ -398,6 +398,7 @@ final class Pages {
 			Notices::without( array_column( self::standing(), 'code' ) );
 			echo Notices::take(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Notices
 			echo self::engineNotices(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by engineNotices()
+			echo \W4OS\WP\Updates::notice(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Updates
 			// The notices the contract gives its dashboard, on that page
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a page is read
 			$slug  = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';

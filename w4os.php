@@ -58,32 +58,4 @@ require_once __DIR__ . '/vendor/autoload.php';
 W4OS\WP\Plugin::boot( __FILE__ );
 
 // Its updates come from its own update server (updatepulse.json), not from wordpress.org
-if ( file_exists( __DIR__ . '/lib/package-updater.php' ) ) {
-	require_once __DIR__ . '/lib/package-updater.php';
-
-	$w4os_updater = w4os_updater( __FILE__ );
-}
-
-/**
- * The updater of the plugin, null when it cannot start: never a failure of the site. It reads its settings through WordPress'
- * file access, which another plugin may have set up before it with a method that cannot read here (FTP without credentials,
- * for wp-cli run by another user): it then reads them directly, as WordPress does on this server.
- */
-function w4os_updater( string $file ): ?object {
-	try {
-		return updatepulse_package_updater( $file );
-	} catch ( \Throwable ) {
-		global $wp_filesystem;
-		$kept = $wp_filesystem;
-		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-base.php';
-		require_once ABSPATH . 'wp-admin/includes/class-wp-filesystem-direct.php';
-		$wp_filesystem = new WP_Filesystem_Direct( null );
-		try {
-			return updatepulse_package_updater( $file );
-		} catch ( \Throwable ) {
-			return null;
-		} finally {
-			$wp_filesystem = $kept;
-		}
-	}
-}
+$w4os_updater = W4OS\WP\Updates::start( __FILE__ );
