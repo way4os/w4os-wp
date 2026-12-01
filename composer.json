@@ -95,7 +95,7 @@
     },
     "scripts": {
         "test": "pest",
-        "sync-updater": "packaging/sync-updater",
+        "sync-updater": "[ ! -x packaging/sync-updater ] || packaging/sync-updater",
         "post-install-cmd": [
             "@sync-updater"
         ],
