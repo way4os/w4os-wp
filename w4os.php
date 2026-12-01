@@ -58,4 +58,8 @@ require_once __DIR__ . '/vendor/autoload.php';
 W4OS\WP\Plugin::boot( __FILE__ );
 
 // Its updates come from its own update server (updatepulse.json), not from wordpress.org
-$w4os_updater = W4OS\WP\Updates::start( __FILE__ );
+if ( file_exists( plugin_dir_path( __FILE__ ) . 'lib/package-updater.php' ) ) {
+	require_once plugin_dir_path( __FILE__ ) . 'lib/package-updater.php';
+
+	$w4os_updater = updatepulse_package_updater( __FILE__ );
+}

@@ -7,7 +7,6 @@ use W4OS\Views\HealthReport;
 use W4OS\WP\Connection;
 use W4OS\WP\Notices;
 use W4OS\WP\Texts;
-use W4OS\WP\Updates;
 
 /**
  * The report of the health of the grid as the engine checks it, read with the shared HealthReport (counts, titles): its sections one under the other (a file of the grid and its
@@ -53,7 +52,6 @@ final class HealthPage {
 			$health = Connection::get()->engine()->health();
 		} catch ( EngineException $e ) {
 			printf( '<div class="notice notice-error inline"><p>%s</p></div>', esc_html( Texts::error( $e ) ) );
-			echo self::updates( array() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by updates()
 
 			return;
 		}
@@ -90,36 +88,6 @@ final class HealthPage {
 			}
 			echo '</tbody></table></details>';
 		}
-		echo self::updates( array_values( (array) ( $health['columns'] ?? array() ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by updates()
-	}
-
-	/**
-	 * The group of the plugin's own updates (Updates::row()), in the columns of the report, or its own when the engine gave none.
-	 *
-	 * @param list<array<string,mixed>> $columns
-	 */
-	public static function updates( array $columns ): string {
-		$columns = array() === $columns ? array(
-			array( 'name' => 'what' ),
-			array( 'name' => 'value' ),
-			array( 'name' => 'answer' ),
-		) : $columns;
-		$row     = Updates::row();
-		$heads   = '';
-		foreach ( $columns as $column ) {
-			$heads .= '<th scope="col">' . esc_html( isset( $column['label'] ) ? Texts::t( (string) $column['label'] ) : '' ) . '</th>';
-		}
-		[ $wrong, $unsure ] = HealthReport::counts( array( 'rows' => array( $row ) ) );
-
-		return sprintf(
-			'<details class="w4os-report"%s><summary><span class="w4os-report-title">%s</span>%s</summary><table class="widefat striped w4os-health"><thead><tr><td class="w4os-health-level"></td>%s<th scope="col" class="w4os-health-time">%s</th></tr></thead><tbody>%s</tbody></table></details>',
-			0 === $wrong ? '' : ' open',
-			esc_html__( 'Updates', 'w4os' ),
-			0 === $wrong + $unsure ? '' : sprintf( ' <span class="w4os-indicator w4os-tone-%s">%s</span>', esc_attr( HealthReport::tone( $wrong, $unsure ) ), esc_html( HealthReport::summary( $wrong, $unsure, Texts::t( ... ) ) ) ),
-			$heads,
-			esc_html( Texts::t( 'admin_health_time' ) ),
-			self::row( $row, $columns )
-		);
 	}
 
 	/** The dashicon of each level of a row. */
