@@ -3,6 +3,7 @@
 use Brain\Monkey;
 
 require_once __DIR__.'/FakeDatabase.php';
+require_once __DIR__.'/FakeHtmlTagProcessor.php';
 
 // What WordPress defines before a plugin runs
 defined('ABSPATH') || define('ABSPATH', sys_get_temp_dir().'/w4os-no-wordpress/');

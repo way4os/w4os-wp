@@ -260,7 +260,17 @@ final class Shortcodes {
 		}
 		self::enqueue( $name );
 
-		return '' === $html ? '' : '<div class="w4os-block w4os-block-' . esc_attr( str_replace( '_', '-', $name ) ) . '">' . $html . '</div>';
+		return '' === $html ? '' : '<div class="w4os-block w4os-block-' . esc_attr( str_replace( '_', '-', $name ) ) . '">' . self::themed( $html ) . '</div>';
+	}
+
+	/** A block of the helpers with the classes WordPress gives a button on its buttons that send a form, for the theme to style them. */
+	public static function themed( string $html ): string {
+		$tags = new \WP_HTML_Tag_Processor( $html );
+		while ( $tags->next_tag( array( 'tag_name' => 'BUTTON' ) ) ) {
+			in_array( strtolower( (string) $tags->get_attribute( 'type' ) ), array( '', 'submit' ), true ) && $tags->add_class( self::BUTTONS['primary'] );
+		}
+
+		return $tags->get_updated_html();
 	}
 
 	/**

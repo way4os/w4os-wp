@@ -95,6 +95,16 @@ describe('shortcodes', function () {
         expect(Shortcodes::block('grid-info'))->toBe('<div class="w4os-block w4os-block-grid-info"><p>Speculoos</p></div>');
     });
 
+    test('the buttons that send its form are buttons of WordPress, for the theme to style them; the other buttons as they are', function () {
+        $form = '<form class="search-form"><input class="search-words" type="text" name="q"><button type="submit">Search</button><button type="button" class="more">More</button></form>';
+        helpers_answer(200, $form);
+
+        expect(Shortcodes::block('grid-info'))->toMatch('/<button[^>]*class="wp-element-button"[^>]*>Search<\/button>/')->toContain('<button type="button" class="more">More</button>')
+            ->and(Shortcodes::themed('<button class="go">Go</button>'))->toBe('<button class="go wp-element-button">Go</button>')
+            // Its fields in the font of the page
+            ->and((string) file_get_contents(dirname(__DIR__, 2).'/assets/w4os.css'))->toContain('.w4os-block .search-form input[type="text"], .w4os-block .search-form select { font: inherit;');
+    });
+
     test('what is written with a shortcode reaches the helpers by the rule of the engine', function () {
         helpers_answer(200, '<ul></ul>');
         $asked = null;

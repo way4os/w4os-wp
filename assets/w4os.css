@@ -36,3 +36,6 @@
 /* The links of one's own profile: a list in a row, what parts them drawn here, never written between them */
 .w4os-account-links { list-style: none; display: flex; flex-wrap: wrap; gap: .25em 0; padding: 0; margin: 1em 0; }
 .w4os-account-links li + li::before { content: "·"; content: "·" / ""; margin: 0 .6em; opacity: .6; }
+/* The search form of the helpers: its fields in the font of the page, its button the theme's (Shortcodes::themed()) */
+.w4os-block .search-form input[type="text"], .w4os-block .search-form select { font: inherit; padding: .45em .6em; box-sizing: border-box; }
+.w4os-block .search-form label { font: inherit; }
