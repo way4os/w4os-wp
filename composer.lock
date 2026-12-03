@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "aa190b30036db8dc85969ce1fc143733",
+    "content-hash": "70a4c3aa120a0951235731ea861f05cb",
     "packages": [
         {
             "name": "carbonphp/carbon-doctrine-types",
@@ -1236,6 +1236,16 @@
                 "type": "tar",
                 "url": "https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz",
                 "shasum": "23fae724e282fa25745aff82ca4d394748db7d8d"
+            },
+            "type": "library"
+        },
+        {
+            "name": "npm-asset/tabler-icons-webfont",
+            "version": "3.52.0",
+            "dist": {
+                "type": "tar",
+                "url": "https://registry.npmjs.org/@tabler/icons-webfont/-/icons-webfont-3.52.0.tgz",
+                "shasum": "29a3484cbc7ef9347fc68b9f30a883be120538e7"
             },
             "type": "library"
         },
@@ -3369,7 +3379,7 @@
             "dist": {
                 "type": "path",
                 "url": "../opensim-rest-php",
-                "reference": "9b06d40f076bcabd606622140c124de6cf80e83c"
+                "reference": "6c9e26ad455e7ebe0b476409154b55850121998c"
             },
             "require": {
                 "ext-curl": "*",
@@ -3421,7 +3431,7 @@
             "dist": {
                 "type": "path",
                 "url": "../opensim-engine",
-                "reference": "afc53fd8144ed8050875f738bc2459f4ef526408"
+                "reference": "0670c5b4360bc9f02df300e9ba03c4b6a86a84e4"
             },
             "require": {
                 "egulias/email-validator": "^4.0",
@@ -3514,7 +3524,7 @@
             "dist": {
                 "type": "path",
                 "url": "../opensim-helpers",
-                "reference": "8d7827d525c55db4460200fd0a569fa77017ffc7"
+                "reference": "d943a5016d354aeb9a4fbd9461ea49f4a1723b6b"
             },
             "require": {
                 "ext-curl": "*",
@@ -3603,7 +3613,7 @@
             "dist": {
                 "type": "path",
                 "url": "../w4os-views",
-                "reference": "ef15e4a98517b7cd18026054e90da672e8310c86"
+                "reference": "0d3086372d6944dc382b79cc0baf5355f55b165d"
             },
             "require": {
                 "ext-intl": "*",

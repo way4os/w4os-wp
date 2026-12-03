@@ -631,23 +631,35 @@ describe('list of the engine', function () {
 });
 
 describe('status column of a list', function () {
-    test('an indicator is the icon of its state, its label as its title', function () {
-        $html = ListTable::indicator(new \W4OS\Views\IndicatorView('state', 'play', 'ok', 'state_running', null));
-        expect($html)->toContain('dashicons dashicons-controls-play')
-            ->toContain('w4os-tone-ok')
-            ->toContain('title="Running"')
-            ->toContain('<span class="screen-reader-text">Running</span>');
+    test('an indicator is the icon the engine names, in Tabler Icons, its label as its title', function () {
+        $html = ListTable::indicator(new \W4OS\Views\IndicatorView('ban', 'world-cancel', 'warning', 'state_estate_banned', null));
+        expect($html)->toContain('<i class="ti ti-world-cancel"')
+            ->toContain('w4os-tone-warning')
+            ->toContain('title="Banned from estates"')
+            ->toContain('<span class="screen-reader-text">Banned from estates</span>');
     });
 
-    test('each icon name of the engine has a Dashicon', function () {
-        foreach (['power', 'run', 'play', 'pause', 'online', 'offline', 'console', 'screen', 'file', 'files', 'database', 'server', 'account', 'account-online', 'account-banned', 'ban'] as $icon) {
-            expect(ListTable::indicator(new \W4OS\Views\IndicatorView('x', $icon, 'off', 'state_running', null)))->toContain('dashicons dashicons-');
+    test('each icon the engine names is in the set the plugin serves', function () {
+        foreach (W4OS\Engine\Data\Listing::ICONS as $icon) {
+            expect(ListTable::indicator(new \W4OS\Views\IndicatorView('x', $icon, 'off', 'state_running', null)))->toContain('<i class="ti ti-'.$icon.'"');
         }
     });
 
-    test('an icon it does not know shows its label as a word', function () {
+    test('an engine of 3.0.0-beta.16 names its icons by what they mean, drawn the same', function () {
+        expect(ListTable::indicator(new \W4OS\Views\IndicatorView('state', 'play', 'ok', 'state_running', null)))->toContain('ti ti-player-play')
+            ->and(ListTable::indicator(new \W4OS\Views\IndicatorView('accountState', 'account-banned', 'failed', 'status_banned', null)))->toContain('ti ti-user-cancel');
+    });
+
+    test('an icon the set has not shows its label as a word', function () {
         expect(ListTable::indicator(new \W4OS\Views\IndicatorView('x', 'no-such-icon', 'off', 'state_stopped', null)))
-            ->not->toContain('dashicons')->toContain('>Stopped<');
+            ->not->toContain('ti ti-')->toContain('>Stopped<');
+    });
+
+    test('the plugin serves only what it draws of Tabler Icons', function () {
+        $root = dirname(__DIR__, 2).'/vendor/npm-asset/tabler-icons-webfont';
+        expect(is_file("$root/dist/tabler-icons.min.css"))->toBeTrue()
+            ->and(glob("$root/dist/fonts/*.ttf"))->toBe([])
+            ->and(is_file("$root/dist/tabler-icons.css"))->toBeFalse();
     });
 
     test('the column stays as narrow as its icons', function () {

@@ -71,6 +71,18 @@
         {
             "type": "package",
             "package": {
+                "name": "npm-asset/tabler-icons-webfont",
+                "version": "3.52.0",
+                "dist": {
+                    "type": "tar",
+                    "url": "https://registry.npmjs.org/@tabler/icons-webfont/-/icons-webfont-3.52.0.tgz",
+                    "shasum": "29a3484cbc7ef9347fc68b9f30a883be120538e7"
+                }
+            }
+        },
+        {
+            "type": "package",
+            "package": {
                 "name": "anyape/updatepulse-server-integration",
                 "version": "dev-main",
                 "source": {
@@ -86,7 +98,8 @@
         "way4os/w4os-engine": "@dev",
         "way4os/w4os-helpers": "@dev",
         "way4os/w4os-views": "@dev",
-        "way4os/opensim-rest-php": "@dev"
+        "way4os/opensim-rest-php": "@dev",
+        "npm-asset/tabler-icons-webfont": "3.52.0"
     },
     "autoload": {
         "psr-4": {
@@ -97,10 +110,12 @@
         "test": "pest",
         "sync-updater": "[ ! -x packaging/sync-updater ] || packaging/sync-updater",
         "post-install-cmd": [
-            "@sync-updater"
+            "@sync-updater",
+            "W4OS\\WP\\Assets::composer"
         ],
         "post-update-cmd": [
-            "@sync-updater"
+            "@sync-updater",
+            "W4OS\\WP\\Assets::composer"
         ]
     },
     "config": {

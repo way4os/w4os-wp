@@ -13,7 +13,7 @@
 .w4os-admin .wp-list-table td:has(> .w4os-indicators) { width: 1%; }
 .w4os-indicators { display: inline-flex; gap: .15em; align-items: center; }
 .w4os-indicators a { text-decoration: none; }
-.w4os-indicator.w4os-icon { padding: 0; margin: 0; background: none; border-radius: 0; line-height: 1; color: #a7aaad; }
+.w4os-indicator.w4os-icon { padding: 0; margin: 0; background: none; border-radius: 0; font-size: 18px; line-height: 1; color: #a7aaad; }
 .w4os-icon.w4os-tone-ok { color: #00a32a; }
 .w4os-icon.w4os-tone-warning { color: #dba617; }
 .w4os-icon.w4os-tone-failed { color: #d63638; }
