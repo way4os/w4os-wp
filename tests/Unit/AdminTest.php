@@ -504,9 +504,9 @@ describe('form of the engine', function () {
     // A field may link to the page of the admin that holds its service: the site is connected
     beforeEach(fn () => connected_site());
 
-    test('the lines of a file are one block, its name a plain line', function () {
+    test('the lines of a file are one block, its name a plain line with the icon of a file', function () {
         expect(Fields::snippet('Robust.ini', "[Search]\nProvide = true"))
-            ->toContain('<p class="w4os-file">Robust.ini</p>')->toContain("<pre>[Search]\nProvide = true</pre>")->not->toContain('<code>');
+            ->toContain('<p class="w4os-file"><span class="dashicons dashicons-media-text" aria-hidden="true"></span> Robust.ini</p>')->toContain("<pre>[Search]\nProvide = true</pre>")->not->toContain('<code>');
     });
 
     test('a settings form is a form table, one row by field, named as the engine names them', function () {
@@ -523,11 +523,11 @@ describe('form of the engine', function () {
         }
     });
 
-    test('a setting the site cannot write is shown with its reason, not as an input to change', function () {
+    test('a setting the site cannot write is shown disabled, its reason and its lines said once for the page, never under it', function () {
         $view = FormView::of(contract()->settingsOf('search'), ['provide' => true], null, true, 250);
         $html = Fields::table($view, ['provide' => ['reason' => 'Set in the files of the grid.', 'file' => 'Robust.ini', 'text' => "[Search]\nProvide = true"]]);
 
-        expect($html)->toContain('Set in the files of the grid.')->toContain('Robust.ini')
+        expect($html)->not->toContain('Set in the files of the grid.')->not->toContain('Robust.ini')->not->toContain('w4os-snippet')
             ->toMatch('/name="w4os\[provide\]"[^>]* disabled/');
     });
 

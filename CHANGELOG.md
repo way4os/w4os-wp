@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- fix (admin): the settings set by hand in the files of the grid: why once at the top, one block for each file at the end, never under each field
 - The plugin is a bridge to the w4os engine (its API with a key, or bundled)
 - Avatars, regions and simulators lists from the engine
 - Settings pages from the engine: grid, avatars, models, search, guide, economy, offline messages, web assets

@@ -113,6 +113,8 @@ final class SettingsPage {
 		$panels     = array();
 		$after      = '';
 		$side       = '';
+		$reasons    = array();
+		$files      = array();
 		$conditions = array();
 		$changeable = false;
 		$submit     = Texts::t( 'action_save_changes' );
@@ -184,6 +186,16 @@ final class SettingsPage {
 			);
 			// A form with no groups of its own is one section, named as the part says, else by its own title
 			$add( $at, Fields::sections( $view, (array) ( $meta['fixed'] ?? array() ), $bases, '', false, (array) ( $meta['locked'] ?? array() ) ), isset( $part['label'] ) ? Texts::t( (string) $part['label'] ) : ( '' !== (string) ( $described['title'] ?? '' ) ? Texts::t( (string) $described['title'] ) : $title ) );
+			// What is set by hand in the files of the grid: the lines of the page's own example when it has one, else each file once
+			$hand = $view->byHand( (array) ( $meta['fixed'] ?? array() ) );
+			foreach ( $hand['reasons'] as $reason ) {
+				$reasons[ md5( (string) wp_json_encode( $reason ) ) ] = $reason;
+			}
+			if ( array() === (array) ( $meta['snippets'] ?? array() ) ) {
+				foreach ( $hand['files'] as $block ) {
+					$files[ $block['file'] ] = ( isset( $files[ $block['file'] ] ) ? $files[ $block['file'] ] . "\n" : '' ) . $block['text'];
+				}
+			}
 			$conditions += Fields::conditions( $view );
 			$changeable  = $changeable || $view->changeable;
 			$mixed || $submit = Texts::t( (string) $described['submit'] );
@@ -198,6 +210,14 @@ final class SettingsPage {
 				}
 			}
 		}
+		foreach ( $files as $file => $text ) {
+			$after .= Fields::snippet( (string) $file, $text );
+		}
+		// Why the fields are not changed here, once, and where their lines are
+		array() === $reasons || $top .= sprintf(
+			'<div class="notice notice-info inline"><p>%s</p></div>',
+			implode( '<br>', array_map( static fn ( $reason ): string => \W4OS\Views\Notice::html( Texts::notice( $reason ) ), array_values( $reasons ) ) ) . '<br>' . esc_html( Texts::t( 'settings_set_by_hand' ) )
+		);
 		$body = self::body( $panels, $headings, $names );
 		echo '<div class="w4os-columns"><div class="w4os-main">';
 		echo $top; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above

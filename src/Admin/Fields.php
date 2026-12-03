@@ -230,11 +230,8 @@ final class Fields {
 			);
 		}
 		$input .= self::override( $field, $editable );
-		$more  = self::help( $field );
-		if ( null !== $line ) {
-			$more  = '<p class="description">' . esc_html( Texts::notice( is_array( $line['reason'] ?? null ) ? $line['reason'] : (string) ( $line['reason'] ?? '' ) ) ) . '</p>';
-			$more .= '' === trim( (string) ( $line['text'] ?? '' ) ) ? '' : self::snippet( (string) ( $line['file'] ?? '' ), (string) $line['text'] );
-		}
+		// Set by hand in the files of the grid: why and the lines are said once for the page (SettingsPage)
+		$more = self::help( $field );
 
 		$tip .= self::places( $field );
 
@@ -252,7 +249,7 @@ final class Fields {
 
 	/** Lines of a file of the grid, its name before them. */
 	public static function snippet( string $file, string $text ): string {
-		return '<div class="w4os-snippet">' . ( '' === $file ? '' : '<p class="w4os-file">' . esc_html( $file ) . '</p>' ) . '<pre>' . esc_html( rtrim( $text ) ) . '</pre></div>';
+		return '<div class="w4os-snippet">' . ( '' === $file ? '' : '<p class="w4os-file"><span class="dashicons dashicons-media-text" aria-hidden="true"></span> ' . esc_html( $file ) . '</p>' ) . '<pre>' . esc_html( rtrim( $text ) ) . '</pre></div>';
 	}
 
 	/**
