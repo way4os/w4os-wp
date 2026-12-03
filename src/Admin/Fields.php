@@ -346,6 +346,15 @@ final class Fields {
 			case 'status':
 			case 'role':
 				$chosen = null === $value || '' === $value ? (string) ( is_scalar( $field['default'] ?? null ) ? $field['default'] : '' ) : (string) $value;
+				// The grid's own choices without pictures (its regions, meta.choices): a list by name, what none is first
+				if ( is_array( $field['choices'] ?? null ) && array() === array_filter( array_column( $field['choices'], 'picture' ) ) && ! isset( $field['source'] ) ) {
+					$html = '<select' . $common . '>' . ( isset( $field['placeholder'] ) ? sprintf( '<option value="">%s</option>', esc_html( Texts::t( (string) $field['placeholder'] ) ) ) : '' );
+					foreach ( $field['choices'] as $choice ) {
+						$html .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( (string) $choice['value'] ), (string) $choice['value'] === $chosen ? ' selected' : '', esc_html( (string) $choice['label'] ) );
+					}
+
+					return $html . '</select>';
+				}
 				// The choices of a list of the grid (its `source`), as the site read them: each its text and its picture
 				if ( isset( $field['choices'] ) ) {
 					$html = '<ul class="w4os-choices">';
@@ -598,6 +607,22 @@ final class Fields {
 			$editable ? '' : ' disabled',
 			esc_html( Texts::t( (string) $field['fallback'] ) )
 		);
+	}
+
+	/**
+	 * A form whose fields choose among the grid's own (`choices`, a kind: the regions) given the ones the engine read with its
+	 * page (`meta.choices`, by field): none where it read none.
+	 *
+	 * @param array<string,mixed> $form
+	 * @param array<string,mixed> $choices by field, each `value` and `label`
+	 * @return array<string,mixed>
+	 */
+	public static function withChoices( array $form, array $choices ): array {
+		foreach ( (array) ( $form['fields'] ?? array() ) as $i => $field ) {
+			is_string( $field['choices'] ?? null ) && $form['fields'][ $i ]['choices'] = array_values( (array) ( $choices[ (string) $field['name'] ] ?? array() ) );
+		}
+
+		return $form;
 	}
 
 	/**

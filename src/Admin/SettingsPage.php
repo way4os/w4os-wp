@@ -32,6 +32,7 @@ final class SettingsPage {
 		}
 		$page      = Connection::get()->engine()->settingsPage( $group );
 		$described = Fields::withPlaceholders( \W4OS\Views\Contract::partForm( $described, $part ), (array) ( $page['meta']['placeholders'] ?? array() ) );
+		$described = Fields::withChoices( $described, (array) ( $page['meta']['choices'] ?? array() ) );
 
 		return array(
 			'described' => $described,

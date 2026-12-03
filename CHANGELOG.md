@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- new (admin): Services › Map, the region the web map opens on (a select of the grid's regions)
 - change (admin): the icons of the Grav admin (Tabler Icons, named by the engine): menu and tabs, row actions at the end of a row (view, edit, menu of the others), health levels, padlock, back button
 - fix (admin): the cells of a list wrap (not its icons and actions), the list fits the page
 - fix (admin): an item page is titled "Edit" with the item's name

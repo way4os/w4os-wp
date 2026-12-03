@@ -798,6 +798,15 @@ describe('a section of the settings of the grid', function () {
         expect($sections['login']['html'])->toMatch('/<input[^>]*name="w4os\[srvHomeUri\]"[^>]*placeholder="http:\/\/grid.example.org:8002"|placeholder="http:\/\/grid.example.org:8002"[^>]*name="w4os\[srvHomeUri\]"/')
             ->and(substr_count($sections['login']['html'], 'grid.example.org'))->toBe(1);
     })->depends('says once above its fields what they are (the description of its group), none on each field');
+
+    test('offers the grid\'s own choices by name (meta.choices: the regions), what none means first', function () {
+        connected_site();
+        $form = Fields::withChoices((array) contract()->settingsOf('webmap'), ['mapCenter' => [['value' => 'b0b0', 'label' => 'Grand Place'], ['value' => 'c0c0', 'label' => 'Welcome']]]);
+        $html = Fields::table(FormView::of($form, ['mapCenter' => 'b0b0'], null, true, 250));
+
+        expect($html)->toMatch('/<select[^>]*name="w4os\[mapCenter\]"/')
+            ->and($html)->toContain('<option value="">'.esc_html(Texts::t('map_center_default')).'</option>', '<option value="b0b0" selected>Grand Place</option>', '<option value="c0c0">Welcome</option>');
+    });
 });
 
 describe('locked setting', function () {
