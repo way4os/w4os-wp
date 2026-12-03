@@ -14,7 +14,7 @@
 				group.hidden = group.dataset.w4osGroup !== found;
 			} );
 			nav.querySelectorAll( '[data-w4os-group-link]' ).forEach( function ( link ) {
-				link.classList.toggle( link.classList.contains( 'nav-tab' ) ? 'nav-tab-active' : 'current', link.dataset.w4osGroupLink === found );
+				link.classList.toggle( 'current', link.dataset.w4osGroupLink === found );
 				link.dataset.w4osGroupLink === found ? link.setAttribute( 'aria-current', 'page' ) : link.removeAttribute( 'aria-current' );
 			} );
 		}

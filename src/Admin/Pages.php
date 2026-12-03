@@ -172,12 +172,12 @@ final class Pages {
 	}
 
 	private static function tabs( string $slug, string $current ): void {
-		$tabs = Layout::tabs( $slug );
+		// An item of the list opened is a tab of its own, the only one that shows it: beside its list where the page has no other tab
+		$item = 'list' === self::kind( Layout::parts( $slug, $current ) ) ? self::item() : '';
+		$tabs = Layout::tabs( $slug, '' !== $item );
 		if ( array() === $tabs ) {
 			return;
 		}
-		// An item of the list opened is a tab of its own, the only one that shows it
-		$item = 'list' === self::kind( Layout::parts( $slug, $current ) ) ? self::item() : '';
 		echo '<nav class="nav-tab-wrapper">';
 		foreach ( $tabs as $name => $tab ) {
 			$label = '' === $name ? self::own( $tab ) : self::named( $tab );

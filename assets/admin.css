@@ -102,3 +102,5 @@
 /* A page chosen by typing: while its list is open the field shows what is typed only, its value or its empty choice back when it closes */
 .w4os-admin .ts-wrapper.single.dropdown-active .ts-control .item { display: none; }
 .w4os-admin .w4os-value.w4os-placeholder { color: #646970; }
+/* A group link chosen with the pointer shows no focus ring; the keyboard's keeps it */
+.w4os-admin .w4os-groups a:focus:not(:focus-visible) { box-shadow: none; outline: none; }

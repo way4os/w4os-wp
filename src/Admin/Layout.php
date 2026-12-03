@@ -71,15 +71,16 @@ final class Layout {
 
 	/**
 	 * The tabs of a page, by name: the page itself first when it shows parts of its own (under an empty name), then its
-	 * children. None for a page without children.
+	 * children. None for a page without children, unless an item of its list is open (`$item`): then the page alone.
 	 *
 	 * @return array<string,array<string,mixed>>
 	 */
-	public static function tabs( string $slug ): array {
+	public static function tabs( string $slug, bool $item = false ): array {
 		$page     = self::pages()[ $slug ] ?? array();
 		$children = array_column( (array) ( $page['children'] ?? array() ), null, 'name' );
+		// An item open is a tab of its own: beside the page alone when the page has no other
 		if ( array() === $children ) {
-			return array();
+			return $item && isset( $page['parts'] ) ? array( '' => array( 'name' => '' ) + $page ) : array();
 		}
 
 		return ( isset( $page['parts'] ) ? array( '' => array( 'name' => '' ) + $page ) : array() ) + $children;

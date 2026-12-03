@@ -74,9 +74,9 @@ final class Fields {
 			}
 			$item = false;
 		}
-		// The groups of an item as tabs of the admin, one shown at a time (all of them without the script)
+		// The groups of an item as sub-tabs, one shown at a time (all of them without the script)
 		$tabbed = $item && count( $sections ) > 1;
-		$tabbed && $html .= self::itemTabs( array_map( static fn ( array $section ): string => $section['label'], $sections ) );
+		$tabbed && $html .= self::tabs( array_map( static fn ( array $section ): string => $section['label'], $sections ) );
 		foreach ( $sections as $group => $section ) {
 			$html .= $tabbed ? '<div class="w4os-group" id="w4os-group-' . esc_attr( (string) $group ) . '" data-w4os-group="' . esc_attr( (string) $group ) . '">' : '';
 			if ( count( $sections ) > 1 && '' !== $section['label'] ) {
@@ -140,20 +140,6 @@ final class Fields {
 
 		// The look of the views of a list of WordPress; what parts the links is drawn by the style, never written between them
 		return '<ul class="subsubsub w4os-groups">' . $links . '</ul><div class="clear"></div>';
-	}
-
-	/**
-	 * The groups of an item as the tabs of the admin of WordPress, each by its key: one shown at a time by the script of the forms.
-	 *
-	 * @param array<string,string> $labels by key
-	 */
-	public static function itemTabs( array $labels ): string {
-		$links = '';
-		foreach ( $labels as $key => $label ) {
-			$links .= sprintf( '<a class="nav-tab" href="#w4os-group-%1$s" data-w4os-group-link="%1$s">%2$s</a>', esc_attr( (string) $key ), esc_html( '' === $label ? (string) $key : $label ) );
-		}
-
-		return '<nav class="nav-tab-wrapper w4os-groups">' . $links . '</nav>';
 	}
 
 	/**
