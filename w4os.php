@@ -3,7 +3,7 @@
  * Plugin Name:       w4os - The Way for OpenSimulator
  * Plugin URI:        https://w4os.org/
  * Description:       WordPress interface for OpenSimulator (w4os 3 Charm).
- * Version:           3.0.0-dev
+ * Version:           3.0.0-beta.16
  * Requires at least: 6.5
  * Requires PHP:      8.2
  * Update URI:        https://packages.magiiic.com/
@@ -24,7 +24,7 @@ if ( defined( 'W4OS_PLUGIN_FILE' ) ) {
 }
 
 define( 'W4OS_PLUGIN_FILE', __FILE__ );
-define( 'W4OS_VERSION', '3.0.0-dev' );
+define( 'W4OS_VERSION', '3.0.0-beta.16' );
 
 /**
  * Tells the administrators why the plugin does nothing.

@@ -1,6 +1,6 @@
 ## Changelog
 
-### Unreleased
+### 3.0.0-beta.16
 
 - fix (admin): a page of the site chosen in a web address stays "Select a page" after saving, on a site other than the grid's (staging)
 - fix (admin): the settings set by hand in the files of the grid: in the help column, where to enable the engine API (or why it cannot write them), then one block for each file; never under each field
