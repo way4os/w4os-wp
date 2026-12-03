@@ -194,7 +194,10 @@ final class Pages {
 		$slug  = isset( $pages[ $slug ] ) ? $slug : 'w4os';
 		$tab   = self::tab( $slug );
 		$parts = Layout::parts( $slug, $tab );
-		echo '<div class="wrap w4os-admin"><h1>' . esc_html( 'w4os' === $slug ? 'OpenSimulator' : Texts::t( (string) ( $pages[ $slug ]['label'] ?? '' ) ) ) . '</h1>';
+		// An item open is the title of its page, else the page's label
+		$item  = 'list' === self::kind( $parts ) ? self::item() : '';
+		$title = '' !== $item ? ItemPage::heading( (string) $parts[0]['type'], ItemPage::name( (string) $parts[0]['type'], $item ) ) : ( 'w4os' === $slug ? 'OpenSimulator' : Texts::t( (string) ( $pages[ $slug ]['label'] ?? '' ) ) );
+		echo '<div class="wrap w4os-admin"><h1>' . esc_html( $title ) . '</h1>';
 		self::tabs( $slug, $tab );
 		switch ( self::kind( $parts ) ) {
 			case 'list':

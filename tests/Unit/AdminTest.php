@@ -372,12 +372,14 @@ describe('item of a list', function () {
             ->not->toContain('name="w4os[name]"', 'name="w4os[uuid]"', 'name="w4os[created]"', '>1795000000<', 'value="1795000000"');
     });
 
-    test('the groups of an item are sub-tabs, each a panel of the one form', function () {
+    test('the groups of an item are tabs of the admin, each a panel of the one form', function () {
         Functions\when('is_admin')->justReturn(true);
         $form = contract()->itemOf('avatars');
         $html = Fields::table(FormView::of($form, ['uuid' => 'aaaaaaaa-0000-4000-8000-000000000001', 'name' => 'Ada Lovelace'], null, true, 250), [], [], '', true);
 
-        expect($html)->toContain('<ul class="subsubsub w4os-groups">', 'data-w4os-group-link="account"', 'id="w4os-group-account" data-w4os-group="account"')
+        expect($html)->toContain('<nav class="nav-tab-wrapper w4os-groups">', '<a class="nav-tab" href="#w4os-group-account" data-w4os-group-link="account">', 'id="w4os-group-account" data-w4os-group="account"')
+            ->not->toContain('subsubsub')
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/groups.js'))->toContain('nav-tab-active')
             ->and(substr_count($html, 'data-w4os-group="'))->toBe(count($form['groups']));
     });
 
@@ -402,6 +404,19 @@ describe('item of a list', function () {
             ->and(ItemPage::address($pages['edit']['back']['to']))->toContain('page=w4os-avatars')
             ->and(ItemPage::address($pages['edit']['after']))->toContain('page=w4os-avatars')
             ->and(ItemPage::page('avatars', 'none'))->toBeNull();
+    });
+
+    test('its page is titled after the item edited: what it is, then its own name', function () {
+        connected_site();
+        $key = contract()->listOf('avatars')['pages']['edit']['title'];
+
+        expect(ItemPage::heading('avatars', 'Ada Lovelace'))->toBe(Texts::t('edit_title', [Texts::t($key)]).' Ada Lovelace')
+            ->and(ItemPage::heading('avatars', 'Ada Lovelace'))->toStartWith('Edit ');
+    });
+
+    test('its form ends with its button alone, no way back beside it', function () {
+        expect(ItemPage::submit(true))->toBe('<p class="submit"><button type="submit" class="button button-primary wp-element-button">'.Texts::t('action_save_changes').'</button></p>')
+            ->and(ItemPage::submit(false))->toBe('<p class="submit"></p>');
     });
 });
 
@@ -897,7 +912,7 @@ describe('sections of a settings page', function () {
             ->and(file_get_contents(dirname(__DIR__, 2).'/assets/admin.css'))->toContain('.w4os-groups li + li::before')
             // The group named as its tab has no title of its own: its fields, then the other groups under theirs
             ->and(W4OS\WP\Admin\SettingsPage::body($panels, 'titles', ['Connection']))->toBe('<table id="a"></table><h2 class="title">Robust</h2><table id="b"></table>')
-            ->and(file_get_contents(dirname(__DIR__, 2).'/src/Admin/Fields.php').file_get_contents(dirname(__DIR__, 2).'/assets/admin.css'))->not->toContain('nav-tab-wrapper w4os-groups', '.w4os-groups .nav-tab');
+            ->and(file_get_contents(dirname(__DIR__, 2).'/assets/admin.css'))->not->toContain('.w4os-groups .nav-tab');
     });
 });
 

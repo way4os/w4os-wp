@@ -148,16 +148,11 @@ final class ItemPage {
 		if ( '' !== $key ) {
 			return Texts::t( $key );
 		}
-		try {
-			return (string) ( self::form( $type, $id )['item']['name'] ?? $id );
-		} catch ( EngineException ) {
-			return $id;
-		}
+		return self::name( $type, $id );
 	}
 
 	/** The form of an item: its fields by group, its button when the viewer may change something. */
 	public static function render( string $type, string $id, string $name = self::EDIT ): void {
-		$way = (array) ( self::page( $type, $name )['back'] ?? array() );
 		try {
 			$form = self::form( $type, $id );
 		} catch ( EngineException $e ) {
@@ -173,11 +168,28 @@ final class ItemPage {
 		wp_nonce_field( 'w4os-item-' . $type . '-' . $id );
 		echo '<input type="hidden" name="w4os_item" value="1">';
 		echo Fields::table( $view, array(), array(), '', true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields and ListHtml
-		echo '<p class="submit">';
-		// A plain button: the form is shown on the site too, where the admin's button function is not
-		$view->changeable && printf( '<button type="submit" class="button button-primary wp-element-button">%s</button>', esc_html( Texts::t( 'action_save_changes' ) ) );
-		// The way back the page has, named as it says
-		isset( $way['to'] ) && printf( ' <a class="button" href="%s">%s</a>', esc_url( self::address( (string) $way['to'] ) ), esc_html( Texts::t( (string) ( $way['label'] ?? '' ) ) ) );
-		echo '</p></form>';
+		echo self::submit( $view->changeable ) . '</form>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by submit()
+	}
+
+	/** The end of the form of an item: its button when the viewer may change something (a plain one: the form shows on the site too). */
+	public static function submit( bool $changeable ): string {
+		return '<p class="submit">' . ( $changeable ? sprintf( '<button type="submit" class="button button-primary wp-element-button">%s</button>', esc_html( Texts::t( 'action_save_changes' ) ) ) : '' ) . '</p>';
+	}
+
+	/** The title of the page of an item: what it is edited as (the title its list gives that page), then its own name. */
+	public static function heading( string $type, string $item, string $name = self::EDIT ): string {
+		$key = (string) ( self::page( $type, $name )['title'] ?? '' );
+
+		return '' === $key ? Texts::t( 'edit_title', array( $item ) ) : Texts::t( 'edit_title', array( Texts::t( $key ) ) ) . ' ' . $item;
+	}
+
+	/** The own name of an item, else its id. */
+	public static function name( string $type, string $id ): string {
+		static $names = array();
+		try {
+			return $names[ "$type/$id" ] ??= (string) ( self::form( $type, $id )['item']['name'] ?? $id );
+		} catch ( EngineException ) {
+			return $id;
+		}
 	}
 }
