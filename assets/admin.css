@@ -130,3 +130,4 @@
 .w4os-health-level .ti { font-size: 18px; }
 .w4os-unlock .ti, .w4os-health-summary .button .ti { vertical-align: -3px; }
 .w4os-back .ti { vertical-align: -3px; }
+.w4os-admin .wp-list-table td.column-primary { white-space: normal; min-width: 10em; }
