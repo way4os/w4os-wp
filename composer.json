@@ -72,11 +72,11 @@
             "type": "package",
             "package": {
                 "name": "npm-asset/tabler-icons-webfont",
-                "version": "3.52.0",
+                "version": "3.55.0",
                 "dist": {
                     "type": "tar",
-                    "url": "https://registry.npmjs.org/@tabler/icons-webfont/-/icons-webfont-3.52.0.tgz",
-                    "shasum": "29a3484cbc7ef9347fc68b9f30a883be120538e7"
+                    "url": "https://registry.npmjs.org/@tabler/icons-webfont/-/icons-webfont-3.55.0.tgz",
+                    "shasum": "11da0f521db6da45a31a9c7453859b9bd9b90a04"
                 }
             }
         },
@@ -99,7 +99,7 @@
         "way4os/w4os-helpers": "@dev",
         "way4os/w4os-views": "@dev",
         "way4os/opensim-rest-php": "@dev",
-        "npm-asset/tabler-icons-webfont": "3.52.0"
+        "npm-asset/tabler-icons-webfont": "3.55.0"
     },
     "autoload": {
         "psr-4": {

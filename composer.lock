@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "70a4c3aa120a0951235731ea861f05cb",
+    "content-hash": "9d4a85511db823e1be0473b29d1a42b9",
     "packages": [
         {
             "name": "carbonphp/carbon-doctrine-types",
@@ -1241,11 +1241,11 @@
         },
         {
             "name": "npm-asset/tabler-icons-webfont",
-            "version": "3.52.0",
+            "version": "3.55.0",
             "dist": {
                 "type": "tar",
-                "url": "https://registry.npmjs.org/@tabler/icons-webfont/-/icons-webfont-3.52.0.tgz",
-                "shasum": "29a3484cbc7ef9347fc68b9f30a883be120538e7"
+                "url": "https://registry.npmjs.org/@tabler/icons-webfont/-/icons-webfont-3.55.0.tgz",
+                "shasum": "11da0f521db6da45a31a9c7453859b9bd9b90a04"
             },
             "type": "library"
         },
@@ -3431,7 +3431,7 @@
             "dist": {
                 "type": "path",
                 "url": "../opensim-engine",
-                "reference": "0670c5b4360bc9f02df300e9ba03c4b6a86a84e4"
+                "reference": "2e36dc9ff9afff4fb31af7b5657649ec25bc3c2d"
             },
             "require": {
                 "egulias/email-validator": "^4.0",
