@@ -630,6 +630,32 @@ describe('list of the engine', function () {
     });
 });
 
+describe('status column of a list', function () {
+    test('an indicator is the icon of its state, its label as its title', function () {
+        $html = ListTable::indicator(new \W4OS\Views\IndicatorView('state', 'play', 'ok', 'state_running', null));
+        expect($html)->toContain('dashicons dashicons-controls-play')
+            ->toContain('w4os-tone-ok')
+            ->toContain('title="Running"')
+            ->toContain('<span class="screen-reader-text">Running</span>');
+    });
+
+    test('each icon name of the engine has a Dashicon', function () {
+        foreach (['power', 'run', 'play', 'pause', 'online', 'offline', 'console', 'screen', 'file', 'files', 'database', 'server', 'account', 'account-online', 'account-banned', 'ban'] as $icon) {
+            expect(ListTable::indicator(new \W4OS\Views\IndicatorView('x', $icon, 'off', 'state_running', null)))->toContain('dashicons dashicons-');
+        }
+    });
+
+    test('an icon it does not know shows its label as a word', function () {
+        expect(ListTable::indicator(new \W4OS\Views\IndicatorView('x', 'no-such-icon', 'off', 'state_stopped', null)))
+            ->not->toContain('dashicons')->toContain('>Stopped<');
+    });
+
+    test('the column stays as narrow as its icons', function () {
+        expect((string) file_get_contents(dirname(__DIR__, 2).'/assets/admin.css'))
+            ->toContain('.w4os-admin .wp-list-table td:has(> .w4os-indicators)');
+    });
+});
+
 describe('texts', function () {
     test('a key of the catalog in English, its values put in', function () {
         expect(Texts::t('registered', ['Ada Lovelace']))->toBe('Avatar Ada Lovelace created successfully. Log in with its name or your email.');

@@ -25,6 +25,26 @@ final class ListTable extends \WP_List_Table {
 	/** The parameters of the address WordPress or the table use: never a filter. */
 	private const RESERVED = array( 'page', 'tab', 'item', 'paged', 's', 'orderby', 'order', '_wpnonce', '_wp_http_referer', 'w4os_action', 'w4os_choice', 'id', 'action', 'action2' );
 
+	/** The Dashicons of the icons of the indicators, by the engine's names. */
+	private const ICONS = array(
+		'power'          => 'admin-plugins',
+		'run'            => 'controls-play',
+		'play'           => 'controls-play',
+		'pause'          => 'controls-pause',
+		'online'         => 'admin-site',
+		'offline'        => 'dismiss',
+		'console'        => 'embed-generic',
+		'screen'         => 'desktop',
+		'file'           => 'media-text',
+		'files'          => 'admin-page',
+		'database'       => 'database',
+		'server'         => 'networking',
+		'account'        => 'businessman',
+		'account-online' => 'admin-site',
+		'account-banned' => 'dismiss',
+		'ban'            => 'no-alt',
+	);
+
 	private ?ListView $view = null;
 
 	private ?string $error = null;
@@ -205,16 +225,27 @@ final class ListTable extends \WP_List_Table {
 		return '';
 	}
 
-	/** The indicators of a row in a column: each its state as a word, the action of its icon as a link. */
+	/** The indicators of a row in a column: each the icon of its state, the action of its icon as a link. */
 	private function indicators( \W4OS\Views\RowView $row, string $column ): string {
 		$html = '';
 		foreach ( $row->indicators[ $column ] ?? array() as $indicator ) {
-			$text  = '' === $indicator->label ? $indicator->name : Texts::t( $indicator->label );
-			$mark  = '<span class="w4os-indicator w4os-tone-' . esc_attr( $indicator->tone ) . '">' . esc_html( $text ) . '</span>';
+			$mark  = self::indicator( $indicator );
 			$html .= null === $indicator->action ? $mark : $this->actionLink( $row, $indicator->action, $mark );
 		}
 
-		return $html;
+		return '<span class="w4os-indicators">' . $html . '</span>';
+	}
+
+	/**
+	 * An indicator: the Dashicon of its icon (the engine's name), its tone as its color, the label of its state as its title; the
+	 * label as a word for an icon without a Dashicon.
+	 */
+	public static function indicator( \W4OS\Views\IndicatorView $indicator ): string {
+		$text = '' === $indicator->label ? $indicator->name : Texts::t( $indicator->label );
+		$icon = self::ICONS[ $indicator->icon ] ?? null;
+		$mark = null === $icon ? esc_html( $text ) : '<span class="dashicons dashicons-' . $icon . '" aria-hidden="true"></span><span class="screen-reader-text">' . esc_html( $text ) . '</span>';
+
+		return '<span class="w4os-indicator w4os-tone-' . esc_attr( $indicator->tone ) . ( null === $icon ? '' : ' w4os-icon' ) . '" title="' . esc_attr( $text ) . '">' . $mark . '</span>';
 	}
 
 	/** @return array<string,string> the links of the actions of a row, the ones that ask before last */

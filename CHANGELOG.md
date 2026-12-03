@@ -6,6 +6,7 @@
 - fix (admin): a simulator's page keeps the tab line of its section, like avatars and regions
 - fix (admin): the back button of an item page says where it leads (Back to simulators)
 - fix (admin): a group link chosen with the pointer has no focus ring
+- fix (admin): the status column of a list shows icons (Dashicons), each its state as its title, and stays narrow
 
 ### 3.0.0-beta.16
 

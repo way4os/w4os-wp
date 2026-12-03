@@ -9,6 +9,14 @@
 .w4os-tone-ok { background: #edfaef; color: #005c12; }
 .w4os-tone-warning { background: #fcf9e8; color: #674e00; }
 .w4os-tone-failed { background: #fcf0f1; color: #8a2424; }
+/* The status column of a list: one icon per indicator, its tone as its color, the column as narrow as its icons */
+.w4os-admin .wp-list-table td:has(> .w4os-indicators) { width: 1%; }
+.w4os-indicators { display: inline-flex; gap: .15em; align-items: center; }
+.w4os-indicators a { text-decoration: none; }
+.w4os-indicator.w4os-icon { padding: 0; margin: 0; background: none; border-radius: 0; line-height: 1; color: #a7aaad; }
+.w4os-icon.w4os-tone-ok { color: #00a32a; }
+.w4os-icon.w4os-tone-warning { color: #dba617; }
+.w4os-icon.w4os-tone-failed { color: #d63638; }
 .w4os-subtitle { color: #646970; font-size: 12px; }
 .w4os-picture { border-radius: 50%; vertical-align: middle; margin-right: .5em; width: 32px; height: 32px; object-fit: cover; }
 .w4os-who { display: inline-flex; align-items: center; }
