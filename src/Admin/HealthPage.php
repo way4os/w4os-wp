@@ -57,7 +57,7 @@ final class HealthPage {
 		}
 		[ $errors, $warnings ] = HealthReport::counts( $health );
 		printf(
-			'<p class="w4os-health-summary"><span class="w4os-indicator w4os-tone-%s">%s</span> <span class="description">%s</span> <a class="button" href="%s">%s</a></p>',
+			'<p class="w4os-health-summary"><span class="w4os-indicator w4os-tone-%s">%s</span> <span class="description">%s</span> <a class="button" href="%s">' . Icons::tag( Icons::action( 'check' ) ) . ' %s</a></p>',
 			esc_attr( HealthReport::tone( $errors, $warnings ) ),
 			esc_html( HealthReport::summary( $errors, $warnings, Texts::t( ... ) ) ),
 			esc_html( self::checked( $health ) ),
@@ -90,15 +90,6 @@ final class HealthPage {
 		}
 	}
 
-	/** The dashicon of each level of a row. */
-	private const ICONS = array(
-		'ok'      => 'yes-alt',
-		'error'   => 'dismiss',
-		'warning' => 'warning',
-		'slow'    => 'clock',
-		'unset'   => 'marker',
-	);
-
 	/**
 	 * A row of the report: its level, then the cells the engine gives it, column by column, and nothing else of it; its time;
 	 * a link to where its setting is changed when the engine says where.
@@ -123,7 +114,7 @@ final class HealthPage {
 		return sprintf(
 			'<tr class="w4os-health-is-%1$s"><td class="w4os-health-level">%2$s</td>%3$s<td class="w4os-health-time">%4$s</td></tr>',
 			esc_attr( $level ),
-			isset( self::ICONS[ $level ] ) ? sprintf( '<span class="dashicons dashicons-%s" role="img" aria-label="%s" title="%s"></span>', esc_attr( self::ICONS[ $level ] ), esc_attr( $level ), esc_attr( $level ) ) : '',
+			'' === Icons::health( $level ) ? '' : sprintf( '<span role="img" aria-label="%2$s" title="%2$s">%1$s</span>', Icons::tag( Icons::health( $level ) ), esc_attr( $level ) ),
 			$cells,
 			isset( $row['ms'] ) ? esc_html( number_format_i18n( (int) $row['ms'] ) . ' ms' ) : ''
 		);

@@ -223,7 +223,7 @@ final class Fields {
 		$forced && $input .= '<p class="description w4os-forced">' . esc_html( Texts::t( (string) ( $field['forcedOn']['reason'] ?? '' ) ) ) . '</p>';
 		if ( $closed ) {
 			$input = sprintf(
-				'<span class="w4os-locked">%s <button type="button" class="button w4os-unlock" title="%2$s" aria-label="%2$s"><span class="dashicons dashicons-lock" aria-hidden="true"></span></button></span><p class="description w4os-locked-reason" hidden>%3$s</p>',
+				'<span class="w4os-locked">%s <button type="button" class="button w4os-unlock" title="%2$s" aria-label="%2$s">' . Icons::tag( Icons::action( 'unlock' ) ) . '</button></span><p class="description w4os-locked-reason" hidden>%3$s</p>',
 				$input,
 				esc_attr( Texts::t( 'action_edit' ) ),
 				esc_html( Texts::notice( is_array( $lock['reason'] ?? null ) ? $lock['reason'] : (string) ( $lock['reason'] ?? '' ) ) )
@@ -249,7 +249,7 @@ final class Fields {
 
 	/** Lines of a file of the grid, its name before them. */
 	public static function snippet( string $file, string $text ): string {
-		return '<div class="w4os-snippet">' . ( '' === $file ? '' : '<p class="w4os-file"><span class="dashicons dashicons-media-text" aria-hidden="true"></span> ' . esc_html( $file ) . '</p>' ) . '<pre>' . esc_html( rtrim( $text ) ) . '</pre></div>';
+		return '<div class="w4os-snippet">' . ( '' === $file ? '' : '<p class="w4os-file">' . Icons::tag( 'file-text' ) . ' ' . esc_html( $file ) . '</p>' ) . '<pre>' . esc_html( rtrim( $text ) ) . '</pre></div>';
 	}
 
 	/**

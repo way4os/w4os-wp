@@ -190,7 +190,7 @@ final class ItemPage {
 		// A plain button: the form is shown on the site too, where the admin's button function is not
 		$view->changeable && printf( '<button type="submit" class="button button-primary wp-element-button">%s</button>', esc_html( Texts::t( 'action_save_changes' ) ) );
 		// The way back the page has, named as it says
-		isset( $way['to'] ) && printf( ' <a class="button" href="%s">%s</a>', esc_url( self::address( (string) $way['to'] ) ), esc_html( Texts::t( (string) ( $way['label'] ?? '' ) ) ) );
+		isset( $way['to'] ) && printf( ' <a class="button w4os-back" href="%s">%s</a>', esc_url( self::address( (string) $way['to'] ) ), Icons::label( 'chevron-left', Texts::t( (string) ( $way['label'] ?? '' ) ) ) );
 		echo '</p></form>';
 	}
 }

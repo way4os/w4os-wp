@@ -32,6 +32,16 @@ final class Icons {
 		return self::NAMED[ $icon ] ?? $icon;
 	}
 
+	/** The icon the engine names for a link or a button of an item (view, edit, create, more, unlock, check). */
+	public static function action( string $name ): string {
+		return (string) ( \W4OS\Engine\Api\Admin::ICONS['actions'][ $name ] ?? '' );
+	}
+
+	/** The icon the engine names for a level of the health (ok, error, warning, slow, unset, none). */
+	public static function health( string $level ): string {
+		return (string) ( \W4OS\Engine\Api\Admin::ICONS['health'][ $level ] ?? '' );
+	}
+
 	/** An icon, none for no name. */
 	public static function tag( string $icon ): string {
 		return '' === $icon ? '' : '<i class="ti ti-' . esc_attr( self::name( $icon ) ) . '" aria-hidden="true"></i>';

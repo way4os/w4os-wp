@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- change (admin): the icons of the Grav admin (Tabler Icons, named by the engine): menu and tabs, row actions at the end of a row (view, edit, menu of the others), health levels, padlock, back button
 - fix (admin): an item page is titled "Edit" with the item's name
 - fix (admin): a simulator's page keeps the tab line of its section, like avatars and regions
 - fix (admin): the back button of an item page says where it leads (Back to simulators)

@@ -515,7 +515,7 @@ describe('health', function () {
         $said = fn (array $lines) => W4OS\Views\HealthReport::cellHtml($lines, Texts::t(...));
 
         expect($html)->toContain('<td class="w4os-health-what">'.$said($row['cells']['what']).'</td>', '<td class="w4os-health-value">'.$said($row['cells']['value']).'</td>',
-            '<td class="w4os-health-expected"></td>', '<td class="w4os-health-answer">'.$said($row['cells']['answer']).'</td>', 'dashicons-dismiss', '12 ms')
+            '<td class="w4os-health-expected"></td>', '<td class="w4os-health-answer">'.$said($row['cells']['answer']).'</td>', 'ti ti-circle-x', '12 ms')
             ->not->toContain('NEVER SHOWN', 'never.shown', 'w4os-health-where');
     });
 
@@ -533,7 +533,7 @@ describe('form of the engine', function () {
 
     test('the lines of a file are one block, its name a plain line with the icon of a file', function () {
         expect(Fields::snippet('Robust.ini', "[Search]\nProvide = true"))
-            ->toContain('<p class="w4os-file"><span class="dashicons dashicons-media-text" aria-hidden="true"></span> Robust.ini</p>')->toContain("<pre>[Search]\nProvide = true</pre>")->not->toContain('<code>');
+            ->toContain('<p class="w4os-file"><i class="ti ti-file-text" aria-hidden="true"></i> Robust.ini</p>')->toContain("<pre>[Search]\nProvide = true</pre>")->not->toContain('<code>');
     });
 
     test('a settings form is a form table, one row by field, named as the engine names them', function () {
@@ -653,6 +653,20 @@ describe('icons', function () {
                 expect(W4OS\WP\Admin\Icons::drawn($icon))->toBeTrue();
             }
         }
+    });
+});
+
+describe('actions of a row', function () {
+    test('a link of a row is the icon the engine names for it, its words as its title', function () {
+        expect(ListTable::iconLink('https://site.test/x', 'edit', 'Edit'))
+            ->toBe('<a class="w4os-action-icon" href="https://site.test/x" title="Edit"><i class="ti ti-pencil" aria-hidden="true"></i><span class="screen-reader-text">Edit</span></a>');
+    });
+
+    test('its other actions are in a menu behind the dots, the ones that ask before last', function () {
+        $html = ListTable::more(['w4os-stop' => '<a href="#s">Stop</a>', 'delete w4os-ban' => '<a href="#b">Ban</a>']);
+        expect($html)->toStartWith('<details class="w4os-more"><summary class="w4os-action-icon" title="Actions"><i class="ti ti-dots-vertical"')
+            ->toContain('<li class="w4os-stop"><a href="#s">Stop</a></li><li class="delete w4os-ban"><a href="#b">Ban</a></li>')
+            ->and(ListTable::more([]))->toBe('');
     });
 });
 

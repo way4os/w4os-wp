@@ -69,10 +69,10 @@
 .w4os-health-secondary { color: #646970; font-size: 12px; }
 .w4os-health-tag { display: inline-block; padding: 0 .5em; border-radius: 1em; background: #f0f0f1; font-size: 12px; }
 .w4os-health-code { margin: 0; white-space: pre-wrap; }
-.w4os-health-is-ok .dashicons { color: #00a32a; }
-.w4os-health-is-error .dashicons { color: #d63638; }
-.w4os-health-is-warning .dashicons, .w4os-health-is-slow .dashicons { color: #dba617; }
-.w4os-health-is-unset .dashicons { color: #a7aaad; }
+.w4os-health-is-ok .ti { color: #00a32a; }
+.w4os-health-is-error .ti { color: #d63638; }
+.w4os-health-is-warning .ti, .w4os-health-is-slow .ti { color: #dba617; }
+.w4os-health-is-unset .ti, .w4os-health-is-none .ti { color: #a7aaad; }
 .w4os-parameters { margin: .5em 0 0; font-weight: 400; }
 .w4os-parameters li { margin: .2em 0; }
 /* The address of a page: its ways, what the one chosen takes beside it */
@@ -106,7 +106,7 @@
 
 /* A locked setting: its padlock beside it */
 .w4os-locked { display: inline-flex; align-items: center; gap: .5em; }
-.w4os-unlock .dashicons { vertical-align: text-bottom; }
+
 /* A page chosen by typing: while its list is open the field shows what is typed only, its value or its empty choice back when it closes */
 .w4os-admin .ts-wrapper.single.dropdown-active .ts-control .item { display: none; }
 .w4os-admin .w4os-value.w4os-placeholder { color: #646970; }
@@ -114,3 +114,19 @@
 .w4os-admin .w4os-groups a:focus:not(:focus-visible) { box-shadow: none; outline: none; }
 /* The icons of the tabs, before their labels */
 .w4os-admin .nav-tab .ti { font-size: 16px; vertical-align: -2px; margin-right: .15em; }
+/* The actions of a row at its end: its links as icons, the others in the menu behind the dots */
+.w4os-admin .wp-list-table td.column-w4os_actions, .w4os-admin .wp-list-table th.column-w4os_actions { width: 1%; text-align: right; }
+.w4os-row-actions { display: inline-flex; align-items: center; gap: .25em; }
+.w4os-action-icon { display: inline-flex; padding: .2em; color: #50575e; text-decoration: none; cursor: pointer; border-radius: 3px; }
+.w4os-action-icon:hover, .w4os-action-icon:focus { color: #2271b1; background: #f0f0f1; }
+.w4os-action-icon .ti { font-size: 18px; }
+.w4os-more { position: relative; }
+.w4os-more > summary { list-style: none; }
+.w4os-more > summary::-webkit-details-marker { display: none; }
+.w4os-menu { position: absolute; right: 0; z-index: 20; min-width: 12em; margin: .2em 0 0; padding: .3em 0; background: #fff; border: 1px solid #c3c4c7; border-radius: 4px; box-shadow: 0 3px 8px rgba(0, 0, 0, .12); text-align: left; white-space: nowrap; }
+.w4os-menu li { margin: 0; padding: .3em 1em; }
+.w4os-menu li:not(.delete) + li.delete { border-top: 1px solid #f0f0f1; }
+.w4os-menu li.delete a { color: #b32d2e; }
+.w4os-health-level .ti { font-size: 18px; }
+.w4os-unlock .ti, .w4os-health-summary .button .ti { vertical-align: -3px; }
+.w4os-back .ti { vertical-align: -3px; }

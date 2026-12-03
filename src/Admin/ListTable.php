@@ -152,6 +152,8 @@ final class ListTable extends \WP_List_Table {
 		foreach ( $this->view->secondary ?? array() as $column ) {
 			$columns[ $column->name ] = Texts::t( $column->label );
 		}
+		// The actions of each row, at its end, without a title
+		null === $this->view || $columns['w4os_actions'] = '<span class="screen-reader-text">' . esc_html( Texts::t( 'actions' ) ) . '</span>';
 
 		return $columns;
 	}
@@ -199,10 +201,48 @@ final class ListTable extends \WP_List_Table {
 				$html .= '<br><span class="w4os-subtitle">' . ListHtml::subtitle( $row, self::options() ) . '</span>';
 			}
 
-			return $html . $this->row_actions( $this->actions( $row ) );
+			return $html;
 		}
 
-		return '';
+		return 'w4os_actions' === $name ? $this->menu( $row ) : '';
+	}
+
+	/** The actions of a row, at its end as in the Grav plugin: its links as icons (view, edit), then the menu of the others. */
+	private function menu( \W4OS\Views\RowView $row ): string {
+		$html = '';
+		foreach ( $row->links as $link ) {
+			$html .= self::iconLink( (string) $link['url'], 'view', Texts::t( 'action_view_item' ) );
+		}
+		// The form of the item, for who may change it
+		if ( $this->editable ) {
+			$html .= self::iconLink( add_query_arg( 'item', $row->id ), 'edit', Texts::t( (string) ItemPage::page( $this->type, ItemPage::EDIT )['label'] ) );
+		}
+
+		return '<div class="w4os-row-actions">' . $html . self::more( $this->actions( $row ) ) . '</div>';
+	}
+
+	/** A link of a row as the icon the engine names for it (Admin::ICONS actions), its words as its title. */
+	public static function iconLink( string $url, string $action, string $text ): string {
+		return '<a class="w4os-action-icon" href="' . esc_url( $url ) . '" title="' . esc_attr( $text ) . '">' . Icons::tag( Icons::action( $action ) ) . '<span class="screen-reader-text">' . esc_html( $text ) . '</span></a>';
+	}
+
+	/**
+	 * The menu of the other actions of a row behind the dots, each link in its item (its class: `delete` for one that asks
+	 * first); none without them.
+	 *
+	 * @param array<string,string> $links
+	 */
+	public static function more( array $links ): string {
+		if ( array() === $links ) {
+			return '';
+		}
+		$text  = Texts::t( 'actions' );
+		$items = '';
+		foreach ( $links as $class => $link ) {
+			$items .= '<li class="' . esc_attr( $class ) . '">' . $link . '</li>';
+		}
+
+		return '<details class="w4os-more"><summary class="w4os-action-icon" title="' . esc_attr( $text ) . '">' . Icons::tag( Icons::action( 'more' ) ) . '<span class="screen-reader-text">' . esc_html( $text ) . '</span></summary><ul class="w4os-menu">' . $items . '</ul></details>';
 	}
 
 	/** The indicators of a row in a column: each the icon of its state, the action of its icon as a link. */
@@ -228,16 +268,9 @@ final class ListTable extends \WP_List_Table {
 		return '<span class="w4os-indicator w4os-tone-' . esc_attr( $indicator->tone ) . ( $drawn ? ' w4os-icon' : '' ) . '" title="' . esc_attr( $text ) . '">' . $mark . '</span>';
 	}
 
-	/** @return array<string,string> the links of the actions of a row, the ones that ask before last */
+	/** @return array<string,string> the links of the actions of a row (not its view and edit links), the ones that ask before last */
 	private function actions( \W4OS\Views\RowView $row ): array {
 		$links = array();
-		foreach ( $row->links as $link ) {
-			$links[ 'view-' . $link['key'] ] = '<a href="' . esc_url( $link['url'] ) . '">' . esc_html( Texts::t( 'action_view_item' ) ) . '</a>';
-		}
-		// The form of the item, for who may change it
-		if ( $this->editable ) {
-			$links['edit'] = '<a href="' . esc_url( add_query_arg( 'item', $row->id ) ) . '">' . esc_html( Texts::t( (string) ItemPage::page( $this->type, ItemPage::EDIT )['label'] ) ) . '</a>';
-		}
 		foreach ( $row->actions as $action ) {
 			$html = $this->actionLink( $row, $action, esc_html( Texts::t( $action->label ) ) );
 			// The ways an action may be done (a restart: when the avatars have left, or now), each a link of its own after it
