@@ -25,7 +25,7 @@
 .w4os-more { text-align: right; margin-bottom: 0; }
 .w4os-more a::before { content: "›"; margin-right: .3em; }
 .w4os-admin .wp-list-table { table-layout: auto; }
-.w4os-admin .wp-list-table th, .w4os-admin .wp-list-table td { white-space: nowrap; }
+.w4os-admin .wp-list-table td:has(> .w4os-indicators), .w4os-admin .wp-list-table td.column-w4os_actions { white-space: nowrap; }
 .w4os-upgrade td p { margin: 0 0 .5em; }
 .w4os-form fieldset p { margin: 0 0 .75em; }
 .w4os-admin .nav-tab-wrapper { margin-bottom: 1em; }
@@ -130,4 +130,3 @@
 .w4os-health-level .ti { font-size: 18px; }
 .w4os-unlock .ti, .w4os-health-summary .button .ti { vertical-align: -3px; }
 .w4os-back .ti { vertical-align: -3px; }
-.w4os-admin .wp-list-table td.column-primary { white-space: normal; min-width: 10em; }
