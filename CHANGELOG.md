@@ -2,6 +2,11 @@
 
 ### Unreleased
 
+- fix (admin): an item page is titled "Edit" with the item's name
+- fix (admin): a simulator's page keeps the tab line of its section, like avatars and regions
+- fix (admin): the back button of an item page says where it leads (Back to simulators)
+- fix (admin): a group link chosen with the pointer has no focus ring
+
 ### 3.0.0-beta.16
 
 - fix (admin): a page of the site chosen in a web address stays "Select a page" after saving, on a site other than the grid's (staging)
