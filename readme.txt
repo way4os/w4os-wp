@@ -5,7 +5,7 @@ Tags: OpenSimulator, Second Life, web interface, hypergrid, standalone
 Requires at least: 6.5
 Requires PHP: 8.2
 Tested up to: 7.2
-Stable tag: 2.9.4
+Stable tag: 3.0.0-beta.16
 
 WordPress interface for OpenSimulator (w4os 3 Charm).
 
@@ -223,7 +223,7 @@ or not. In either case, idk&idc.
 
 == Changelog ==
 
-= Unreleased (3.0.0-dev) =
+= 3.0.0-beta.16 =
 * fix default model not applied on avatar creation
 * fix some grid uri not properly sanitized
 * new textgen helper script (create dynamic texture from url)
