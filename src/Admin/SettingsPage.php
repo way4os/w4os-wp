@@ -233,7 +233,7 @@ final class SettingsPage {
 		echo $hidden . $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields and OwnSettings
 		$changeable && submit_button( $submit );
 		echo '</form>' . $after . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields
-		'' === $side . $model || print( '<aside class="postbox w4os-side">' . ( '' === $side ? '' : '<ul>' . $side . '</ul>' ) . $model . '</aside>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
+		'' === $side . $model || print( '<aside class="w4os-side">' . ( '' === $side ? '' : '<ul>' . $side . '</ul>' ) . $model . '</aside>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
 		echo '</div>';
 	}
 
