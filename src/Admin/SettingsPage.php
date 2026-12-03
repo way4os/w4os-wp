@@ -35,7 +35,8 @@ final class SettingsPage {
 
 		return array(
 			'described' => $described,
-			'view'      => FormView::of( $described, $page['values'], Access::uuid(), Access::manager(), Access::level() ),
+			// A page of this site is one whatever site the grid knows
+			'view'      => FormView::of( $described, FormView::onSite( $described, (array) $page['values'], home_url( '/' ) ), Access::uuid(), Access::manager(), Access::level() ),
 			'meta'      => $page['meta'],
 		);
 	}

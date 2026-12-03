@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- fix (admin): a page of the site chosen in a web address stays "Select a page" after saving, on a site other than the grid's (staging)
 - fix (admin): the settings set by hand in the files of the grid: in the help column, where to enable the engine API (or why it cannot write them), then one block for each file; never under each field
 - The plugin is a bridge to the w4os engine (its API with a key, or bundled)
 - Avatars, regions and simulators lists from the engine
