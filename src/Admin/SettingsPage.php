@@ -113,6 +113,8 @@ final class SettingsPage {
 		$panels     = array();
 		$after      = '';
 		$side       = '';
+		$model      = '';
+		$byHand     = false;
 		$reasons    = array();
 		$files      = array();
 		$conditions = array();
@@ -187,7 +189,8 @@ final class SettingsPage {
 			// A form with no groups of its own is one section, named as the part says, else by its own title
 			$add( $at, Fields::sections( $view, (array) ( $meta['fixed'] ?? array() ), $bases, '', false, (array) ( $meta['locked'] ?? array() ) ), isset( $part['label'] ) ? Texts::t( (string) $part['label'] ) : ( '' !== (string) ( $described['title'] ?? '' ) ? Texts::t( (string) $described['title'] ) : $title ) );
 			// What is set by hand in the files of the grid: the lines of the page's own example when it has one, else each file once
-			$hand = $view->byHand( (array) ( $meta['fixed'] ?? array() ) );
+			$hand   = $view->byHand( (array) ( $meta['fixed'] ?? array() ) );
+			$byHand = $byHand || array() !== $hand['files'];
 			foreach ( $hand['reasons'] as $reason ) {
 				$reasons[ md5( (string) wp_json_encode( $reason ) ) ] = $reason;
 			}
@@ -206,18 +209,21 @@ final class SettingsPage {
 					$after .= sprintf( '<h2>%s</h2>%s<pre class="w4os-example">%s</pre>', esc_html( Texts::t( (string) ( $example['label'] ?? '' ) ) ), '' === $said ? '' : '<ul class="w4os-example-help">' . $said . '</ul>', esc_html( (string) ( $example['text'] ?? '' ) ) );
 				}
 				foreach ( (array) ( $meta['snippets'] ?? array() ) as $snippet ) {
-					$after .= Fields::snippet( (string) ( $snippet['file'] ?? '' ), (string) ( $snippet['text'] ?? '' ) );
+					$model .= Fields::snippet( (string) ( $snippet['file'] ?? '' ), (string) ( $snippet['text'] ?? '' ) );
 				}
 			}
 		}
 		foreach ( $files as $file => $text ) {
-			$after .= Fields::snippet( (string) $file, $text );
+			$model .= Fields::snippet( (string) $file, $text );
 		}
-		// Why the fields are not changed here, once, and where their lines are
-		array() === $reasons || $top .= sprintf(
-			'<div class="notice notice-info inline"><p>%s</p></div>',
-			implode( '<br>', array_map( static fn ( $reason ): string => \W4OS\Views\Notice::html( Texts::notice( $reason ) ), array_values( $reasons ) ) ) . '<br>' . esc_html( Texts::t( 'settings_set_by_hand' ) )
-		);
+		// What the site cannot change here, said once beside the form, then the model of the config: without the engine API, where
+		// to enable it; with it, why the engine cannot write them
+		$byHand && $model = sprintf(
+			'<p class="w4os-by-hand">%s</p>',
+			'bundled' === Connection::get()->channel()
+				? strtr( esc_html( Texts::t( 'settings_set_by_hand' ) ), array( '{link}' => sprintf( '<a href="%s">%s</a>', esc_url( OwnSettings::url() ), esc_html( Texts::t( 'admin_connection_settings' ) ) ) ) )
+				: implode( '<br>', array_map( static fn ( $reason ): string => \W4OS\Views\Notice::html( Texts::notice( $reason ) ), array_values( $reasons ) ) )
+		) . $model;
 		$body = self::body( $panels, $headings, $names );
 		echo '<div class="w4os-columns"><div class="w4os-main">';
 		echo $top; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
@@ -227,7 +233,7 @@ final class SettingsPage {
 		echo $hidden . $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields and OwnSettings
 		$changeable && submit_button( $submit );
 		echo '</form>' . $after . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by Fields
-		'' === $side || print( '<aside class="postbox w4os-side"><ul>' . $side . '</ul></aside>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
+		'' === $side . $model || print( '<aside class="postbox w4os-side">' . ( '' === $side ? '' : '<ul>' . $side . '</ul>' ) . $model . '</aside>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above
 		echo '</div>';
 	}
 
