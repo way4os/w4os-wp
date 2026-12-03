@@ -112,3 +112,5 @@
 .w4os-admin .w4os-value.w4os-placeholder { color: #646970; }
 /* A group link chosen with the pointer shows no focus ring; the keyboard's keeps it */
 .w4os-admin .w4os-groups a:focus:not(:focus-visible) { box-shadow: none; outline: none; }
+/* The icons of the tabs, before their labels */
+.w4os-admin .nav-tab .ti { font-size: 16px; vertical-align: -2px; margin-right: .15em; }

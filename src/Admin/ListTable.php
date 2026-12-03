@@ -25,25 +25,6 @@ final class ListTable extends \WP_List_Table {
 	/** The parameters of the address WordPress or the table use: never a filter. */
 	private const RESERVED = array( 'page', 'tab', 'item', 'paged', 's', 'orderby', 'order', '_wpnonce', '_wp_http_referer', 'w4os_action', 'w4os_choice', 'id', 'action', 'action2' );
 
-	/**
-	 * The icons of an engine that named them by what they mean (3.0.0-beta.16 and before), by their names in Tabler Icons, the
-	 * names the engine gives them since.
-	 */
-	private const NAMED = array(
-		'run'            => 'player-play',
-		'play'           => 'player-play',
-		'pause'          => 'player-pause',
-		'online'         => 'world-check',
-		'offline'        => 'world-x',
-		'console'        => 'terminal-2',
-		'screen'         => 'device-desktop',
-		'file'           => 'file-text',
-		'account'        => 'user',
-		'account-online' => 'user-check',
-		'account-banned' => 'user-cancel',
-		'ban'            => 'world-cancel',
-	);
-
 	private ?ListView $view = null;
 
 	private ?string $error = null;
@@ -240,19 +221,11 @@ final class ListTable extends \WP_List_Table {
 	 * label as a word for an icon the set has not.
 	 */
 	public static function indicator( \W4OS\Views\IndicatorView $indicator ): string {
-		$text = '' === $indicator->label ? $indicator->name : Texts::t( $indicator->label );
-		$icon = self::NAMED[ $indicator->icon ] ?? $indicator->icon;
-		$mark = self::drawn( $icon ) ? '<i class="ti ti-' . esc_attr( $icon ) . '" aria-hidden="true"></i><span class="screen-reader-text">' . esc_html( $text ) . '</span>' : esc_html( $text );
+		$text  = '' === $indicator->label ? $indicator->name : Texts::t( $indicator->label );
+		$drawn = Icons::drawn( $indicator->icon );
+		$mark  = $drawn ? Icons::tag( $indicator->icon ) . '<span class="screen-reader-text">' . esc_html( $text ) . '</span>' : esc_html( $text );
 
-		return '<span class="w4os-indicator w4os-tone-' . esc_attr( $indicator->tone ) . ( self::drawn( $icon ) ? ' w4os-icon' : '' ) . '" title="' . esc_attr( $text ) . '">' . $mark . '</span>';
-	}
-
-	/** Whether Tabler Icons, as the plugin serves it, has an icon of this name. */
-	private static function drawn( string $icon ): bool {
-		static $css = null;
-		$css ??= (string) @file_get_contents( dirname( W4OS_PLUGIN_FILE ) . '/vendor/npm-asset/tabler-icons-webfont/dist/tabler-icons.min.css' );
-
-		return '' !== $icon && str_contains( $css, '.ti-' . $icon . ':before' );
+		return '<span class="w4os-indicator w4os-tone-' . esc_attr( $indicator->tone ) . ( $drawn ? ' w4os-icon' : '' ) . '" title="' . esc_attr( $text ) . '">' . $mark . '</span>';
 	}
 
 	/** @return array<string,string> the links of the actions of a row, the ones that ask before last */

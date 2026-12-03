@@ -630,6 +630,32 @@ describe('list of the engine', function () {
     });
 });
 
+describe('icons', function () {
+    test('an icon is the one of Tabler Icons the engine names, none for no name', function () {
+        expect(W4OS\WP\Admin\Icons::tag('server'))->toBe('<i class="ti ti-server" aria-hidden="true"></i>')
+            ->and(W4OS\WP\Admin\Icons::tag(''))->toBe('');
+    });
+
+    test('a label goes after its icon, escaped', function () {
+        expect(W4OS\WP\Admin\Icons::label('map', 'Regions & map'))->toBe('<i class="ti ti-map" aria-hidden="true"></i> Regions &amp; map')
+            ->and(W4OS\WP\Admin\Icons::label('', 'Health'))->toBe('Health');
+    });
+
+    test('each page of the admin has its icon in the set the plugin serves', function () {
+        $tree = static function (array $pages) use (&$tree): array {
+            return array_merge(...array_map(static fn (array $page): array => [$page, ...$tree($page['children'] ?? [])], $pages));
+        };
+        foreach ($tree(W4OS\Engine\Api\Admin::document()['pages']) as $page) {
+            isset($page['icon']) && expect(W4OS\WP\Admin\Icons::drawn($page['icon']))->toBeTrue();
+        }
+        foreach (W4OS\Engine\Api\Admin::ICONS as $icons) {
+            foreach ($icons as $icon) {
+                expect(W4OS\WP\Admin\Icons::drawn($icon))->toBeTrue();
+            }
+        }
+    });
+});
+
 describe('status column of a list', function () {
     test('an indicator is the icon the engine names, in Tabler Icons, its label as its title', function () {
         $html = ListTable::indicator(new \W4OS\Views\IndicatorView('ban', 'world-cancel', 'warning', 'state_estate_banned', null));

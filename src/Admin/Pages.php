@@ -49,7 +49,7 @@ final class Pages {
 		add_menu_page( 'OpenSimulator', 'OpenSimulator', self::CAPABILITY, 'w4os', array( self::class, 'render' ), plugins_url( 'images/opensimulator-logo-24x14.png', W4OS_PLUGIN_FILE ), 2 );
 		foreach ( Layout::pages() as $slug => $page ) {
 			$label = Texts::t( (string) $page['label'] );
-			$hook  = add_submenu_page( 'w4os', $label . ' ‹ OpenSimulator', $label, self::CAPABILITY, $slug, array( self::class, 'render' ) );
+			$hook  = add_submenu_page( 'w4os', $label . ' ‹ OpenSimulator', Icons::label( (string) ( $page['icon'] ?? '' ), $label ), self::CAPABILITY, $slug, array( self::class, 'render' ) );
 			false === $hook || add_action( "load-$hook", static fn () => self::load( $slug ) );
 		}
 	}
@@ -181,7 +181,7 @@ final class Pages {
 		echo '<nav class="nav-tab-wrapper">';
 		foreach ( $tabs as $name => $tab ) {
 			$label = '' === $name ? self::own( $tab ) : self::named( $tab );
-			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current && '' === $item ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, array_key_first( $tabs ) === $name ? array() : array( 'tab' => $name ) ) ), esc_html( $label ) );
+			printf( '<a class="nav-tab%s" href="%s">%s</a>', $name === $current && '' === $item ? ' nav-tab-active' : '', esc_url( Routes::admin( $slug, array_key_first( $tabs ) === $name ? array() : array( 'tab' => $name ) ) ), Icons::label( (string) ( $tab['icon'] ?? '' ), $label ) );
 		}
 		'' === $item || printf( '<a class="nav-tab nav-tab-active" href="%s">%s</a>', esc_url( add_query_arg( array() ) ), esc_html( ItemPage::title( (string) Layout::parts( $slug, $current )[0]['type'], $item ) ) );
 		echo '</nav>';
@@ -259,6 +259,11 @@ final class Pages {
 
 	public static function assets( string $hook ): void {
 		// On the Dashboard of WordPress: the style of the cards its boxes hold, nothing else
+		// The icons of the menu of the plugin, on every page that shows it
+		if ( current_user_can( self::CAPABILITY ) ) {
+			wp_enqueue_style( 'w4os-tabler-icons', \W4OS\WP\Assets::iconsUrl(), array(), W4OS_VERSION );
+			wp_add_inline_style( 'w4os-tabler-icons', '#adminmenu .toplevel_page_w4os .wp-submenu .ti { font-size: 16px; width: 1.2em; margin-right: .2em; vertical-align: -2px; opacity: .8; }' );
+		}
 		if ( 'index.php' === $hook && current_user_can( self::CAPABILITY ) ) {
 			wp_enqueue_style( 'w4os-admin', plugins_url( 'assets/admin.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/admin.css' ) );
 		}
@@ -266,8 +271,6 @@ final class Pages {
 			return;
 		}
 		wp_enqueue_style( 'w4os-admin', plugins_url( 'assets/admin.css', W4OS_PLUGIN_FILE ), array(), Routes::version( 'assets/admin.css' ) );
-		// The icons the engine names (the status column of a list), the set the Grav plugin serves too
-		wp_enqueue_style( 'w4os-tabler-icons', \W4OS\WP\Assets::iconsUrl(), array(), W4OS_VERSION );
 		// The chooser of a page of the site, filtered as one types (Tom Select, as the Grav plugin)
 		wp_enqueue_style( 'w4os-tom-select', plugins_url( 'vendor/npm-asset/tom-select/dist/css/tom-select.min.css', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION );
 		wp_enqueue_script( 'w4os-tom-select', plugins_url( 'vendor/npm-asset/tom-select/dist/js/tom-select.complete.min.js', W4OS_PLUGIN_FILE ), array(), W4OS_VERSION, true );
