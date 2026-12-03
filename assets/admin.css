@@ -2,7 +2,7 @@
 .w4os-form td > .description { max-width: 46em; }
 .w4os-form .w4os-parts p { margin: .5em 0; }
 .w4os-file { font-weight: 600; margin: 1.5em 0 .3em; }
-.w4os-snippet pre, .w4os-example { margin: 0; white-space: pre; font-family: Consolas, Monaco, monospace; font-size: 13px; background: #fff; border: 1px solid #c3c4c7; padding: .75em 1em; overflow: auto; max-width: 60em; }
+.w4os-snippet pre, .w4os-example { margin: 0; white-space: pre; font-family: Consolas, Monaco, monospace; font-size: 13px; background: #fff; border: 1px solid #c3c4c7; padding: .75em 1em; overflow: auto; max-width: 60em; line-height: 1.6; }
 .w4os-help { max-width: 60em; }
 .w4os-indicator { display: inline-block; padding: 0 .6em; border-radius: 1em; font-size: 12px; line-height: 1.8; background: #f0f0f1; color: #50575e; margin-right: .3em; }
 .w4os-tone-ok { background: #edfaef; color: #005c12; }
@@ -44,7 +44,7 @@
 /* A settings page: its form, and beside it its help, under it when the window is narrow */
 .w4os-columns { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.5em; }
 .w4os-main { flex: 1 1 46em; min-width: 0; }
-.w4os-side { flex: 0 1 26em; margin: 1em 0 0; padding: .8em 1em; }
+.w4os-side { flex: 1 1 26em; max-width: 48em; min-width: 0; margin: 1em 0 0; padding: .8em 1.2em; }
 .w4os-side ul { list-style: disc; margin: 0 0 0 1.2em; }
 .w4os-side li { margin: .5em 0; line-height: 1.5; }
 .w4os-intro { font-size: 14px; max-width: 60em; }
