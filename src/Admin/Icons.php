@@ -34,12 +34,19 @@ final class Icons {
 
 	/** The icon the engine names for a link or a button of an item (view, edit, create, more, unlock, check). */
 	public static function action( string $name ): string {
-		return (string) ( \W4OS\Engine\Api\Admin::ICONS['actions'][ $name ] ?? '' );
+		return (string) ( self::shared()['actions'][ $name ] ?? '' );
 	}
 
 	/** The icon the engine names for a level of the health (ok, error, warning, slow, unset, none). */
 	public static function health( string $level ): string {
-		return (string) ( \W4OS\Engine\Api\Admin::ICONS['health'][ $level ] ?? '' );
+		return (string) ( self::shared()['health'][ $level ] ?? '' );
+	}
+
+	/** @return array<string,array<string,string>> the icons every page shares, as the contract names them (x-admin icons) */
+	private static function shared(): array {
+		static $icons = null;
+
+		return $icons ??= (array) ( \W4OS\WP\Connection::get()->contract()->adminOf()['icons'] ?? array() );
 	}
 
 	/** An icon, none for no name. */

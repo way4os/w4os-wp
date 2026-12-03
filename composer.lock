@@ -3431,7 +3431,7 @@
             "dist": {
                 "type": "path",
                 "url": "../opensim-engine",
-                "reference": "2e36dc9ff9afff4fb31af7b5657649ec25bc3c2d"
+                "reference": "0d155b9337b0f2263184dcda7c21409e9078951b"
             },
             "require": {
                 "egulias/email-validator": "^4.0",
@@ -3613,7 +3613,7 @@
             "dist": {
                 "type": "path",
                 "url": "../w4os-views",
-                "reference": "0d3086372d6944dc382b79cc0baf5355f55b165d"
+                "reference": "108774edbca48e63f309c1546b40aba6fd298d62"
             },
             "require": {
                 "ext-intl": "*",
